@@ -6,6 +6,7 @@
  */
 import { callTeacherAi } from "@/lib/teacherAi";
 import { loadKatex, renderLatexToString, splitMath } from "@/lib/mathRender";
+import { PDF_SCRIPT } from "./examPdfScript";
 import { scale } from "./examGen";
 
 export type AiExType = "qcm" | "tf" | "open";
@@ -289,9 +290,9 @@ ${e.intro ? `<div class="intro">${rich(katex, e.intro)}</div>` : ""}${inner}</se
 
   const dir = lang === "ar" ? "rtl" : "ltr";
   return `<!doctype html><html lang="${lang}" dir="${dir}"><head><meta charset="utf-8"><title>${esc(title)}${h.className ? ` - ${esc(h.className)}` : ""}${withSolution ? ` - ${esc(t.sol)}` : ""}</title>
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
+<link rel="stylesheet" crossorigin="anonymous" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
 <style>
-@page{size:A4;margin:12mm 13mm 15mm;@bottom-center{content:"${t.page} " counter(page) " / " counter(pages);font-size:8.5pt;color:#6b7385}}
+@page{size:A4;margin:0}
 *{-webkit-print-color-adjust:exact;print-color-adjust:exact;box-sizing:border-box}
 body{font-family:${lang === "ar" ? '"Amiri","Traditional Arabic","Segoe UI","DejaVu Sans",sans-serif' : '"Cambria","DejaVu Serif","Times New Roman",serif'};font-size:11pt;line-height:1.5;color:#1b2030;margin:0}
 @media screen{
@@ -306,8 +307,21 @@ body{font-family:${lang === "ar" ? '"Amiri","Traditional Arabic","Segoe UI","Dej
  #bar button.pr{background:#2950c4;border-color:#2950c4;color:#fff} #bar button.pr:hover{background:#2346ad}
  #hint{position:fixed;top:64px;inset-inline-end:16px;z-index:11;max-width:340px;background:#1b2030;color:#fff;border-radius:6px;padding:10px 12px;font:13px/1.45 "Segoe UI",system-ui,Arial,sans-serif;display:none}
  body #fitnote{top:64px;inset-inline-start:16px;inset-inline-end:auto}
+ #bar button:disabled{opacity:.6;cursor:progress}
+ body.paged .sheet{position:absolute;left:-10000px;top:0}
+ #pages .pg{margin:0 auto 16px;box-shadow:0 1px 3px rgba(16,24,40,.12),0 8px 24px rgba(16,24,40,.08)}
 }
-@media print{#bar,#hint{display:none!important}.sheet{padding:0;box-shadow:none;width:auto}}
+.pg{position:relative;width:210mm;height:297mm;padding:12mm 13mm 0;background:#fff;overflow:hidden}
+.pi{overflow:hidden}
+.pf{position:absolute;left:0;right:0;bottom:7mm;text-align:center;font:8.5pt "Segoe UI",Arial,sans-serif;color:#6b7385}
+@media print{
+ #bar,#hint{display:none!important}
+ body{margin:0;padding:0}
+ body.paged .sheet{display:none}
+ body:not(.paged) .sheet{padding:12mm 13mm}
+ .pg{height:296mm;break-after:page;box-shadow:none;margin:0}
+ .pg:last-child{break-after:auto}
+}
 table{border-collapse:collapse}
 .off{width:100%;font-size:8.6pt;margin-bottom:4px}
 .off td{vertical-align:top;padding:2px 4px;width:33%} .off .k{text-align:start;line-height:1.35} .off .e{text-align:center;font-size:10pt} .off .e2{text-align:end}
@@ -328,7 +342,8 @@ h2 span{font-weight:400;font-size:10pt;opacity:.92;flex:1} h2 .ep{font-size:10pt
 ol.qs{margin:2px 0;padding-inline-start:24px} ol.qs>li{margin:6px 0;break-inside:avoid}
 .p{color:#55607a;font-size:8.8pt;white-space:nowrap}
 .opts{display:grid;grid-template-columns:1fr 1fr;gap:2px 16px;margin:3px 0 2px}
-.opt{display:flex;align-items:baseline;gap:6px} .opt.ok{color:#166534;font-weight:600}
+.opt{display:flex;align-items:baseline;gap:6px;min-width:0} .opt.ok{color:#166534;font-weight:600}
+.opts.q4{grid-template-columns:repeat(4,minmax(0,1fr));gap:2px 0} .opts.q4 .opt{padding:0 10px;white-space:nowrap} .opts.q4 .opt:first-child{padding-inline-start:0} .opts.q4 .opt+.opt{border-inline-start:1px solid #c5cad5}
 .box{display:inline-flex;align-items:center;justify-content:center;width:11px;height:11px;border:1.2px solid #1b2030;font-size:9px;flex:none;transform:translateY(1px)}
 table.tf{width:100%;margin:2px 0} table.tf th,table.tf td{border:1px solid #9aa3b5;padding:4px 6px;vertical-align:middle}
 table.tf th{background:#eef2fa;font-size:9.4pt} table.tf .n{width:26px;text-align:center} table.tf .v{width:26px;text-align:center;font-size:12pt} table.tf .pp{width:52px;text-align:center;font-size:8.6pt;color:#55607a}
@@ -338,35 +353,11 @@ table.tf tr{break-inside:avoid} table.tf tr.sr td{border-top:none}
 .dg.easy{background:#dcfce7;color:#166534} .dg.medium{background:#fef3c7;color:#92400e} .dg.hard{background:#fee2e2;color:#991b1b}
 .katex{font-size:1.05em;direction:ltr;unicode-bidi:isolate} .katex-display{direction:ltr} .katex-display{margin:.35em 0}
 .end{text-align:center;margin-top:16px;font-size:10pt;color:#30394d;font-style:italic}
-.ln{margin:2px 0 8px} .dl{height:7.5mm;border-bottom:1px dotted #7d879c}
+.ln{margin:2px 0 8px} .dl{height:var(--lh,7.5mm);border-bottom:1px dotted #7d879c}
 #fitnote{position:fixed;top:6px;inset-inline-end:8px;background:#fff7d6;border:1px solid #e0c060;border-radius:6px;padding:3px 8px;font:12px "Segoe UI",Arial,sans-serif;color:#6b5200}
 @media print{#fitnote{display:none}}
 </style></head><body><div class="sheet"><main id="exam" data-pages="${withSolution ? 0 : opts.pages || 0}">${head}${body}<div class="end">${esc(t.good)}</div></main></div></body></html>`;
 }
-
-/**
- * Ajuste l'énoncé au nombre de pages demandé, dans le navigateur, avant l'impression :
- * trop long : moins de lignes de réponse puis réduction de la taille (zoom, 55 % au plus) ;
- * trop court : plus de lignes de réponse pour remplir les pages.
- */
-export const FIT_SCRIPT = `(function(){
-var ex=document.getElementById('exam');var N=+(ex&&ex.getAttribute('data-pages'))||0;
-var PAGE=(297-12-15)*96/25.4;
-var lns=[].slice.call(document.querySelectorAll('.ln'));
-function setLines(f){lns.forEach(function(el){var b=+el.getAttribute('data-base');var k=Math.max(1,Math.round(b*f));el.innerHTML=new Array(k+1).join('<div class="dl"></div>');});}
-function setZoom(z){ex.style.zoom=z;}
-function hgt(){return ex.getBoundingClientRect().height;}
-function fit(){
- if(!N){return;}
- var H=N*PAGE*0.94;setZoom(1);setLines(1);
- if(hgt()>H){
-  if(lns.length){var lo=0.35,hi=1;for(var i=0;i<8;i++){var m=(lo+hi)/2;setLines(m);if(hgt()>H)hi=m;else lo=m;}setLines(lo);}
-  if(hgt()>H){var zl=0.55,zh=1;for(var k=0;k<10;k++){var zm=(zl+zh)/2;setZoom(zm);if(hgt()>H)zh=zm;else zl=zm;}setZoom(zl);
-   var n=document.createElement('div');n.id='fitnote';n.textContent=(document.documentElement.lang==='ar'?'حجم الخط: ':'Taille réduite à ')+Math.round(zl*100)+' %';document.body.appendChild(n);}
- }else if(lns.length){var a=1,b=4;for(var j=0;j<8;j++){var mm=(a+b)/2;setLines(mm);if(hgt()>H)b=mm;else a=mm;}setLines(a);}
-}
-window.__fitExam=fit;
-})();`;
 
 export async function openAiExam(h: ExamHeader, lang: ExamLang, chapters: string[], exercises: AiExercise[], score: Scored, withSolution: boolean, opts: PrintOptions = {}) {
   const w = window.open("", "_blank");
@@ -376,20 +367,23 @@ export async function openAiExam(h: ExamHeader, lang: ExamLang, chapters: string
   const html = aiExamHtml(h, lang, chapters, exercises, score, withSolution, katex, opts);
   const ar = lang === "ar";
   const L = ar
-    ? { kind: withSolution ? "الموضوع والتصحيح" : "الموضوع", print: "طباعة", pdf: "تحميل PDF", close: "إغلاق",
-        hint: "في نافذة الطباعة، اختر «حفظ بتنسيق PDF» (Save as PDF) كطابعة ثم اضغط «حفظ»." }
-    : { kind: withSolution ? "Énoncé + corrigé" : "Énoncé", print: "Imprimer", pdf: "Télécharger le PDF", close: "Fermer",
-        hint: "Dans la fenêtre qui s'ouvre, choisissez « Enregistrer au format PDF » comme imprimante, puis « Enregistrer »." };
+    ? { kind: withSolution ? "الموضوع والتصحيح" : "الموضوع", print: "طباعة", pdf: "تحميل PDF", close: "إغلاق", page: "الصفحة",
+        zoom: "تم تصغير الحجم إلى %z %", over: "الموضوع يحتاج %n صفحات بدل %N", busy: "جاري إنشاء PDF…", fail: "تعذر إنشاء ملف PDF. استعمل زر «طباعة» ثم «حفظ بتنسيق PDF»." }
+    : { kind: withSolution ? "Énoncé + corrigé" : "Énoncé", print: "Imprimer", pdf: "Télécharger le PDF", close: "Fermer", page: "Page",
+        zoom: "Taille réduite à %z %", over: "Le sujet tient sur %n pages au lieu de %N", busy: "Création du PDF…", fail: "Le PDF n'a pas pu être créé. Utilisez « Imprimer », puis « Enregistrer au format PDF »." };
+  const fileName = [examTitle(h, lang), h.className, withSolution ? (ar ? "تصحيح" : "corrigé") : ""].filter(Boolean).join(" - ").replace(/[\\/:*?"<>|]+/g, " ").trim();
+  const js = (v: string) => JSON.stringify(v).replace(/</g, "\\u003c");
   const bar = `<div id="bar"><div class="tt">${esc(examTitle(h, lang))}<small>${esc(L.kind)}</small></div>
 <button type="button" onclick="window.close()">${esc(L.close)}</button>
 <button type="button" onclick="window.print()">${esc(L.print)}</button>
-<button type="button" class="pr" onclick="var x=document.getElementById('hint');x.style.display='block';setTimeout(function(){window.print();setTimeout(function(){x.style.display='none'},400)},900)">${esc(L.pdf)}</button></div>
-<div id="hint">${esc(L.hint)}</div>`;
+<button type="button" class="pr" id="dl">${esc(L.pdf)}</button></div>
+<div id="hint"></div><div id="pages"></div>`;
   w.document.open();
   w.document.write(html
-    .replace("<body>", `<body>${bar}`)
-    .replace("</body>", `<script>${FIT_SCRIPT}
-window.addEventListener('load',function(){(document.fonts&&document.fonts.ready?document.fonts.ready:Promise.resolve()).then(function(){setTimeout(function(){try{window.__fitExam()}catch(e){}},200)})})</script></body>`));
+    .replace("<body>", () => `<body>${bar}`)
+    .replace("</body>", () => `<script>window.__VENDOR__=${js(`${window.location.origin}/vendor`)};${PDF_SCRIPT}
+document.getElementById('dl').addEventListener('click',function(){window.__examPdf(this,${js(fileName)},${js(L.busy)},${js(L.fail)})});
+window.addEventListener('load',function(){(document.fonts&&document.fonts.ready?document.fonts.ready:Promise.resolve()).then(function(){setTimeout(function(){try{window.__layoutExam(${js(L.page)},{zoom:${js(L.zoom)},over:${js(L.over)}})}catch(e){console.error(e);document.body.classList.remove('paged')}},150)})})</script></body>`));
   w.document.close();
   return true;
 }
