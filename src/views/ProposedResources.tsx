@@ -18,6 +18,8 @@ import { useTeacherSchool } from "@/lib/proposed/teacherSchool";
 import { fileNameOf, stampedPdfUrl } from "@/lib/proposed/stamp";
 import { chapterLabel, useChapterOrder, type NumberedChapter } from "@/lib/proposed/order";
 import { ExamGenerator } from "@/components/proposed/ExamGenerator";
+import { EmptyState, Field, PageHeader, PageTabs, Section, Segmented, Tag, btn, inputCls } from "@/components/page/PageKit";
+import { cn } from "@/lib/utils";
 import { AiExamBuilder } from "@/components/proposed/AiExamBuilder";
 import {
   KIND_LABEL, LEVELS, SUBJECTS, guessFromRoom,
@@ -51,6 +53,11 @@ export default function ProposedResources({ kind }: { kind: ProposedKind }) {
   const [previewUrl, setPreviewUrl] = useState<string>("");
   const [previewName, setPreviewName] = useState<string>("");
   const [reorder, setReorder] = useState(false);
+  /** Exams proposés : créer avec l'IA, banque vérifiée ou sujets prêts (mémorisé) */
+  const [examTab, setExamTab] = useState<"ai" | "bank" | "docs">(() => {
+    try { const v = localStorage.getItem("proposed:examTab"); return v === "bank" || v === "docs" ? v : "ai"; } catch { return "ai"; }
+  });
+  const chooseExamTab = (v: "ai" | "bank" | "docs") => { setExamTab(v); try { localStorage.setItem("proposed:examTab", v); } catch { /* stockage indisponible */ } };
 
   const open = async (d: ProposedDoc, c: NumberedChapter, mode: "view" | "download") => {
     setBusy(d.file + mode);
@@ -92,6 +99,7 @@ export default function ProposedResources({ kind }: { kind: ProposedKind }) {
     return order.chapters.filter((c) => !q || c.title.toLowerCase().includes(q) || c.part.toLowerCase().includes(q));
   }, [order.chapters, query]);
 
+  useEffect(() => { if (focusCh && kind === "exam") setExamTab("docs"); }, [focusCh, kind]);
   useEffect(() => {
     if (!focusCh || chapters.length === 0) return;
     const el = document.getElementById(`ch-${focusCh}`);
@@ -100,129 +108,110 @@ export default function ProposedResources({ kind }: { kind: ProposedKind }) {
 
   const countOf = (k: ProposedKind) => chapters.reduce((n, c) => n + (c.docs || []).filter((d) => d.kind === k).length, 0);
   const ready = chapters.reduce((n, c) => n + (c.docs || []).filter((d) => d.kind === kind).length, 0);
-  const Icon = KIND_ICON[kind];
+
+  const levelLabel = level ? L(LEVELS.find((l) => l.key === level)!.label) : "";
+  const subjectLabel = subject ? L(SUBJECTS.find((x) => x.key === subject)!.label) : "";
+  const showList = kind !== "exam" || examTab === "docs";
 
   return (
-    <div className="mx-auto w-full max-w-5xl space-y-5 p-4 md:p-6">
-      <header className="flex flex-col gap-1">
-        <h1 className="flex items-center gap-2 text-xl font-semibold"><Icon className="h-5 w-5 text-primary" />{L(KIND_LABEL[kind])}</h1>
-        <p className="text-sm text-muted-foreground">
-          {tr(
-            "Documents prêts à l'emploi selon le programme officiel, pour le niveau et la matière de cette classe.",
-            "وثائق جاهزة وفق البرنامج الرسمي، حسب مستوى ومادة هذا القسم.",
-            "Ready-to-use documents following the official curriculum for this class's level and subject."
-          )}
-        </p>
-      </header>
-
-      <nav className="flex flex-wrap gap-2" aria-label={tr("Documents proposés", "الوثائق المقترحة", "Suggested documents")}>
-        {KINDS.map((k) => {
-          const KI = KIND_ICON[k];
-          const active = k === kind;
-          return (
-            <Link key={k} to={`/rooms/${roomId}/${KIND_PATH[k]}`} aria-current={active ? "page" : undefined}
-              className={active ? "inline-flex min-h-[40px] items-center gap-2 rounded-lg bg-primary px-3 text-sm font-semibold text-primary-foreground" : "inline-flex min-h-[40px] items-center gap-2 rounded-lg border bg-card px-3 text-sm hover:bg-accent"}>
-              <KI className="h-4 w-4" />{L(KIND_LABEL[k])}
-              {level && <span className={active ? "rounded-full bg-primary-foreground/20 px-1.5 text-xs" : "rounded-full bg-muted px-1.5 text-xs text-muted-foreground"}>{countOf(k)}</span>}
-            </Link>
-          );
-        })}
-      </nav>
-
-      <div className="flex flex-wrap items-end gap-3 rounded-xl border bg-card p-3">
-        {fromDb ? (
-          <div className="flex min-w-[220px] flex-[2] flex-col gap-1 text-xs font-medium text-muted-foreground">
-            {tr("Classe", "القسم", "Class")}
-            <div className="flex min-h-[40px] flex-wrap items-center gap-2 text-sm text-foreground">
-              <span className="font-semibold">{room?.name}</span>
-              {level && <span className="rounded-full bg-primary/10 px-2.5 py-0.5 text-xs font-medium text-primary">{L(LEVELS.find((l) => l.key === level)!.label)}</span>}
-              {subject && <span className="rounded-full bg-muted px-2.5 py-0.5 text-xs">{L(SUBJECTS.find((x) => x.key === subject)!.label)}</span>}
-              {school && <span className="text-xs text-muted-foreground">· {school}</span>}
-              <button type="button" onClick={() => setSetupOpen(true)} className="inline-flex min-h-[32px] items-center gap-1 rounded-md px-2 text-xs text-primary hover:bg-accent">
-                <Pencil className="h-3.5 w-3.5" />{tr("Modifier", "تعديل", "Edit")}
-              </button>
-            </div>
-          </div>
-        ) : (<>
-        <label className="flex min-w-[180px] flex-1 flex-col gap-1 text-xs font-medium text-muted-foreground">
-          {tr("Niveau", "المستوى", "Level")}
-          <select value={level} onChange={(e) => save(e.target.value as LevelKey, subject)} className="h-10 rounded-md border bg-background px-3 text-sm text-foreground">
-            <option value="">{tr("Choisir le niveau", "اختر المستوى", "Choose level")}</option>
-            {LEVELS.map((l) => <option key={l.key} value={l.key}>{L(l.label)}</option>)}
-          </select>
-        </label>
-        <label className="flex min-w-[180px] flex-1 flex-col gap-1 text-xs font-medium text-muted-foreground">
-          {tr("Matière", "المادة", "Subject")}
-          <select value={subject} onChange={(e) => save(level, e.target.value as SubjectKey)} className="h-10 rounded-md border bg-background px-3 text-sm text-foreground">
-            {SUBJECTS.map((s) => <option key={s.key} value={s.key}>{L(s.label)}</option>)}
-          </select>
-        </label>
-        </>)}
-        <label className="flex min-w-[200px] flex-[2] flex-col gap-1 text-xs font-medium text-muted-foreground">
-          {tr("Rechercher un chapitre", "ابحث عن درس", "Search a chapter")}
-          <span className="relative">
-            <Search className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-            <input value={query} onChange={(e) => setQuery(e.target.value)} className="h-10 w-full rounded-md border bg-background ps-9 pe-3 text-sm text-foreground" />
-          </span>
-        </label>
+    <div className="mx-auto w-full max-w-6xl space-y-6 p-4 md:p-6">
+      <div className="space-y-4">
+        <PageHeader
+          title={L(KIND_LABEL[kind])}
+          description={kind === "exam"
+            ? tr("Créez un sujet avec l'IA, assemblez un devoir à partir de la banque vérifiée ou téléchargez un sujet prêt.", "أنشئ موضوعا بالذكاء الاصطناعي، أو ركب فرضا من البنك المراجع، أو حمل موضوعا جاهزا.", "Create a paper with AI, build one from the verified bank, or download a ready-made paper.")
+            : tr("Documents prêts à l'emploi selon le programme officiel, pour le niveau et la matière de cette classe.", "وثائق جاهزة وفق البرنامج الرسمي، حسب مستوى ومادة هذا القسم.", "Ready-to-use documents following the official curriculum for this class's level and subject.")}
+          meta={fromDb ? (<>
+            <span className="font-medium text-foreground">{room?.name}</span>
+            {levelLabel && <span>{levelLabel}</span>}
+            {subjectLabel && <span>{subjectLabel}</span>}
+            {school && <span>{school}</span>}
+            <button type="button" onClick={() => setSetupOpen(true)} className="inline-flex items-center gap-1 text-primary hover:underline">
+              <Pencil className="h-3 w-3" />{tr("Modifier", "تعديل", "Edit")}
+            </button>
+          </>) : undefined}
+        />
+        <PageTabs ariaLabel={tr("Documents proposés", "الوثائق المقترحة", "Suggested documents")} active={kind}
+          items={KINDS.map((k) => {
+            const KI = KIND_ICON[k];
+            return { key: k, to: `/rooms/${roomId}/${KIND_PATH[k]}`, label: L(KIND_LABEL[k]), icon: <KI className="h-4 w-4" />, count: level && k !== "exam" ? countOf(k) : undefined };
+          })} />
       </div>
 
-      {kind === "exam" && level && subject && (
-        <>
-          <AiExamBuilder level={level} subject={subject} chapters={order.chapters} teacher={user?.name} school={school} roomName={room?.name} />
-          <ExamGenerator level={level} subject={subject} chapters={order.chapters} teacher={user?.name} school={school} roomName={room?.name} />
-        </>
+      {!fromDb && (
+        <div className="grid gap-3 sm:grid-cols-2 lg:max-w-xl">
+          <Field label={tr("Niveau", "المستوى", "Level")}>
+            <select value={level} onChange={(e) => save(e.target.value as LevelKey, subject)} className={inputCls}>
+              <option value="">{tr("Choisir le niveau", "اختر المستوى", "Choose level")}</option>
+              {LEVELS.map((l) => <option key={l.key} value={l.key}>{L(l.label)}</option>)}
+            </select>
+          </Field>
+          <Field label={tr("Matière", "المادة", "Subject")}>
+            <select value={subject} onChange={(e) => save(level, e.target.value as SubjectKey)} className={inputCls}>
+              {SUBJECTS.map((x) => <option key={x.key} value={x.key}>{L(x.label)}</option>)}
+            </select>
+          </Field>
+        </div>
       )}
 
-      {!level ? (
-        <p className="rounded-xl border border-dashed p-6 text-center text-sm text-muted-foreground">
-          {tr("Indiquez le niveau et la matière de la classe pour voir les documents proposés.", "حدد مستوى ومادة القسم لعرض الوثائق المقترحة.", "Set the class level and subject to see suggested documents.")}
-          {fromDb && (
-            <button type="button" onClick={() => setSetupOpen(true)} className="mx-auto mt-3 flex min-h-[40px] items-center rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground">
-              {tr("Choisir le niveau et la matière", "اختيار المستوى والمادة", "Set level and subject")}
-            </button>
-          )}
-        </p>
-      ) : chapters.length === 0 ? (
-        <p className="rounded-xl border border-dashed p-6 text-center text-sm text-muted-foreground">
-          {query
-            ? tr("Aucun chapitre ne correspond.", "لا يوجد درس مطابق.", "No matching chapter.")
-            : tr("Le programme de cette matière arrive bientôt.", "برنامج هذه المادة قريبا.", "This subject's curriculum is coming soon.")}
-        </p>
+      {kind === "exam" && level && subject && (
+        <div className="space-y-4">
+          <Segmented value={examTab} onChange={chooseExamTab} ariaLabel={tr("Mode de création", "طريقة الإنشاء", "Creation mode")}
+            options={[
+              { value: "ai", label: tr("Créer avec l'IA", "إنشاء بالذكاء الاصطناعي", "Create with AI") },
+              { value: "bank", label: tr("Banque d'exercices vérifiés", "بنك التمارين المراجعة", "Verified exercise bank") },
+              { value: "docs", label: tr("Sujets prêts", "مواضيع جاهزة", "Ready-made papers") },
+            ]} />
+          {examTab === "ai" && <AiExamBuilder level={level} subject={subject} chapters={order.chapters} teacher={user?.name} school={school} roomName={room?.name} />}
+          {examTab === "bank" && <ExamGenerator level={level} subject={subject} chapters={order.chapters} teacher={user?.name} school={school} roomName={room?.name} />}
+        </div>
+      )}
+
+      {!showList ? null : !level ? (
+        <EmptyState
+          title={tr("Niveau et matière non définis", "المستوى والمادة غير محددين", "Level and subject not set")}
+          description={tr("Indiquez le niveau et la matière de la classe pour voir les documents proposés.", "حدد مستوى ومادة القسم لعرض الوثائق المقترحة.", "Set the class level and subject to see suggested documents.")}
+          action={fromDb && <button type="button" onClick={() => setSetupOpen(true)} className={btn.primary}>{tr("Choisir le niveau et la matière", "اختيار المستوى والمادة", "Set level and subject")}</button>} />
       ) : (
-        <>
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <p className="text-xs text-muted-foreground">
-              {tr(`${chapters.length} chapitres · ${ready} document(s) disponible(s)`, `${chapters.length} درسا · ${ready} وثيقة متاحة`, `${chapters.length} chapters · ${ready} document(s) available`)}
-              {order.custom && <span> · {tr("ordre personnalisé", "ترتيب شخصي", "custom order")}</span>}
-            </p>
-            <span className="flex flex-wrap gap-2">
-              {reorder && order.custom && (
-                <button type="button" onClick={order.reset} className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border px-3 text-sm hover:bg-accent">
-                  <RotateCcw className="h-4 w-4" />{tr("Ordre du programme", "ترتيب البرنامج", "Curriculum order")}
-                </button>
-              )}
-              <button type="button" onClick={() => { setReorder((v) => !v); setQuery(""); }} aria-pressed={reorder}
-                className={reorder ? "inline-flex min-h-[36px] items-center gap-1.5 rounded-lg bg-primary px-3 text-sm font-semibold text-primary-foreground" : "inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border px-3 text-sm hover:bg-accent"}>
-                <ListOrdered className="h-4 w-4" />{reorder ? tr("Terminer", "إنهاء", "Done") : tr("Changer l'ordre des chapitres", "تغيير ترتيب الدروس", "Reorder chapters")}
-              </button>
-            </span>
-          </div>
+        <Section
+          title={tr("Programme", "البرنامج", "Curriculum")}
+          description={<>
+            {tr(`${order.chapters.length} chapitres · ${ready} document(s) disponible(s)`, `${order.chapters.length} درسا · ${ready} وثيقة متاحة`, `${order.chapters.length} chapters · ${ready} document(s) available`)}
+            {order.custom && <> · {tr("ordre personnalisé", "ترتيب شخصي", "custom order")}</>}
+          </>}
+          actions={<>
+            {!reorder && (
+              <span className="relative">
+                <Search className="pointer-events-none absolute start-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={tr("Rechercher un chapitre", "ابحث عن درس", "Search a chapter")} aria-label={tr("Rechercher un chapitre", "ابحث عن درس", "Search a chapter")} className={cn(inputCls, "w-56 ps-8")} />
+              </span>
+            )}
+            {reorder && order.custom && (
+              <button type="button" onClick={order.reset} className={btn.ghost}><RotateCcw className="h-4 w-4" />{tr("Ordre du programme", "ترتيب البرنامج", "Curriculum order")}</button>
+            )}
+            <button type="button" onClick={() => { setReorder((v) => !v); setQuery(""); }} aria-pressed={reorder} className={reorder ? btn.primary : btn.secondary}>
+              <ListOrdered className="h-4 w-4" />{reorder ? tr("Terminer", "إنهاء", "Done") : tr("Réordonner", "إعادة الترتيب", "Reorder")}
+            </button>
+          </>}
+          bodyClassName="p-0">
           {reorder && (
-            <p className="rounded-lg bg-primary/5 px-3 py-2 text-xs text-muted-foreground">
+            <p className="border-b bg-muted/40 px-4 py-2 text-xs text-muted-foreground">
               {tr("Déplacez les chapitres avec les flèches. Le numéro choisi est imprimé en tête de chaque page du cours complet, du résumé et des exercices de ce chapitre.",
                 "رتّب الدروس بالأسهم. يُطبع الرقم المختار في أعلى كل صفحة من الدرس الكامل والملخص والتمارين.",
                 "Move chapters with the arrows. The number is printed at the top of every page of the chapter's full course, summary and exercises.")}
             </p>
           )}
-          {(
-            <section className="space-y-2">
-              <ul className="divide-y rounded-xl border bg-card">
-                {chapters.map((c, idx) => {
-                  const docs = (c.docs || []).filter((d) => d.kind === kind);
-                  const others = KINDS.filter((k) => k !== kind).map((k) => ({ k, n: (c.docs || []).filter((d) => d.kind === k).length })).filter((o) => o.n > 0);
+          {chapters.length === 0 ? (
+            <p className="px-4 py-10 text-center text-sm text-muted-foreground">
+              {query ? tr("Aucun chapitre ne correspond.", "لا يوجد درس مطابق.", "No matching chapter.") : tr("Le programme de cette matière arrive bientôt.", "برنامج هذه المادة قريبا.", "This subject's curriculum is coming soon.")}
+            </p>
+          ) : (
+            <ul className="divide-y">
+              {chapters.map((c, idx) => {
+                const docs = (c.docs || []).filter((d) => d.kind === kind);
+                const others = KINDS.filter((k) => k !== kind).map((k) => ({ k, n: (c.docs || []).filter((d) => d.kind === k).length })).filter((o) => o.n > 0);
                   return (
-                    <li key={c.id} id={`ch-${c.id}`} className={`flex scroll-mt-24 flex-col gap-2 p-3 sm:flex-row sm:items-center sm:justify-between ${focusCh === c.id ? "bg-primary/5 ring-2 ring-inset ring-primary/40" : ""}`}>
+                    <li key={c.id} id={`ch-${c.id}`} className={`flex scroll-mt-24 flex-col gap-3 px-4 py-3 sm:flex-row sm:items-center sm:justify-between ${focusCh === c.id ? "bg-primary/5 ring-2 ring-inset ring-primary/40" : ""}`}>
                       <span className="flex items-start gap-3">
                         {reorder && !query && (
                           <span className="flex flex-col">
@@ -230,9 +219,9 @@ export default function ProposedResources({ kind }: { kind: ProposedKind }) {
                             <button type="button" disabled={idx === chapters.length - 1} onClick={() => order.move(c.id, 1)} aria-label={tr("Descendre", "إلى الأسفل", "Move down")} className="inline-flex h-7 w-7 items-center justify-center rounded-md hover:bg-accent disabled:opacity-30"><ArrowDown className="h-4 w-4" /></button>
                           </span>
                         )}
-                        <span className="mt-0.5 inline-flex h-7 min-w-[28px] shrink-0 items-center justify-center rounded-md bg-primary/10 px-1.5 text-xs font-semibold text-primary">{c.num}</span>
+                        <span className="mt-0.5 inline-flex h-6 min-w-[24px] shrink-0 items-center justify-center rounded border bg-background px-1 text-xs font-medium tabular-nums text-muted-foreground">{c.num}</span>
                       <span className="flex flex-col gap-1">
-                        <span className="text-sm font-medium">{tr(`Chapitre ${c.num} · `, `الدرس ${c.num} · `, `Chapter ${c.num} · `)}{c.title}</span>
+                        <span className="text-sm font-medium">{c.title}</span>
                         <span className="text-[11px] text-muted-foreground">{c.part}</span>
                         {others.length > 0 && (
                           <span className="flex flex-wrap gap-x-3 gap-y-1">
@@ -246,17 +235,17 @@ export default function ProposedResources({ kind }: { kind: ProposedKind }) {
                       </span>
                       </span>
                       {reorder ? null : docs.length === 0 ? (
-                        <span className="w-fit rounded-full bg-muted px-2.5 py-0.5 text-xs text-muted-foreground">{tr("Bientôt", "قريبا", "Soon")}</span>
+                        <Tag className="w-fit">{tr("Bientôt", "قريبا", "Soon")}</Tag>
                       ) : (
                         <div className="flex flex-wrap gap-2">
                           {docs.map((d) => (
                             <span key={d.file} className="flex flex-wrap items-center gap-2">
-                              {d.variant && <span className={d.variant === "full" ? "rounded-full bg-primary/10 px-2 py-0.5 text-[11px] font-semibold text-primary" : "rounded-full bg-muted px-2 py-0.5 text-[11px] font-medium text-muted-foreground"}>{d.variant === "full" ? tr("Cours complet", "درس كامل", "Full course") : tr("Résumé", "ملخص", "Summary")}</span>}
-                              {d.withSolution && <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[11px] font-medium text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300">{tr("Avec corrigé", "مع التصحيح", "With solution")}</span>}
-                              <button type="button" disabled={!!busy} onClick={() => open(d, c, "view")} className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border px-3 text-sm hover:bg-accent disabled:opacity-60">
+                              {d.variant && <Tag tone={d.variant === "full" ? "primary" : "neutral"}>{d.variant === "full" ? tr("Cours complet", "درس كامل", "Full course") : tr("Résumé", "ملخص", "Summary")}</Tag>}
+                              {d.withSolution && <Tag tone="success">{tr("Avec corrigé", "مع التصحيح", "With solution")}</Tag>}
+                              <button type="button" disabled={!!busy} onClick={() => open(d, c, "view")} className={btn.secondary}>
                                 {busy === d.file + "view" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Eye className="h-4 w-4" />}{tr("Voir", "عرض", "View")}
                               </button>
-                              <button type="button" disabled={!!busy} onClick={() => open(d, c, "download")} className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg bg-primary px-3 text-sm font-medium text-primary-foreground disabled:opacity-60">
+                              <button type="button" disabled={!!busy} onClick={() => open(d, c, "download")} className={btn.primary}>
                                 {busy === d.file + "download" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}PDF
                               </button>
                             </span>
@@ -265,11 +254,10 @@ export default function ProposedResources({ kind }: { kind: ProposedKind }) {
                       )}
                     </li>
                   );
-                })}
-              </ul>
-            </section>
+              })}
+            </ul>
           )}
-        </>
+        </Section>
       )}
 
       {preview && (

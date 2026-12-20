@@ -50,7 +50,7 @@ export function ExamGenerator({ level, subject, chapters, teacher, school, roomN
 
   if (!bank.length) {
     return (
-      <div className="rounded-xl border border-dashed p-4 text-sm text-muted-foreground">
+      <div className="rounded-lg border border-dashed bg-card px-6 py-10 text-center text-sm text-muted-foreground">
         {tr("Le générateur d'exams sera bientôt disponible pour ce niveau et cette matière.", "مولد الامتحانات سيكون متاحا قريبا لهذا المستوى وهذه المادة.", "The exam generator is coming soon for this level and subject.")}
       </div>
     );
@@ -75,9 +75,9 @@ export function ExamGenerator({ level, subject, chapters, teacher, school, roomN
     : "inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border px-3 text-sm hover:bg-accent";
 
   return (
-    <section className="space-y-4 rounded-xl border bg-card p-4">
+    <section className="space-y-5 rounded-lg border bg-card p-4">
       <div>
-        <h2 className="flex items-center gap-2 text-base font-semibold"><Sparkles className="h-4 w-4 text-primary" />{tr("Générer un devoir", "إنشاء فرض", "Generate a test")}</h2>
+        <h2 className="text-sm font-semibold">{tr("Devoir à partir de la banque vérifiée", "فرض من البنك المراجع", "Test from the verified bank")}</h2>
         <p className="text-xs text-muted-foreground">{tr("Choisissez les chapitres : chaque classe reçoit un sujet différent, avec barème sur 20 et corrigé détaillé.", "اختر الدروس: كل قسم يحصل على موضوع مختلف مع سلم التنقيط والتصحيح المفصل.", "Pick chapters: each class gets a different paper, marked out of 20, with detailed solutions.")}</p>
       </div>
 
