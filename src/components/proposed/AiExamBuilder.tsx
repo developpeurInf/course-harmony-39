@@ -17,7 +17,7 @@ import { currentSchoolYear } from "@/lib/proposed/examGen";
 import { LEVELS, SUBJECTS, type LevelKey, type SubjectKey } from "@/lib/proposed/catalog";
 import type { NumberedChapter } from "@/lib/proposed/order";
 import {
-  fetchPdfBase64, generateAiExam, openAiExam, scoreExam,
+  defaultLines, fetchPdfBase64, finalScore, fitToSpec, generateAiExam, openAiExam,
   type AiExSpec, type AiExType, type AiExercise, type ExamHeader, type ExamLang,
 } from "@/lib/proposed/aiExam";
 
@@ -41,7 +41,8 @@ const DEFAULT_SPECS: AiExSpec[] = [
   { type: "open", easy: 1, medium: 2, hard: 1, chapters: [] },
 ];
 
-interface Saved { chapters: string[]; specs: AiExSpec[]; lang: ExamLang; exercises: AiExercise[] }
+interface Saved { chapters: string[]; specs: AiExSpec[]; lang: ExamLang; exercises: AiExercise[]; custom?: (number[] | null)[]; lines?: (number[] | null)[] }
+type Layout = { pages: number; answerLines: boolean };
 
 function load<T>(k: string): T | null { try { const v = localStorage.getItem(k); return v ? (JSON.parse(v) as T) : null; } catch { return null; } }
 function save(k: string, v: unknown) { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* stockage plein */ } }
@@ -69,6 +70,12 @@ export function AiExamBuilder({ level, subject, chapters, teacher, school, roomN
     };
   });
   const [exercises, setExercises] = useState<AiExercise[] | null>(null);
+  /** barème saisi question par question (null = automatique) et lignes de réponse par question */
+  const [custom, setCustom] = useState<(number[] | null)[]>([]);
+  const [lines, setLines] = useState<(number[] | null)[]>([]);
+  const [layout, setLayout] = useState<Layout>(() => ({ pages: 0, answerLines: true, ...(load<Partial<Layout>>("aiExam:layout") || {}) }));
+  const [editScale, setEditScale] = useState(false);
+  useEffect(() => { save("aiExam:layout", layout); }, [layout]);
   const [startedAt, setStartedAt] = useState<number | null>(null);
   const [finishing, setFinishing] = useState(false);
   const [redoing, setRedoing] = useState<number | null>(null);
@@ -87,15 +94,27 @@ export function AiExamBuilder({ level, subject, chapters, teacher, school, roomN
   // dernier exam généré pour ce niveau / cette matière
   useEffect(() => {
     const s = load<Saved>(LAST_KEY(level, subject));
-    if (s?.exercises?.length) { setPicked(s.chapters); setSpecs(s.specs); setLang(s.lang); setExercises(s.exercises); }
-    else { setPicked([]); setSpecs(DEFAULT_SPECS); setExercises(null); }
+    if (s?.exercises?.length) { setPicked(s.chapters); setSpecs(s.specs); setLang(s.lang); setExercises(s.exercises); setCustom(s.custom || []); setLines(s.lines || []); }
+    else { setPicked([]); setSpecs(DEFAULT_SPECS); setExercises(null); setCustom([]); setLines([]); }
   }, [level, subject]);
 
   const pickedChapters = useMemo(() => chapters.filter((c) => picked.includes(c.id)), [chapters, picked]);
   const chapterTitles = pickedChapters.map((c) => c.title);
   const examChapters = pickedChapters.map((c) => (lang === "ar" ? `الدرس ${c.num} : ${c.title}` : `Ch. ${c.num} · ${c.title}`));
   const totalQuestions = specs.reduce((a, s) => a + s.easy + s.medium + s.hard, 0);
-  const score = useMemo(() => (exercises ? scoreExam(exercises, specs, header.total) : null), [exercises, specs, header.total]);
+  const score = useMemo(() => (exercises ? finalScore(exercises, specs, header.total, custom) : null), [exercises, specs, header.total, custom]);
+  const linesFor = (i: number) => (exercises && exercises[i]?.type === "open" ? (lines[i] && lines[i]!.length === exercises[i].questions.length ? lines[i]! : exercises[i].questions.map(defaultLines)) : []);
+  const persist = (next: Partial<Saved>) => save(LAST_KEY(level, subject), { chapters: picked, specs, lang, exercises: exercises || [], custom, lines, ...next } satisfies Saved);
+  const setQPoints = (i: number, j: number, v: number) => {
+    if (!score) return;
+    const next = score.qPts.map((q, k) => (k === i ? q.map((x, m) => (m === j ? v : x)) : custom[k] || null));
+    setCustom(next); persist({ custom: next });
+  };
+  const setQLines = (i: number, j: number, v: number) => {
+    const next = (exercises || []).map((_, k) => (k === i ? linesFor(i).map((x, m) => (m === j ? v : x)) : lines[k] || null));
+    setLines(next); persist({ lines: next });
+  };
+  const resetScale = () => { setCustom([]); persist({ custom: [] }); };
   const busy = startedAt !== null;
 
   const setH = <K extends keyof ExamHeader>(k: K, v: ExamHeader[K]) => setHeader((h) => ({ ...h, [k]: v }));
@@ -135,10 +154,10 @@ export function AiExamBuilder({ level, subject, chapters, teacher, school, roomN
     setStartedAt(Date.now()); setFinishing(false);
     try {
       const res = await generateAiExam(await request());
-      const list: AiExercise[] = specs.map((s, i) => res.find((e) => e.index === i) || { type: s.type, title: "", intro: "", questions: [] });
+      const list: AiExercise[] = specs.map((s, i) => fitToSpec(res.find((e) => e.index === i) || { type: s.type, title: "", intro: "", questions: [] }, s));
       setFinishing(true);
-      setExercises(list);
-      save(LAST_KEY(level, subject), { chapters: picked, specs, lang, exercises: list } satisfies Saved);
+      setExercises(list); setCustom([]); setLines([]);
+      save(LAST_KEY(level, subject), { chapters: picked, specs, lang, exercises: list, custom: [], lines: [] } satisfies Saved);
       if (list.some((e) => !e.questions.length)) toast.warning(tr("Un exercice est vide : régénérez-le.", "تمرين فارغ: أعد توليده.", "One exercise is empty: regenerate it."));
     } catch (e: any) {
       toast.error(aiErrorMessage(String(e?.message || ""), tr));
@@ -154,9 +173,11 @@ export function AiExamBuilder({ level, subject, chapters, teacher, school, roomN
       const res = await generateAiExam(await request(i));
       const ex = res.find((e) => e.index === i);
       if (ex) {
-        const next = exercises.map((x, j) => (j === i ? ex : x));
-        setExercises(next);
-        save(LAST_KEY(level, subject), { chapters: picked, specs, lang, exercises: next } satisfies Saved);
+        const next = exercises.map((x, j) => (j === i ? fitToSpec(ex, specs[i]) : x));
+        const c = exercises.map((_, j) => (j === i ? null : custom[j] || null));
+        const l = exercises.map((_, j) => (j === i ? null : lines[j] || null));
+        setExercises(next); setCustom(c); setLines(l);
+        persist({ exercises: next, custom: c, lines: l });
       }
     } catch (e: any) {
       toast.error(aiErrorMessage(String(e?.message || ""), tr));
@@ -167,7 +188,11 @@ export function AiExamBuilder({ level, subject, chapters, teacher, school, roomN
 
   const print = (withSolution: boolean) => {
     if (!exercises || !score) return;
-    openAiExam(header, lang, examChapters, exercises, score, withSolution).then((ok) => {
+    const opts = {
+      pages: layout.pages,
+      lines: layout.answerLines ? exercises.map((e, i) => (e.type === "open" ? linesFor(i) : null)) : null,
+    };
+    openAiExam(header, lang, examChapters, exercises, score, withSolution, opts).then((ok) => {
       if (!ok) toast.error(tr("Autorisez les fenêtres pop-up pour ouvrir l'exam.", "اسمح بالنوافذ المنبثقة لفتح الامتحان.", "Allow pop-ups to open the exam."));
     });
   };
@@ -315,6 +340,16 @@ export function AiExamBuilder({ level, subject, chapters, teacher, school, roomN
                 <input value={header.instructions} placeholder={tr("ex. La calculatrice non programmable est autorisée.", "مثال: يسمح باستعمال الآلة الحاسبة غير القابلة للبرمجة.", "e.g. Non-programmable calculators allowed.")} onChange={(e) => setH("instructions", e.target.value)} className={field} />
               </label>
             </div>
+            <div className="flex flex-wrap items-end gap-4">
+              <label className={`${labelCls} w-48`}>{tr("Nombre de pages de l'énoncé", "عدد صفحات الموضوع", "Pages of the paper")}
+                <select value={layout.pages} onChange={(e) => setLayout((l) => ({ ...l, pages: Number(e.target.value) }))} className={field}>
+                  <option value={0}>{tr("Libre", "حر", "Free")}</option>
+                  {[1, 2, 3, 4, 5, 6].map((n) => <option key={n} value={n}>{n} {n > 1 ? tr("pages", "صفحات", "pages") : tr("page", "صفحة", "page")}</option>)}
+                </select>
+              </label>
+              <label className="flex min-h-[40px] items-center gap-2 text-sm"><input type="checkbox" checked={layout.answerLines} onChange={(e) => setLayout((l) => ({ ...l, answerLines: e.target.checked }))} className="h-4 w-4" />{tr("Lignes pointillées sous les questions à rédiger", "أسطر منقطة تحت الأسئلة المحررة", "Dotted answer lines under written questions")}</label>
+            </div>
+            {layout.pages > 0 && <p className="text-[11px] text-muted-foreground">{tr("L'énoncé est ajusté à ce nombre de pages : lignes de réponse ajoutées ou retirées, puis taille du texte réduite si nécessaire.", "يضبط الموضوع على هذا العدد من الصفحات: تضاف أو تحذف أسطر الإجابة، ثم يصغر حجم النص عند الحاجة.", "The paper is fitted to this page count.")}</p>}
             <div className="flex flex-wrap gap-4 text-sm">
               <label className="flex items-center gap-2"><input type="checkbox" checked={header.showOfficial} onChange={(e) => setH("showOfficial", e.target.checked)} className="h-4 w-4" />{tr("En-tête officiel (Royaume du Maroc, ministère, académie)", "الرأسية الرسمية (المملكة المغربية، الوزارة، الأكاديمية)", "Official header (Kingdom of Morocco, ministry)")}</label>
               <label className="flex items-center gap-2"><input type="checkbox" checked={header.studentBox} onChange={(e) => setH("studentBox", e.target.checked)} className="h-4 w-4" />{tr("Cadre élève (nom, n°, note)", "إطار التلميذ (الاسم، الرقم، النقطة)", "Student box (name, number, mark)")}</label>
@@ -344,7 +379,7 @@ export function AiExamBuilder({ level, subject, chapters, teacher, school, roomN
           {exercises && score && !busy && (
             <div className="space-y-3 rounded-lg border bg-background p-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <p className="text-sm font-semibold">{tr("Exam prêt", "الامتحان جاهز", "Exam ready")} · {tr(`sur ${header.total}`, `على ${header.total}`, `out of ${header.total}`)}</p>
+                <p className="text-sm font-semibold">{tr("Exam prêt", "الامتحان جاهز", "Exam ready")} · {tr(`sur ${fmtPts(score.sum)}`, `على ${fmtPts(score.sum)}`, `out of ${fmtPts(score.sum)}`)}</p>
                 <span className="flex flex-wrap gap-2">
                   <button type="button" onClick={() => print(false)} className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border px-3 text-sm hover:bg-accent"><FileText className="h-4 w-4" />{tr("Énoncé", "الموضوع", "Paper")}</button>
                   <button type="button" onClick={() => print(true)} className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg bg-primary px-3 text-sm font-medium text-primary-foreground"><FileText className="h-4 w-4" />{tr("Énoncé + corrigé", "الموضوع + التصحيح", "Paper + solutions")}</button>
@@ -375,6 +410,40 @@ export function AiExamBuilder({ level, subject, chapters, teacher, school, roomN
                   </li>
                 ))}
               </ol>
+              <div className="rounded-lg border">
+                <button type="button" onClick={() => setEditScale((o) => !o)} aria-expanded={editScale} className="flex w-full items-center gap-2 p-3 text-start text-sm font-semibold">
+                  <span className="flex-1">{tr("Barème et lignes de réponse", "سلم التنقيط وأسطر الإجابة", "Marking scheme and answer lines")}</span>
+                  <span className={`rounded-full px-2 py-0.5 text-xs ${score.sum === header.total ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-300" : "bg-rose-100 text-rose-800 dark:bg-rose-900/40 dark:text-rose-300"}`}>{tr("Total", "المجموع", "Total")} {fmtPts(score.sum)} / {header.total}</span>
+                  <ChevronDown className={`h-4 w-4 transition-transform ${editScale ? "rotate-180" : ""}`} />
+                </button>
+                {editScale && (
+                  <div className="space-y-3 border-t p-3">
+                    {score.sum !== header.total && <p className="text-xs text-rose-600">{tr(`La somme des points fait ${fmtPts(score.sum)} au lieu de ${header.total}. L'énoncé affichera ${fmtPts(score.sum)}.`, `مجموع النقط ${fmtPts(score.sum)} بدل ${header.total}.`, `Points add up to ${fmtPts(score.sum)} instead of ${header.total}.`)}</p>}
+                    {exercises.map((e, i) => (
+                      <div key={i} className="space-y-1">
+                        <p className="text-xs font-semibold">{tr("Exercice", "التمرين", "Exercise")} {i + 1} · {typeLabel(e.type)} · {fmtPts(score.exPts[i])} pts</p>
+                        <div className="grid gap-1.5 sm:grid-cols-2 lg:grid-cols-3">
+                          {e.questions.map((q, j) => (
+                            <div key={j} className="flex items-center gap-2 rounded-md border px-2 py-1 text-xs">
+                              <span className="w-6 font-semibold">{j + 1}.</span>
+                              <span className={`flex-1 ${q.difficulty === "hard" ? "text-rose-600" : q.difficulty === "medium" ? "text-amber-600" : "text-emerald-600"}`}>{q.difficulty === "hard" ? tr("difficile", "صعب", "hard") : q.difficulty === "medium" ? tr("moyen", "متوسط", "medium") : tr("facile", "سهل", "easy")}</span>
+                              <label className="flex items-center gap-1">{tr("pts", "ن", "pts")}
+                                <input type="number" min={0} step={0.25} value={score.qPts[i][j]} onChange={(ev) => setQPoints(i, j, Math.max(0, Number(ev.target.value) || 0))} className="h-8 w-16 rounded border bg-background px-1 text-center" />
+                              </label>
+                              {e.type === "open" && layout.answerLines && (
+                                <label className="flex items-center gap-1">{tr("lignes", "أسطر", "lines")}
+                                  <input type="number" min={0} max={30} value={linesFor(i)[j]} onChange={(ev) => setQLines(i, j, Math.min(30, Math.max(0, Number(ev.target.value) || 0)))} className="h-8 w-12 rounded border bg-background px-1 text-center" />
+                                </label>
+                              )}
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    ))}
+                    <button type="button" onClick={resetScale} className="inline-flex min-h-[32px] items-center gap-1 rounded-md border px-2 text-xs hover:bg-accent"><RefreshCw className="h-3.5 w-3.5" />{tr("Barème automatique", "سلم تلقائي", "Automatic scheme")}</button>
+                  </div>
+                )}
+              </div>
               <p className="text-[11px] text-muted-foreground">
                 {tr("Rédigé par l'IA : relisez l'énoncé et le corrigé avant de le donner aux élèves. Les réglages de l'en-tête s'appliquent sans régénérer. Le sujet s'ouvre dans un nouvel onglet : choisissez « Enregistrer en PDF ».",
                   "محرر بالذكاء الاصطناعي: راجع الموضوع والتصحيح قبل توزيعه. يفتح الموضوع في نافذة جديدة: اختر « حفظ بصيغة PDF ».",

@@ -101,8 +101,47 @@ export function scoreExam(exercises: AiExercise[], specs: (AiExSpec | undefined)
   const autoIdx = exercises.map((_, i) => i).filter((i) => fixed[i] === null);
   const autoPts = autoIdx.length ? scale(autoIdx.map((i) => weights[i]), Math.max(autoIdx.length * 0.5, total - fixedSum), 0.5) : [];
   const exPts = exercises.map((_, i) => (fixed[i] !== null ? fixed[i]! : autoPts[autoIdx.indexOf(i)]));
-  const qPts = exercises.map((e, i) => (e.questions.length ? scale(e.questions.map((q) => W[e.type][q.difficulty]), exPts[i], 0.25) : []));
+  // pas de 0,5 point quand c'est possible (barème plus lisible), sinon 0,25
+  const qPts = exercises.map((e, i) => {
+    if (!e.questions.length) return [];
+    const step = Number.isInteger(exPts[i] * 2) && exPts[i] / e.questions.length >= 0.5 ? 0.5 : 0.25;
+    return scale(e.questions.map((q) => W[e.type][q.difficulty]), exPts[i], step);
+  });
   return { exPts, qPts };
+}
+
+/** barème final : points saisis par le professeur question par question, sinon automatiques */
+export function finalScore(exercises: AiExercise[], specs: (AiExSpec | undefined)[], total: number, custom: (number[] | null)[] | null): Scored & { sum: number } {
+  const base = scoreExam(exercises, specs, total);
+  const qPts = exercises.map((e, i) => {
+    const c = custom?.[i];
+    return c && c.length === e.questions.length ? c.map((x) => Math.max(0, Number(x) || 0)) : base.qPts[i];
+  });
+  const exPts = qPts.map((q) => Math.round(q.reduce((a, b) => a + b, 0) * 100) / 100);
+  return { exPts, qPts, sum: Math.round(exPts.reduce((a, b) => a + b, 0) * 100) / 100 };
+}
+
+/** nombre de lignes de réponse proposé pour une question à rédiger (selon la difficulté et la longueur du corrigé) */
+export function defaultLines(q: AiQuestion) {
+  const bySol = Math.round((q.solution || "").length / 110) + 1;
+  const byDiff = q.difficulty === "hard" ? 5 : q.difficulty === "medium" ? 4 : 3;
+  return Math.min(12, Math.max(2, Math.round((bySol + byDiff) / 2)));
+}
+
+/** remet les questions dans l'ordre demandé : n questions, difficulté selon la position (faciles, moyennes, difficiles) */
+export function fitToSpec(e: AiExercise, spec?: AiExSpec): AiExercise {
+  if (!spec) return e;
+  const n = spec.easy + spec.medium + spec.hard;
+  const order = { easy: 0, medium: 1, hard: 2 } as const;
+  const qs = [...e.questions].sort((a, b) => order[a.difficulty] - order[b.difficulty]).slice(0, n);
+  return { ...e, questions: qs.map((q, j) => ({ ...q, difficulty: j < spec.easy ? "easy" : j < spec.easy + spec.medium ? "medium" : "hard" })) };
+}
+
+export interface PrintOptions {
+  /** lignes pointillées sous chaque question à rédiger (énoncé seulement) ; null = aucune */
+  lines?: (number[] | null)[] | null;
+  /** nombre de pages voulu pour l'énoncé (0 = libre) */
+  pages?: number;
 }
 
 // ---------- mise en page ----------
@@ -156,8 +195,10 @@ export function examTitle(h: ExamHeader, lang: ExamLang) {
   return `${t[h.kind]} ${t.n}${h.number}`;
 }
 
-export function aiExamHtml(h: ExamHeader, lang: ExamLang, chapters: string[], exercises: AiExercise[], score: Scored, withSolution: boolean, katex: any): string {
+export function aiExamHtml(h: ExamHeader, lang: ExamLang, chapters: string[], exercises: AiExercise[], score: Scored, withSolution: boolean, katex: any, opts: PrintOptions = {}): string {
   const t = T[lang];
+  const total = Math.round(score.exPts.reduce((a, b) => a + b, 0) * 100) / 100;
+  const lineCount = (i: number, j: number) => (withSolution || !opts.lines ? 0 : Math.max(0, Math.round(opts.lines[i]?.[j] ?? 0)));
   const P = (v: number) => t.pts(fmt(v, lang), v);
   const title = examTitle(h, lang);
   const hU = lang === "ar" ? "س" : "h", mU = lang === "ar" ? "د" : "min";
@@ -175,9 +216,9 @@ export function aiExamHtml(h: ExamHeader, lang: ExamLang, chapters: string[], ex
 <td class="c"><div class="t">${esc(title)}</div>${!h.showOfficial && h.semester ? `<div class="m">${esc(t.semester)} ${esc(h.semester)}</div>` : ""}${withSolution ? `<div class="cor">${esc(t.withSol)}</div>` : ""}</td>
 <td class="r"><b>${esc(t.level)} :</b> ${esc(h.level)}<br><b>${esc(t.className)} :</b> ${esc(h.className || dots)}<br>${h.kind === "dm" ? `<b>${esc(t.due)} :</b> ${esc(frDate(h.date) || dots)}` : `<b>${esc(t.duration)} :</b> ${esc(dur || dots)}${h.date ? `<br><b>${esc(t.date)} :</b> ${esc(frDate(h.date))}` : ""}`}</td>
 </tr></table>
-${h.studentBox && !withSolution ? `<table class="id"><tr><td class="nm">${esc(t.name)} : </td><td class="nb">${esc(t.num)} : </td><td class="nt">${esc(t.mark)} : <b>……… / ${h.total}</b></td></tr><tr><td colspan="3" class="ob">${esc(t.obs)} :</td></tr></table>` : ""}
+${h.studentBox && !withSolution ? `<table class="id"><tr><td class="nm">${esc(t.name)} : </td><td class="nb">${esc(t.num)} : </td><td class="nt">${esc(t.mark)} : <b>……… / ${fmt(total, lang)}</b></td></tr><tr><td colspan="3" class="ob">${esc(t.obs)} :</td></tr></table>` : ""}
 ${chapters.length ? `<div class="ch"><b>${esc(t.chapters)} :</b> ${chapters.map(esc).join(" — ")}</div>` : ""}
-<div class="bar"><b>${esc(t.scale)} :</b> ${exercises.map((_, i) => `${esc(t.ex)} ${i + 1} : ${P(score.exPts[i])}`).join(" · ")} · <b>${esc(t.totalLbl)} : ${P(h.total)}</b>${h.instructions ? `<div class="ins">${esc(h.instructions)}</div>` : ""}</div>`;
+<div class="bar"><b>${esc(t.scale)} :</b> ${exercises.map((_, i) => `${esc(t.ex)} ${i + 1} : ${P(score.exPts[i])}`).join(" · ")} · <b>${esc(t.totalLbl)} : ${P(total)}</b>${h.instructions ? `<div class="ins">${esc(h.instructions)}</div>` : ""}</div>`;
 
   const diffTag = (d: Difficulty) => (withSolution ? ` <span class="dg ${d}">${esc(t.diff[d])}</span>` : "");
   const letters = lang === "ar" ? AR_LETTERS : LETTERS;
@@ -197,7 +238,7 @@ ${withSolution ? `<tr class="sr"><td></td><td colspan="4"><div class="s"><b>${es
     } else {
       inner = `<ol class="qs">${e.questions.map((q, j) => `
 <li><div class="q">${rich(katex, q.text)} <span class="p">(${P(qp[j])})</span>${diffTag(q.difficulty)}</div>
-${withSolution ? `<div class="s"><b>${esc(t.sol)}.</b> ${rich(katex, q.solution)}</div>` : ""}</li>`).join("")}</ol>`;
+${withSolution ? `<div class="s"><b>${esc(t.sol)}.</b> ${rich(katex, q.solution)}</div>` : lineCount(i, j) ? `<div class="ln" data-base="${lineCount(i, j)}">${'<div class="dl"></div>'.repeat(lineCount(i, j))}</div>` : ""}</li>`).join("")}</ol>`;
     }
     return `<section class="ex"><h2>${esc(t.ex)} ${i + 1} <span>· ${esc(kindLabel)}${e.title ? ` · ${esc(e.title)}` : ""}</span><b class="ep">${P(score.exPts[i])}</b></h2>
 ${e.intro ? `<div class="intro">${rich(katex, e.intro)}</div>` : ""}${inner}</section>`;
@@ -210,7 +251,7 @@ ${e.intro ? `<div class="intro">${rich(katex, e.intro)}</div>` : ""}${inner}</se
 @page{size:A4;margin:12mm 13mm 15mm;@bottom-center{content:"${t.page} " counter(page) " / " counter(pages);font-size:8.5pt;color:#6b7385}}
 *{-webkit-print-color-adjust:exact;print-color-adjust:exact;box-sizing:border-box}
 body{font-family:${lang === "ar" ? '"Amiri","Traditional Arabic","Segoe UI","DejaVu Sans",sans-serif' : '"Cambria","DejaVu Serif","Times New Roman",serif'};font-size:11pt;line-height:1.5;color:#1b2030;margin:0}
-@media screen{body{max-width:184mm;margin:10mm auto;padding:0 4mm}}
+@media screen{body{max-width:184mm;margin:10mm auto;padding:0}}
 table{border-collapse:collapse}
 .off{width:100%;font-size:8.6pt;margin-bottom:4px}
 .off td{vertical-align:top;padding:2px 4px;width:33%} .off .k{text-align:start;line-height:1.35} .off .e{text-align:center;font-size:10pt} .off .e2{text-align:end}
@@ -241,18 +282,46 @@ table.tf tr{break-inside:avoid} table.tf tr.sr td{border-top:none}
 .dg.easy{background:#dcfce7;color:#166534} .dg.medium{background:#fef3c7;color:#92400e} .dg.hard{background:#fee2e2;color:#991b1b}
 .katex{font-size:1.05em;direction:ltr;unicode-bidi:isolate} .katex-display{direction:ltr} .katex-display{margin:.35em 0}
 .end{text-align:center;margin-top:16px;font-size:10pt;color:#30394d;font-style:italic}
-</style></head><body>${head}${body}<div class="end">${esc(t.good)}</div></body></html>`;
+.ln{margin:2px 0 8px} .dl{height:7.5mm;border-bottom:1px dotted #7d879c}
+#fitnote{position:fixed;top:6px;inset-inline-end:8px;background:#fff7d6;border:1px solid #e0c060;border-radius:6px;padding:3px 8px;font:12px "Segoe UI",Arial,sans-serif;color:#6b5200}
+@media print{#fitnote{display:none}}
+</style></head><body><main id="exam" data-pages="${withSolution ? 0 : opts.pages || 0}">${head}${body}<div class="end">${esc(t.good)}</div></main></body></html>`;
 }
 
 /** ouvre l'exam dans un nouvel onglet, prêt à « Enregistrer en PDF » */
-export async function openAiExam(h: ExamHeader, lang: ExamLang, chapters: string[], exercises: AiExercise[], score: Scored, withSolution: boolean) {
+/**
+ * Ajuste l'énoncé au nombre de pages demandé, dans le navigateur, avant l'impression :
+ * trop long : moins de lignes de réponse puis réduction de la taille (zoom, 55 % au plus) ;
+ * trop court : plus de lignes de réponse pour remplir les pages.
+ */
+export const FIT_SCRIPT = `(function(){
+var ex=document.getElementById('exam');var N=+(ex&&ex.getAttribute('data-pages'))||0;
+var PAGE=(297-12-15)*96/25.4;
+var lns=[].slice.call(document.querySelectorAll('.ln'));
+function setLines(f){lns.forEach(function(el){var b=+el.getAttribute('data-base');var k=Math.max(1,Math.round(b*f));el.innerHTML=new Array(k+1).join('<div class="dl"></div>');});}
+function setZoom(z){ex.style.zoom=z;}
+function hgt(){return ex.getBoundingClientRect().height;}
+function fit(){
+ if(!N){return;}
+ var H=N*PAGE*0.94;setZoom(1);setLines(1);
+ if(hgt()>H){
+  if(lns.length){var lo=0.35,hi=1;for(var i=0;i<8;i++){var m=(lo+hi)/2;setLines(m);if(hgt()>H)hi=m;else lo=m;}setLines(lo);}
+  if(hgt()>H){var zl=0.55,zh=1;for(var k=0;k<10;k++){var zm=(zl+zh)/2;setZoom(zm);if(hgt()>H)zh=zm;else zl=zm;}setZoom(zl);
+   var n=document.createElement('div');n.id='fitnote';n.textContent=(document.documentElement.lang==='ar'?'حجم الخط: ':'Taille réduite à ')+Math.round(zl*100)+' %';document.body.appendChild(n);}
+ }else if(lns.length){var a=1,b=4;for(var j=0;j<8;j++){var mm=(a+b)/2;setLines(mm);if(hgt()>H)b=mm;else a=mm;}setLines(a);}
+}
+window.__fitExam=fit;
+})();`;
+
+export async function openAiExam(h: ExamHeader, lang: ExamLang, chapters: string[], exercises: AiExercise[], score: Scored, withSolution: boolean, opts: PrintOptions = {}) {
   const w = window.open("", "_blank");
   if (!w) return false;
   let katex: any = null;
   try { katex = await loadKatex(); } catch { /* formules laissées en LaTeX */ }
-  const html = aiExamHtml(h, lang, chapters, exercises, score, withSolution, katex);
+  const html = aiExamHtml(h, lang, chapters, exercises, score, withSolution, katex, opts);
   w.document.open();
-  w.document.write(html.replace("</body>", `<script>window.addEventListener('load',function(){setTimeout(function(){window.print()},600)})</script></body>`));
+  w.document.write(html.replace("</body>", `<script>${FIT_SCRIPT}
+window.addEventListener('load',function(){var go=function(){try{window.__fitExam()}catch(e){}setTimeout(function(){window.print()},300)};(document.fonts&&document.fonts.ready?document.fonts.ready:Promise.resolve()).then(function(){setTimeout(go,300)})})</script></body>`));
   w.document.close();
   return true;
 }
