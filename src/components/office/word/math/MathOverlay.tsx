@@ -35,7 +35,7 @@ export function MathOverlay({
       onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}
       dir={dir}
     >
-      <div role="dialog" aria-modal="true" aria-label={title} className={cn("flex max-h-[92vh] w-full max-w-4xl flex-col overflow-hidden rounded-xl border bg-card text-foreground shadow-2xl", className)}>
+      <div role="dialog" aria-modal="true" aria-label={title} className={cn("flex max-h-[92vh] w-full max-w-4xl flex-col overflow-hidden rounded-lg border bg-card text-foreground shadow-2xl", className)}>
         <div className="flex items-start gap-3 border-b px-4 py-3">
           {icon && <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[color:var(--office-accent-soft,#dce6f4)] text-[color:var(--office-accent,#2B579A)]">{icon}</div>}
           <div className="min-w-0 flex-1">

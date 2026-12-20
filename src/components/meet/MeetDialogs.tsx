@@ -132,8 +132,8 @@ export function ScheduleDialog(props: {
                     type="button"
                     onClick={() => setRoomId(r.id)}
                     className={cn(
-                      "rounded-full border px-3 py-1.5 text-sm transition",
-                      roomId === r.id ? "border-primary bg-primary text-primary-foreground" : "hover:bg-muted",
+                      "rounded-md border px-3 py-1.5 text-sm transition",
+                      roomId === r.id ? "border-foreground/20 bg-muted font-medium text-foreground" : "hover:bg-muted",
                     )}
                   >
                     {r.name}
@@ -175,7 +175,7 @@ export function ScheduleDialog(props: {
             <Textarea id="meet-desc" rows={2} maxLength={2000} value={desc} onChange={e => setDesc(e.target.value)} placeholder={tr("Correction de l'exercice 3, questions…", "تصحيح التمرين 3، أسئلة…", "Exercise 3 review, questions…")} />
           </div>
           {!props.edit && (
-            <div className="rounded-xl border p-3">
+            <div className="rounded-lg border p-3">
               <p className="mb-1 text-xs font-semibold uppercase tracking-wider text-muted-foreground">{tr("Au départ, les élèves peuvent…", "في البداية، يمكن للتلاميذ…", "At the start, students can…")}</p>
               {(
                 [
@@ -327,7 +327,7 @@ export function ReportDialog({ meeting, onOpenChange }: { meeting: Meeting | nul
 
 function Stat({ label, value }: { label: string; value: string }) {
   return (
-    <div className="rounded-xl border bg-muted/30 p-3">
+    <div className="rounded-lg border bg-muted/30 p-3">
       <p className="text-[11px] text-muted-foreground">{label}</p>
       <p className="mt-0.5 text-lg font-semibold tabular-nums">{value}</p>
     </div>

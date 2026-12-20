@@ -62,8 +62,8 @@ export const STATUS_STYLE: Record<string, string> = {
   trial: "bg-accent text-primary  ",
   grace: "bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300",
   expired: "bg-red-100 text-red-800 dark:bg-red-900/40 dark:text-red-300",
-  suspended: "bg-slate-200 text-slate-800 dark:bg-slate-800 dark:text-slate-200",
-  none: "bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300",
+  suspended: "bg-muted text-foreground",
+  none: "bg-muted text-foreground/80",
 };
 
 export function statusLabel(s: SubscriptionStatus | string | null | undefined, L: (fr: string, ar: string, en: string) => string) {
@@ -225,10 +225,10 @@ export const daysLeftLabel = (n: number, L: (fr: string, ar: string, en: string)
 
 export function PageTitle({ title, subtitle, actions }: { title: string; subtitle?: string; actions?: ReactNode }) {
   return (
-    <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
+    <div className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
       <div className="min-w-0">
-        <h1 className="text-xl font-semibold tracking-tight sm:text-2xl">{title}</h1>
-        {subtitle && <p className="mt-0.5 text-sm text-muted-foreground">{subtitle}</p>}
+        <h1 className="text-xl font-semibold tracking-tight text-foreground">{title}</h1>
+        {subtitle && <p className="mt-1 max-w-2xl text-sm text-muted-foreground">{subtitle}</p>}
       </div>
       {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
     </div>

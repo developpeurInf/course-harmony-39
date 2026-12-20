@@ -228,7 +228,7 @@ export function PaperQuizDialog({ open, onOpenChange, examId, title, roomName, q
                 {sheets.map((sh) => {
                   const sc = scoreOf(sh.marks);
                   return (
-                    <li key={sh.key} className={cn("flex gap-3 rounded-xl border p-2", sh.status === "error" && "border-rose-300")}>
+                    <li key={sh.key} className={cn("flex gap-3 rounded-lg border p-2", sh.status === "error" && "border-rose-300")}>
                       {sh.preview ? <a href={sh.preview} target="_blank" rel="noreferrer"><img src={sh.preview} alt="" className="h-28 w-20 shrink-0 rounded object-cover" /></a> : <div className="h-28 w-20 shrink-0 rounded bg-muted" />}
                       <div className="min-w-0 flex-1 space-y-1.5">
                         {sh.status === "reading" ? (

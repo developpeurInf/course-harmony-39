@@ -1,4 +1,5 @@
 
+import { EmptyState, Tag, btn } from "@/components/page/PageKit";
 import { useState, useEffect, useRef, useMemo, Suspense } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { useLanguage } from "@/contexts/LanguageContext";
@@ -121,13 +122,13 @@ const Exercises = () => {
         variant="outline"
         size="sm"
         onClick={() => setReviewExerciseId(exercise.id)}
-        className={`h-9 gap-1.5 ${className}`}
+        className={`h-8 gap-1.5 ${className}`}
         aria-label={tr("Copies rendues", "الأوراق المرسلة", "Submissions")}
         title={tr(`${list.length} copie(s) rendue(s), ${toGrade} à corriger`, `${list.length} ورقة مرسلة، ${toGrade} للتصحيح`, `${list.length} submission(s), ${toGrade} to grade`)}
       >
         <ClipboardCheck className="h-4 w-4" />
         <span className="tabular-nums">{list.length}</span>
-        {toGrade > 0 && <span className="rounded-full bg-amber-500 px-1.5 text-[10px] font-semibold leading-4 text-white tabular-nums">{toGrade}</span>}
+        {toGrade > 0 && <Tag tone="warning" className="tabular-nums">{toGrade}</Tag>}
       </Button>
     );
   };
@@ -426,22 +427,20 @@ const Exercises = () => {
       <button
         type="button"
         onClick={() => setViewerExerciseId(exercise.id)}
-        className="flex w-full items-center gap-3 rounded-lg border bg-muted/30 p-3 text-start transition-colors hover:bg-muted/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        className="flex w-full items-center gap-2.5 rounded-md border bg-background px-3 py-2 text-start transition-colors hover:bg-muted/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         aria-label={`${tr("Voir les pièces jointes", "عرض المرفقات", "View attachments")} : ${exercise.title} (${attachmentLabel(items.length)})`}
       >
-        <span className="rounded-md bg-primary/10 p-2 shrink-0">
-          <Paperclip className="h-4 w-4 text-primary" />
-        </span>
+        <Paperclip className="h-4 w-4 shrink-0 text-muted-foreground" />
         <span className="min-w-0 flex-1">
-          <span className="block text-sm font-medium">{attachmentLabel(items.length)}</span>
+          <span className="block text-[13px] font-medium">{attachmentLabel(items.length)}</span>
           <span className="block truncate text-xs text-muted-foreground" title={items.map(m => m.file_name).join(", ")}>
             {items.map(m => m.file_name).join(" · ")}
           </span>
         </span>
         <span className="flex shrink-0 items-center gap-2 text-xs text-muted-foreground" aria-hidden="true">
-          {docs > 0 && <span className="inline-flex items-center gap-0.5"><FileText className="h-3.5 w-3.5 text-rose-500" />{docs}</span>}
-          {c.image > 0 && <span className="inline-flex items-center gap-0.5"><ImageIcon className="h-3.5 w-3.5 text-primary" />{c.image}</span>}
-          {c.video > 0 && <span className="inline-flex items-center gap-0.5"><Film className="h-3.5 w-3.5 text-primary" />{c.video}</span>}
+          {docs > 0 && <span className="inline-flex items-center gap-0.5"><FileText className="h-3.5 w-3.5" />{docs}</span>}
+          {c.image > 0 && <span className="inline-flex items-center gap-0.5"><ImageIcon className="h-3.5 w-3.5" />{c.image}</span>}
+          {c.video > 0 && <span className="inline-flex items-center gap-0.5"><Film className="h-3.5 w-3.5" />{c.video}</span>}
         </span>
       </button>
     );
@@ -465,14 +464,14 @@ const Exercises = () => {
   );
 
   return (
-    <div className="space-y-6 animate-fade-in">
+    <div className="space-y-6">
       {/* Header Section */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight">
+          <h1 className="text-xl font-semibold tracking-tight text-foreground">
             {language === "ar" ? "التمارين" : language === "fr" ? "Exercices" : "Exercises"}
           </h1>
-          <p className="text-muted-foreground text-xs sm:text-sm mt-1">
+          <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
             {isProfessor
               ? tr("Gérer et consulter les exercices associés aux cours", "إدارة وعرض التمارين المرتبطة بالدروس", "Manage and view exercises linked to courses")
               : tr("Tes exercices classés par cours, du plus urgent au moins urgent", "تمارينك مرتبة حسب الدرس، من الأكثر استعجالاً", "Your exercises by course, most urgent first")}
@@ -490,8 +489,8 @@ const Exercises = () => {
           {isProfessor && (
             <Dialog open={isAddDialogOpen} onOpenChange={setIsAddDialogOpen}>
               <DialogTrigger asChild>
-                <Button className="shadow-elegant text-xs sm:text-sm" onClick={resetForm}>
-                  <Plus className="h-4 w-4 mr-1.5 sm:mr-2" />
+                <Button className="text-xs sm:text-sm" onClick={resetForm}>
+                  <Plus className="h-4 w-4" />
                   {t("exercise.add")}
                 </Button>
               </DialogTrigger>
@@ -609,7 +608,7 @@ const Exercises = () => {
       {filterCourseName && (
         <div className="flex">
           <span className="inline-flex items-center gap-1 rounded-full border bg-primary/5 py-1 pl-3 pr-1 rtl:pl-1 rtl:pr-3 text-sm">
-            <BookOpen className="h-3.5 w-3.5 text-primary" />
+            <BookOpen className="h-3.5 w-3.5 text-muted-foreground" />
             {tr("Filtré :", "مصفّى:", "Filtered:")} <span className="font-semibold">{filterCourseName}</span>
             <button
               type="button"
@@ -640,7 +639,7 @@ const Exercises = () => {
           // Élève : exercices regroupés par cours (le cours le plus urgent en premier)
           <div className="space-y-5">
             {studentGroups.map(({ course, items }) => (
-              <section key={course?.id || "none"} className="overflow-hidden rounded-xl border bg-card">
+              <section key={course?.id || "none"} className="overflow-hidden rounded-lg border bg-card">
                 <CourseGroupHeader
                   title={course?.title || tr("Cours inconnu", "درس غير معروف", "Unknown course")}
                   roomName={course?.room_id ? rooms.find((r) => r.id === course.room_id)?.name : undefined}
@@ -659,17 +658,14 @@ const Exercises = () => {
           </div>
         ) : viewMode === "grid" ? (
           // Grid View
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
             {visibleExercises.map((exercise) => (
               <Card key={exercise.id} className="group card-hover overflow-hidden">
                 <CardHeader className="pb-3">
                   <div className="flex items-start justify-between gap-3">
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-2 mb-2">
-                        <div className="p-1.5 bg-primary/10 rounded">
-                          <FileText className="h-4 w-4 text-primary" />
-                        </div>
-                        <CardTitle className="text-base line-clamp-1">
+                        <CardTitle className="line-clamp-1">
                           {exercise.title}
                         </CardTitle>
                       </div>
@@ -771,158 +767,74 @@ const Exercises = () => {
             ))}
           </div>
         ) : (
-          // List View
-          <div className="space-y-8">
+          // Vue liste : un tableau par cours, une ligne par exercice
+          <div className="space-y-6">
           {profGroups.map(({ key, course, roomName, items }) => (
-            <section key={key} className="space-y-3">
-              <header className="flex flex-wrap items-baseline gap-x-2 gap-y-1 border-b pb-2">
-                <BookOpen className="h-4 w-4 shrink-0 self-center text-muted-foreground" />
-                <h2 className="font-semibold">{course?.title || tr("Cours inconnu", "درس غير معروف", "Unknown course")}</h2>
-                {roomName && <Badge variant="secondary" className="text-xs font-medium">{roomName}</Badge>}
-                <span className="text-xs text-muted-foreground">{tr(`${items.length} exercice${items.length > 1 ? "s" : ""}`, `${items.length} تمرين`, `${items.length} exercise${items.length > 1 ? "s" : ""}`)}</span>
+            <section key={key} className="overflow-hidden rounded-lg border bg-card">
+              <header className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b bg-muted/40 px-4 py-2.5">
+                <h2 className="text-sm font-semibold">{course?.title || tr("Cours inconnu", "درس غير معروف", "Unknown course")}</h2>
+                {roomName && <Tag>{roomName}</Tag>}
+                <span className="ms-auto text-xs text-muted-foreground">{tr(`${items.length} exercice${items.length > 1 ? "s" : ""}`, `${items.length} تمرين`, `${items.length} exercise${items.length > 1 ? "s" : ""}`)}</span>
               </header>
-              <div className="space-y-4">
+              <ul className="divide-y">
             {items.map((exercise) => (
-              <Card key={exercise.id} className="group card-hover overflow-hidden">
-                <div className="flex flex-col md:flex-row">
-                  <div className="min-w-0 flex-1 p-4 sm:p-6">
-                    <div className="flex items-start justify-between gap-4">
-                      <div className="flex-1 min-w-0">
-                        <div className="flex items-start gap-3 mb-2">
-                          <div className="hidden p-2 border bg-background rounded-lg shrink-0 sm:block">
-                            <FileText className="h-5 w-5 text-muted-foreground" />
-                          </div>
-                          <div className="flex-1 min-w-0">
-                            <h3 className="text-base font-semibold break-anywhere sm:text-xl">
-                              {exercise.title}
-                            </h3>
-                            <div className="flex items-center gap-2 mt-2 flex-wrap">
-                              <Badge variant="outline" className="text-xs">
-                                <BookOpen className="h-3 w-3 mr-1 rtl:mr-0 rtl:ml-1" />
-                                {findCourseName(exercise.course_id)}
-                              </Badge>
-                              {renderAttachmentBadge(exercise)}
-                              {isProfessor ? (
-                                <Badge variant={exercise.is_visible ? "default" : "secondary"} className="text-xs">
-                                  {exercise.is_visible 
-                                    ? (language === "ar" ? "مرئي" : language === "fr" ? "Visible" : "Visible") 
-                                    : (language === "ar" ? "مخفي" : language === "fr" ? "Masqué" : "Hidden")}
-                                </Badge>
-                              ) : (
-                                <Badge variant="outline" className={`text-xs ${dueStatus(exercise).cls}`}>
-                                  {dueStatus(exercise).label}
-                                </Badge>
-                              )}
-                              <div className="flex items-center gap-1 text-sm text-muted-foreground">
-                                <Clock className="h-4 w-4" />
-                                <span>{language === "ar" ? "تاريخ التسليم: " : language === "fr" ? "Date limite : " : "Due: "}{formatDueDate(exercise.due_date)}</span>
-                              </div>
-                            </div>
-                          </div>
-                        </div>
-                        
-                        {exercise.description && (
-                          <p className="mt-3 text-sm leading-relaxed text-muted-foreground break-anywhere sm:text-base">
-                            {exercise.description}
-                          </p>
-                        )}
-                        
-                        {/* Pièces jointes */}
-                        {attachmentsOf(exercise).length > 0 && (
-                          <div className="mt-4 max-w-xl">
-                            {renderAttachments(exercise)}
-                          </div>
-                        )}
-                      </div>
-                    </div>
+              <li key={exercise.id} className="flex flex-col gap-3 px-4 py-3 sm:flex-row sm:items-start">
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <h3 className="break-anywhere text-sm font-medium text-foreground">{exercise.title}</h3>
+                    {isProfessor ? (
+                      exercise.is_visible
+                        ? <Tag tone="success">{tr("Visible", "مرئي", "Visible")}</Tag>
+                        : <Tag>{tr("Masqué", "مخفي", "Hidden")}</Tag>
+                    ) : (
+                      <Badge variant="outline" className={`text-xs ${dueStatus(exercise).cls}`}>{dueStatus(exercise).label}</Badge>
+                    )}
                   </div>
-                  
-                  {isProfessor && (
-                    <div className="flex flex-wrap md:flex-col md:flex-nowrap gap-2 p-3 sm:p-4 border-t md:border-t-0 md:border-l bg-muted/30 md:w-32 justify-center">
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={() => toggleExerciseVisibility(exercise.id)}
-                        className="h-9 flex-1 md:flex-none"
-                        aria-label={exercise.is_visible ? tr("Masquer", "إخفاء", "Hide") : tr("Afficher", "إظهار", "Show")}
-                      >
-                        {exercise.is_visible ? (
-                          <>
-                            <EyeOff className="h-4 w-4 md:mr-0 mr-1" />
-                            <span className="md:hidden">{language === "ar" ? "إخفاء" : language === "fr" ? "Masquer" : "Hide"}</span>
-                          </>
-                        ) : (
-                          <>
-                            <Eye className="h-4 w-4 md:mr-0 mr-1" />
-                            <span className="md:hidden">{language === "ar" ? "إظهار" : language === "fr" ? "Afficher" : "Show"}</span>
-                          </>
-                        )}
-                      </Button>
-                      {renderSubmissionsButton(exercise, "flex-1 md:flex-none")}
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={() => openEditDialog(exercise)}
-                        className="h-9 flex-1 md:flex-none"
-                        aria-label={tr("Modifier", "تعديل", "Edit")}
-                        title={tr("Modifier", "تعديل", "Edit")}
-                      >
-                        <Edit className="h-4 w-4" />
-                      </Button>
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={() => setCopySource({ kind: "exercise", id: exercise.id, title: exercise.title, parentId: exercise.course_id })}
-                        className="h-9 flex-1 md:flex-none"
-                        aria-label={tr("Copier vers un cours", "نسخ إلى درس", "Copy to a course")}
-                        title={tr("Copier vers un cours", "نسخ إلى درس", "Copy to a course")}
-                      >
-                        <Copy className="h-4 w-4" />
-                      </Button>
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={() => handleDeleteExercise(exercise)}
-                        className="h-9 flex-1 md:flex-none text-destructive hover:text-destructive"
-                        aria-label={tr("Supprimer", "حذف", "Delete")}
-                        title={tr("Supprimer", "حذف", "Delete")}
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </Button>
-                    </div>
+                  <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
+                    <span className="inline-flex items-center gap-1"><Clock className="h-3.5 w-3.5" />{tr("Date limite : ", "تاريخ التسليم: ", "Due: ")}{formatDueDate(exercise.due_date)}</span>
+                  </div>
+                  {exercise.description && (
+                    <p className="mt-1.5 line-clamp-2 break-anywhere text-sm text-muted-foreground">{exercise.description}</p>
+                  )}
+                  {attachmentsOf(exercise).length > 0 && (
+                    <div className="mt-2 max-w-md">{renderAttachments(exercise)}</div>
                   )}
                 </div>
-              </Card>
+                {isProfessor && (
+                  <div className="flex shrink-0 items-center gap-1">
+                    {renderSubmissionsButton(exercise, "h-8")}
+                    <button type="button" className={btn.icon} onClick={() => toggleExerciseVisibility(exercise.id)}
+                      aria-label={exercise.is_visible ? tr("Masquer", "إخفاء", "Hide") : tr("Afficher", "إظهار", "Show")}
+                      title={exercise.is_visible ? tr("Masquer", "إخفاء", "Hide") : tr("Afficher", "إظهار", "Show")}>
+                      {exercise.is_visible ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                    </button>
+                    <button type="button" className={btn.icon} onClick={() => openEditDialog(exercise)} aria-label={tr("Modifier", "تعديل", "Edit")} title={tr("Modifier", "تعديل", "Edit")}>
+                      <Edit className="h-4 w-4" />
+                    </button>
+                    <button type="button" className={btn.icon} onClick={() => setCopySource({ kind: "exercise", id: exercise.id, title: exercise.title, parentId: exercise.course_id })}
+                      aria-label={tr("Copier vers un cours", "نسخ إلى درس", "Copy to a course")} title={tr("Copier vers un cours", "نسخ إلى درس", "Copy to a course")}>
+                      <Copy className="h-4 w-4" />
+                    </button>
+                    <button type="button" className={`${btn.icon} hover:text-destructive`} onClick={() => handleDeleteExercise(exercise)} aria-label={tr("Supprimer", "حذف", "Delete")} title={tr("Supprimer", "حذف", "Delete")}>
+                      <Trash2 className="h-4 w-4" />
+                    </button>
+                  </div>
+                )}
+              </li>
             ))}
-              </div>
+              </ul>
             </section>
           ))}
           </div>
         )
       ) : (
-        <Card className="border-dashed">
-          <CardContent className="flex flex-col items-center justify-center py-16">
-            <div className="p-4 border bg-background rounded-full mb-4">
-              <FileText className="h-12 w-12 text-muted-foreground" />
-            </div>
-            <h3 className="text-xl font-semibold mb-2">{language === "ar" ? "لم يتم العثور على تمارين" : language === "fr" ? "Aucun exercice trouvé" : "No exercises found"}</h3>
-            <p className="text-muted-foreground text-center max-w-md mb-6">
-              {language === "ar"
-                ? isProfessor
-                  ? "لم يتم إنشاء أي تمارين بعد. أضف أول تمرين للبدء."
-                  : "لا توجد تمارين متاحة حاليًا."
-                : isProfessor 
-                  ? (language === "fr" ? "Aucun exercice n'a encore été créé. Ajoutez votre premier exercice pour commencer." : "No exercises have been created yet. Add your first exercise to get started.")
-                  : (language === "fr" ? "Aucun exercice n'est disponible pour le moment." : "No exercises are currently available.")}
-            </p>
-            {isProfessor && (
-              <Button onClick={() => setIsAddDialogOpen(true)} className="shadow-elegant">
-                <Plus className="h-4 w-4 mr-2" />
-                {language === "ar" ? "أضف أول تمرين" : language === "fr" ? "Ajouter votre premier exercice" : "Add Your First Exercise"}
-              </Button>
-            )}
-          </CardContent>
-        </Card>
+        <EmptyState
+          title={tr("Aucun exercice trouvé", "لم يتم العثور على تمارين", "No exercises found")}
+          description={isProfessor
+            ? tr("Aucun exercice n'a encore été créé. Ajoutez votre premier exercice pour commencer.", "لم يتم إنشاء أي تمارين بعد. أضف أول تمرين للبدء.", "No exercises have been created yet. Add your first exercise to get started.")
+            : tr("Aucun exercice n'est disponible pour le moment.", "لا توجد تمارين متاحة حاليًا.", "No exercises are currently available.")}
+          action={isProfessor ? <Button size="sm" onClick={() => setIsAddDialogOpen(true)}><Plus className="h-4 w-4" />{tr("Ajouter un exercice", "إضافة تمرين", "Add an exercise")}</Button> : undefined}
+        />
       )}
 
       {/* Edit Exercise Dialog */}

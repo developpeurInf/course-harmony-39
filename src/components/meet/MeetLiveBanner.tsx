@@ -55,7 +55,7 @@ export function MeetLiveBanner({ language }: { language: string }) {
       to={`/meet/${m.id}`}
       onPointerEnter={preloadMeetingRoom}
       onTouchStart={preloadMeetingRoom}
-      className="meet-live-card mb-4 flex items-center gap-3 rounded-2xl px-4 py-3 text-white shadow-sm transition hover:brightness-110 print:hidden"
+      className="meet-live-card mb-4 flex items-center gap-3 rounded-lg px-4 py-3 text-white shadow-sm transition hover:brightness-110 print:hidden"
     >
       <span className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white/15">
         <span className="absolute inset-0 animate-ping rounded-full bg-white/20" />

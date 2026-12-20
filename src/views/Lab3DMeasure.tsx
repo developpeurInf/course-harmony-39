@@ -25,9 +25,9 @@ export default function Lab3DMeasure() {
   const support = useXrSupport();
 
   return (
-    <div className="space-y-5 animate-fade-in">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="flex items-center gap-2 text-2xl font-semibold tracking-tight"><Ruler className="h-6 w-6 text-muted-foreground" />{tr("Mesurer le réel", "القياس في الواقع", "Measure the real world")}</h1>
+    <div className="space-y-5">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+        <h1 className="text-xl font-semibold tracking-tight text-foreground">{tr("Mesurer le réel", "القياس في الواقع", "Measure the real world")}</h1>
         <Button asChild variant="outline" size="sm"><Link to="/lab3d">{tr("← Labo 3D", "← المختبر ثلاثي الأبعاد", "← 3D Lab")}</Link></Button>
       </div>
       <p className="max-w-2xl text-sm text-muted-foreground">
@@ -99,7 +99,7 @@ function Clinometer({ tr, fmt }: { tr: Tr; fmt: Fmt }) {
 
   return (
     <div className="grid gap-4 lg:grid-cols-[1fr_320px]">
-      <div className="relative aspect-[3/4] max-h-[70vh] overflow-hidden rounded-xl border bg-black sm:aspect-video">
+      <div className="relative aspect-[3/4] max-h-[70vh] overflow-hidden rounded-lg border bg-black sm:aspect-video">
         <video ref={videoRef} playsInline muted className="absolute inset-0 h-full w-full object-cover" />
         {!on && (
           <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 p-6 text-center text-white">
@@ -125,7 +125,7 @@ function Clinometer({ tr, fmt }: { tr: Tr; fmt: Fmt }) {
           </>
         )}
       </div>
-      <div className="space-y-3 rounded-xl border bg-card p-4">
+      <div className="space-y-3 rounded-lg border bg-card p-4">
         <h2 className="text-sm font-semibold">{tr("Calcul de la hauteur", "حساب الارتفاع", "Height calculation")}</h2>
         <div className="space-y-1.5"><Label className="text-xs">{tr("Distance jusqu'au pied de l'objet d (m)", "المسافة إلى قاعدة المجسم d (م)", "Distance to the foot d (m)")}</Label><Input inputMode="decimal" value={d} onChange={(e) => setD(e.target.value)} /></div>
         <div className="space-y-1.5"><Label className="text-xs">{tr("Hauteur des yeux (m)", "ارتفاع العينين (م)", "Eye height (m)")}</Label><Input inputMode="decimal" value={eye} onChange={(e) => setEye(e.target.value)} /></div>
@@ -268,7 +268,7 @@ function ArRuler({ tr, fmt, supported }: { tr: Tr; fmt: Fmt; supported: boolean 
         </div>
       </div>
 
-      <div className="rounded-xl border bg-card p-4">
+      <div className="rounded-lg border bg-card p-4">
         <p className="text-sm text-muted-foreground">
           {tr(
             "Visez le sol ou une table, touchez un premier point puis un second : la distance s'affiche. Plusieurs segments s'additionnent (périmètre d'une table, longueur de la classe…).",
@@ -301,7 +301,7 @@ function Shadow({ tr, fmt }: { tr: Tr; fmt: Fmt }) {
   const H = (num(h) * num(S)) / num(s);
   return (
     <div className="grid gap-4 md:grid-cols-[1fr_300px]">
-      <div className="rounded-xl border bg-card p-4">
+      <div className="rounded-lg border bg-card p-4">
         <svg viewBox="0 0 400 220" className="w-full">
           <line x1="10" y1="200" x2="390" y2="200" stroke="currentColor" strokeOpacity=".4" />
           <rect x="300" y="40" width="30" height="160" fill="#4c6ef5" fillOpacity=".25" stroke="#4c6ef5" />
@@ -322,7 +322,7 @@ function Shadow({ tr, fmt }: { tr: Tr; fmt: Fmt }) {
           )}
         </p>
       </div>
-      <div className="space-y-3 rounded-xl border bg-card p-4">
+      <div className="space-y-3 rounded-lg border bg-card p-4">
         <div className="space-y-1.5"><Label className="text-xs">{tr("Taille de l'élève h (m)", "طول التلميذ h (م)", "Student height h (m)")}</Label><Input inputMode="decimal" value={h} onChange={(e) => setH(e.target.value)} /></div>
         <div className="space-y-1.5"><Label className="text-xs">{tr("Ombre de l'élève s (m)", "ظل التلميذ s (م)", "Student shadow s (m)")}</Label><Input inputMode="decimal" value={s} onChange={(e) => setS(e.target.value)} /></div>
         <div className="space-y-1.5"><Label className="text-xs">{tr("Ombre de l'objet S (m)", "ظل المجسم S (م)", "Object shadow S (m)")}</Label><Input inputMode="decimal" value={S} onChange={(e) => setSS(e.target.value)} /></div>

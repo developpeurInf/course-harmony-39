@@ -81,7 +81,7 @@ export default function AdminTeacherDetail() {
       </div>
     );
   }
-  if (!teacher) return <div className="h-40 animate-pulse rounded-xl bg-muted" />;
+  if (!teacher) return <div className="h-40 animate-pulse rounded-lg bg-muted" />;
 
   // même règle que subscription_status() : commencé, non arrêté, la fin la plus lointaine
   const current = subs
@@ -139,7 +139,7 @@ export default function AdminTeacherDetail() {
       </Link>
 
       {/* En-tête */}
-      <div className="rounded-xl border bg-card p-4">
+      <div className="rounded-lg border bg-card p-4">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
@@ -201,7 +201,7 @@ export default function AdminTeacherDetail() {
       <div className="mt-4">
         {tab === "subscription" && (
           <div className="space-y-4">
-            <div className="rounded-xl border bg-card p-4">
+            <div className="rounded-lg border bg-card p-4">
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
                   <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{L("Abonnement en cours", "الاشتراك الحالي", "Current subscription")}</p>
@@ -239,7 +239,7 @@ export default function AdminTeacherDetail() {
               </div>
             </div>
 
-            <div className="overflow-hidden rounded-xl border bg-card">
+            <div className="overflow-hidden rounded-lg border bg-card">
               <h2 className="border-b px-4 py-3 text-sm font-semibold">{L("Historique", "السجل", "History")}</h2>
               {subs.length === 0 ? (
                 <p className="p-4 text-sm text-muted-foreground">—</p>
@@ -477,7 +477,7 @@ function ExtendDialog({ open, onOpenChange, current, onSaved }: any) {
         </DialogHeader>
         <div className="flex flex-wrap gap-2">
           {[7, 15, 30, 90].map(x => (
-            <button key={x} type="button" onClick={() => setDays(String(x))} aria-pressed={days === String(x)} className={`h-9 rounded-full border px-3 text-sm ${days === String(x) ? "border-primary bg-primary text-primary-foreground" : ""}`}>
+            <button key={x} type="button" onClick={() => setDays(String(x))} aria-pressed={days === String(x)} className={`h-9 rounded-md border px-3 text-sm ${days === String(x) ? "border-foreground/20 bg-muted font-medium text-foreground" : ""}`}>
               +{x} {L("j", "ي", "d")}
             </button>
           ))}
@@ -521,7 +521,7 @@ function PaymentsTab({ teacher, payments, subs, onAdd, canAdd, ask, onChanged }:
     },
   });
   return (
-    <div className="overflow-hidden rounded-xl border bg-card">
+    <div className="overflow-hidden rounded-lg border bg-card">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b px-4 py-3">
         <h2 className="text-sm font-semibold">{L("Paiements", "الأداءات", "Payments")} · {fmtMoney(total, lang)}</h2>
         {canAdd && (
@@ -785,7 +785,7 @@ function PermissionsTab({ teacherId, canEdit }: { teacherId: string; canEdit: bo
         )}
       </p>
       {modules.map(m => (
-        <section key={m.key} className="overflow-hidden rounded-xl border bg-card">
+        <section key={m.key} className="overflow-hidden rounded-lg border bg-card">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b bg-muted/40 px-4 py-1.5">
             <h3 className="text-sm font-semibold">{moduleLabel(m.key, lang)}</h3>
             {canEdit && !["quota", "account"].includes(m.key) && (
@@ -880,7 +880,7 @@ function PermissionsTab({ teacherId, canEdit }: { teacherId: string; canEdit: bo
                               onClick={() => value !== v && setEffect(p.key, v)}
                               aria-pressed={value === v}
                               className={`min-h-[32px] rounded px-2 py-1 font-semibold ${value === v
-                                ? v === "allow" ? "bg-emerald-600 text-white" : v === "deny" ? "bg-red-600 text-white" : "bg-slate-800 text-white dark:bg-slate-200 dark:text-slate-900"
+                                ? v === "allow" ? "" : v === "deny" ? "bg-red-600 text-white" : "bg-foreground text-white"
                                 : "text-muted-foreground"}`}
                             >
                               {v === "plan" ? L("Selon l'offre", "حسب العرض", "Per plan") : v === "allow" ? L("Autoriser", "سماح", "Allow") : L("Interdire", "منع", "Deny")}

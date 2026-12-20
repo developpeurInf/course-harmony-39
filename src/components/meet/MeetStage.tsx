@@ -604,12 +604,12 @@ export function MeetStage(props: {
     <aside
       className={cn(
         "meet-panel flex min-h-0 flex-col overflow-hidden bg-[#121722] ring-1 ring-white/10",
-        isMobile ? "safe-inset fixed inset-0 z-40" : "w-[360px] shrink-0 rounded-3xl",
+        isMobile ? "safe-inset fixed inset-0 z-40" : "w-[360px] shrink-0 rounded-lg",
       )}
       aria-label={panel === "chat" ? tr("Chat de la réunion", "دردشة الاجتماع", "Meeting chat") : tr("Participants", "المشاركون", "Participants")}
     >
       <div className="flex items-center gap-1 border-b border-white/10 p-2">
-        <div className="flex flex-1 gap-1 rounded-xl bg-white/5 p-1">
+        <div className="flex flex-1 gap-1 rounded-lg bg-white/5 p-1">
           {(["chat", "people"] as const).map(k => (
             <button
               key={k}
@@ -629,7 +629,7 @@ export function MeetStage(props: {
         <button
           type="button"
           onClick={() => setPanel(null)}
-          className="flex h-9 w-9 items-center justify-center rounded-xl text-white/60 hover:bg-white/10 hover:text-white"
+          className="flex h-9 w-9 items-center justify-center rounded-lg text-white/60 hover:bg-white/10 hover:text-white"
           aria-label={tr("Fermer", "إغلاق", "Close")}
         >
           <X className="h-4 w-4" />
@@ -914,7 +914,7 @@ export function MeetStage(props: {
             <PopoverContent side="top" className="w-auto rounded-full border-white/10 bg-[#151b27] p-1.5 text-white">
               <div className="flex gap-0.5">
                 {REACTIONS.map(e => (
-                  <button key={e} type="button" onClick={() => react(e)} className="flex h-10 w-10 items-center justify-center rounded-full text-2xl transition hover:scale-125 hover:bg-white/10">
+                  <button key={e} type="button" onClick={() => react(e)} className="flex h-10 w-10 items-center justify-center rounded-full text-2xl transition hover:bg-white/10">
                     {e}
                   </button>
                 ))}
@@ -1082,7 +1082,7 @@ const Tile = memo(function Tile({
       ref={boxRef}
       className={cn(
         "group relative h-full w-full overflow-hidden bg-[#161c28] ring-1 transition-[box-shadow] duration-200",
-        small ? "rounded-xl" : "rounded-2xl sm:rounded-3xl",
+        small ? "rounded-lg" : "rounded-lg sm:rounded-lg",
         speaking && !isScreen ? "ring-2 ring-emerald-400 shadow-[0_0_0_4px_rgba(52,211,153,0.15)]" : "ring-white/10",
       )}
     >

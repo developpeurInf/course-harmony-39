@@ -105,11 +105,11 @@ const QuestionBank = () => {
   if (user?.role !== "professor") return <Navigate to="/dashboard" replace />;
 
   return (
-    <div className="space-y-5 animate-fade-in">
-      <div className="flex flex-wrap items-end justify-between gap-3">
+    <div className="space-y-5">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div>
-          <h1 className="flex items-center gap-2 text-2xl font-semibold tracking-tight"><Library className="h-6 w-6 text-muted-foreground" />{tr("Banque de questions", "بنك الأسئلة", "Question bank")}</h1>
-          <p className="mt-1 text-xs text-muted-foreground sm:text-sm">
+          <h1 className="text-xl font-semibold tracking-tight text-foreground">{tr("Banque de questions", "بنك الأسئلة", "Question bank")}</h1>
+          <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
             {tr("Vos questions réutilisables. Dans l'éditeur d'un quiz : l'icône marque-page enregistre une question ici, le bouton « Banque » la réutilise.",
               "أسئلتك القابلة لإعادة الاستعمال. في محرر الاختبار: أيقونة العلامة تحفظ السؤال هنا، وزر « البنك » يعيد استعماله.",
               "Your reusable questions. In the quiz editor, the bookmark icon saves a question here and the “Bank” button reuses it.")}
@@ -155,17 +155,17 @@ const QuestionBank = () => {
       {loading ? (
         <div className="flex justify-center py-16"><Loader2 className="h-8 w-8 animate-spin text-primary" /></div>
       ) : missing ? (
-        <div className="rounded-xl border border-dashed p-6 text-sm text-muted-foreground">
+        <div className="rounded-lg border border-dashed p-6 text-sm text-muted-foreground">
           {tr("La banque de questions sera disponible après la mise à jour de la base de données (migration 20261030090000).", "سيتوفر بنك الأسئلة بعد تحديث قاعدة البيانات.", "The question bank will be available after the database update.")}
         </div>
       ) : shown.length === 0 ? (
-        <div className="rounded-xl border border-dashed p-10 text-center text-sm text-muted-foreground">
+        <div className="rounded-lg border border-dashed p-10 text-center text-sm text-muted-foreground">
           {items.length ? tr("Aucune question ne correspond.", "لا يوجد سؤال مطابق.", "No matching question.") : tr("Votre banque est vide pour l'instant.", "بنكك فارغ حالياً.", "Your bank is empty for now.")}
         </div>
       ) : (
         <ul className="grid gap-2 lg:grid-cols-2">
           {shown.map((it) => (
-            <li key={it.id} className="flex flex-col rounded-xl border bg-card p-3">
+            <li key={it.id} className="flex flex-col rounded-lg border bg-card p-3">
               <div className="mb-1.5 flex flex-wrap items-center gap-1.5 text-[11px] text-muted-foreground">
                 <span className="rounded bg-muted px-1.5 py-0.5 font-semibold">
                   {it.template ? tr("Modèle", "نموذج", "Template") : it.question_type === "true_false" ? tr("V/F", "ص/خ", "T/F") : it.question_type === "short_answer" ? tr("Courte", "قصير", "Short") : "QCM"}
@@ -174,7 +174,7 @@ const QuestionBank = () => {
                 {it.level && <span>· {it.level}</span>}
                 {it.tags.map((t) => <span key={t} className="rounded-full border px-1.5">{t}</span>)}
                 {it.source === "ai" && (
-                  <span className="rounded bg-violet-100 px-1.5 py-0.5 text-violet-800 dark:bg-violet-950/50 dark:text-violet-300" title={tr("Générée par l'IA", "مولدة بالذكاء الاصطناعي", "AI-generated")}>
+                  <span className="rounded bg-primary/10 px-1.5 py-0.5 text-primary" title={tr("Générée par l'IA", "مولدة بالذكاء الاصطناعي", "AI-generated")}>
                     IA{it.source_course_id && courses.find((c) => c.id === it.source_course_id) ? ` · ${courses.find((c) => c.id === it.source_course_id)!.title}` : ""}
                   </span>
                 )}

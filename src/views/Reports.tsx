@@ -480,7 +480,7 @@ const Reports = () => {
     no_quiz: tr("Aucun quiz", "بدون اختبار", "No quiz"),
   } as Record<string, string>)[a] || a;
   const tone = (n: number | null) =>
-    n === null ? "text-muted-foreground" : n >= opts.levelGood ? "text-emerald-600 dark:text-emerald-400" : n >= opts.passThreshold ? "text-sky-600 dark:text-sky-400" : "text-rose-600 dark:text-rose-400";
+    n === null ? "text-muted-foreground" : n >= opts.levelGood ? "text-emerald-600 dark:text-emerald-400" : n >= opts.passThreshold ? "text-primary" : "text-rose-600 dark:text-rose-400";
   const fmtDate = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString(locale, { day: "2-digit", month: "short", year: "numeric" }) : "—");
   const relDays = (iso: string | null) => {
     if (!iso) return tr("Jamais", "أبداً", "Never");
@@ -595,7 +595,7 @@ const Reports = () => {
     good: "border-emerald-200 bg-emerald-50 text-emerald-900 dark:border-emerald-900 dark:bg-emerald-950/30 dark:text-emerald-200",
     warn: "border-amber-200 bg-amber-50 text-amber-900 dark:border-amber-900 dark:bg-amber-950/30 dark:text-amber-200",
     bad: "border-rose-200 bg-rose-50 text-rose-900 dark:border-rose-900 dark:bg-rose-950/30 dark:text-rose-200",
-    info: "border-sky-200 bg-sky-50 text-sky-900 dark:border-sky-900 dark:bg-sky-950/30 dark:text-sky-200",
+    info: "border-primary/30 bg-primary/5 text-primary",
   };
 
   const maxDay = Math.max(1, ...engagement.days);
@@ -605,13 +605,13 @@ const Reports = () => {
   return (
     <div className="space-y-5" dir={isRtl ? "rtl" : "ltr"}>
       {/* ───── En-tête & filtres ───── */}
-      <div className="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-4">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight">
+          <h1 className="text-xl font-semibold tracking-tight text-foreground">
             
             {tr("Rapports & statistiques", "التقارير والإحصائيات", "Reports & statistics")}
           </h1>
-          <p className="text-sm text-muted-foreground mt-1">
+          <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
             {tr("Pilotage de vos classes : résultats, progression, participation et élèves à accompagner.",
                 "تتبع أقسامك: النتائج، التطور، المشاركة والتلاميذ الذين يحتاجون مواكبة.",
                 "Steer your classes: results, progress, participation and students to support.")}
@@ -680,12 +680,12 @@ const Reports = () => {
           {/* ───── Constats ───── */}
           <Card>
             <CardHeader className="pb-3">
-              <CardTitle className="text-base flex items-center gap-2"><Lightbulb className="h-5 w-5 text-muted-foreground" />{tr("À retenir", "أهم الملاحظات", "Key takeaways")}</CardTitle>
+              <CardTitle className="flex items-center gap-2">{tr("À retenir", "أهم الملاحظات", "Key takeaways")}</CardTitle>
               <CardDescription>{tr("Constats calculés automatiquement sur la période choisie.", "ملاحظات محسوبة تلقائياً للفترة المختارة.", "Automatically computed for the selected period.")}</CardDescription>
             </CardHeader>
             <CardContent className="grid gap-2 md:grid-cols-2">
               {insights.map((ins, i) => (
-                <div key={i} className={`flex items-start gap-2.5 rounded-xl border px-3 py-2.5 text-sm ${toneClasses[ins.tone]}`}>
+                <div key={i} className={`flex items-start gap-2.5 rounded-lg border px-3 py-2.5 text-sm ${toneClasses[ins.tone]}`}>
                   <ins.icon className="h-4 w-4 mt-0.5 shrink-0" />
                   <span>{ins.text}</span>
                 </div>
@@ -705,7 +705,7 @@ const Reports = () => {
             <TabsContent value="classes" className="space-y-4 mt-4">
               <Card>
                 <CardHeader className="pb-2">
-                  <CardTitle className="text-base">{tr("Évolution des résultats", "تطور النتائج", "Results over time")}</CardTitle>
+                  <CardTitle>{tr("Évolution des résultats", "تطور النتائج", "Results over time")}</CardTitle>
                   <CardDescription>{tr("Moyenne des copies par semaine (/20) et nombre de copies rendues.", "معدل الأوراق أسبوعياً (/20) وعدد الأوراق.", "Weekly average (/20) and number of submissions.")}</CardDescription>
                 </CardHeader>
                 <CardContent>
@@ -733,7 +733,7 @@ const Reports = () => {
 
               <Card>
                 <CardHeader className="pb-2">
-                  <CardTitle className="text-base">{tr("Comparaison des classes", "مقارنة الأقسام", "Class comparison")}</CardTitle>
+                  <CardTitle>{tr("Comparaison des classes", "مقارنة الأقسام", "Class comparison")}</CardTitle>
                   <CardDescription>{tr("Cliquez sur une classe pour ouvrir son suivi détaillé.", "انقر على قسم لفتح تتبعه المفصل.", "Click a class to open its detailed tracking.")}</CardDescription>
                 </CardHeader>
                 <CardContent className="p-0 sm:p-6 sm:pt-0">
@@ -811,7 +811,7 @@ const Reports = () => {
               {roomReports.length > 1 && (
                 <Card>
                   <CardHeader className="pb-2">
-                    <CardTitle className="text-base">{tr("Moyenne par classe (/20)", "المعدل حسب القسم (/20)", "Average by class (/20)")}</CardTitle>
+                    <CardTitle>{tr("Moyenne par classe (/20)", "المعدل حسب القسم (/20)", "Average by class (/20)")}</CardTitle>
                   </CardHeader>
                   <CardContent>
                     <div className="h-56" dir="ltr">
@@ -919,7 +919,7 @@ const Reports = () => {
             <TabsContent value="quizzes" className="space-y-4 mt-4">
               <Card>
                 <CardHeader className="pb-2">
-                  <CardTitle className="text-base flex items-center gap-2"><FileQuestion className="h-5 w-5 text-rose-500" />{tr("Notions les moins maîtrisées", "المفاهيم الأقل تحكماً", "Least mastered topics")}</CardTitle>
+                  <CardTitle className="flex items-center gap-2">{tr("Notions les moins maîtrisées", "المفاهيم الأقل تحكماً", "Least mastered topics")}</CardTitle>
                   <CardDescription>{tr("Questions de quiz avec le plus faible taux de bonnes réponses (au moins 3 réponses) : à reprendre en classe.", "أسئلة الاختبارات بأضعف نسبة إجابات صحيحة (3 إجابات على الأقل): للمراجعة في القسم.", "Quiz questions with the lowest success rate (at least 3 answers): revisit them in class.")}</CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-2.5">
@@ -942,7 +942,7 @@ const Reports = () => {
 
               <Card>
                 <CardHeader className="pb-2">
-                  <CardTitle className="text-base">{tr("Résultats par quiz", "النتائج حسب الاختبار", "Results by quiz")}</CardTitle>
+                  <CardTitle>{tr("Résultats par quiz", "النتائج حسب الاختبار", "Results by quiz")}</CardTitle>
                 </CardHeader>
                 <CardContent className="p-0 sm:p-6 sm:pt-0">
                   <div className="app-table-wrap app-table-flat overflow-x-auto" style={{ WebkitOverflowScrolling: "touch" }}>
@@ -989,7 +989,7 @@ const Reports = () => {
               <div className="grid gap-4 lg:grid-cols-2">
                 <Card>
                   <CardHeader className="pb-2">
-                    <CardTitle className="text-base">{tr("Jours de travail", "أيام العمل", "Study days")}</CardTitle>
+                    <CardTitle>{tr("Jours de travail", "أيام العمل", "Study days")}</CardTitle>
                     <CardDescription>{tr("Temps passé sur la plateforme par jour de la semaine.", "الوقت المستغرق في المنصة حسب أيام الأسبوع.", "Time spent on the platform by weekday.")}</CardDescription>
                   </CardHeader>
                   <CardContent className="space-y-2">
@@ -1006,7 +1006,7 @@ const Reports = () => {
                 </Card>
                 <Card>
                   <CardHeader className="pb-2">
-                    <CardTitle className="text-base">{tr("Heures de connexion", "ساعات الاتصال", "Connection hours")}</CardTitle>
+                    <CardTitle>{tr("Heures de connexion", "ساعات الاتصال", "Connection hours")}</CardTitle>
                     <CardDescription>{tr("À quelle heure vos élèves révisent (début des sessions).", "متى يراجع تلاميذك (بداية الجلسات).", "When your students study (session start).")}</CardDescription>
                   </CardHeader>
                   <CardContent>
@@ -1027,7 +1027,7 @@ const Reports = () => {
               <div className="grid gap-4 lg:grid-cols-2">
                 <Card>
                   <CardHeader className="pb-2">
-                    <CardTitle className="text-base flex items-center gap-2"><CalendarClock className="h-5 w-5 text-primary" />{tr("Échéances (14 jours)", "المواعيد (14 يوماً)", "Deadlines (14 days)")}</CardTitle>
+                    <CardTitle className="flex items-center gap-2">{tr("Échéances (14 jours)", "المواعيد (14 يوماً)", "Deadlines (14 days)")}</CardTitle>
                   </CardHeader>
                   <CardContent className="space-y-2">
                     {upcoming.length === 0 ? (
@@ -1045,7 +1045,7 @@ const Reports = () => {
                 </Card>
                 <Card>
                   <CardHeader className="pb-2">
-                    <CardTitle className="text-base flex items-center gap-2"><BookOpen className="h-5 w-5 text-primary" />{tr("Contenus publiés", "المحتويات المنشورة", "Published content")}</CardTitle>
+                    <CardTitle className="flex items-center gap-2">{tr("Contenus publiés", "المحتويات المنشورة", "Published content")}</CardTitle>
                   </CardHeader>
                   <CardContent className="p-0 sm:p-6 sm:pt-0">
                     <div className="app-table-wrap app-table-flat overflow-x-auto">

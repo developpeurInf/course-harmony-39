@@ -643,7 +643,7 @@ const Exams = ({ kind }: { kind?: ExamsKind } = {}) => {
           <Plus className="h-4 w-4" />{existing || pdfFile ? trx("Remplacer par un PDF", "تعويض بملف PDF", "Replace with a PDF") : trx("Importer un PDF", "استيراد PDF", "Import a PDF")}
         </Button>
         <Button type="button" variant="outline" size="sm" className="gap-1.5" onClick={() => setPdfPickerOpen(true)}>
-          <LibraryIcon className="h-4 w-4 text-primary" />{trx("Depuis les documents proposés", "من الوثائق المقترحة", "From suggested documents")}
+          <LibraryIcon className="h-4 w-4 text-muted-foreground" />{trx("Depuis les documents proposés", "من الوثائق المقترحة", "From suggested documents")}
         </Button>
       </div>
       <input ref={pdfInputRef} type="file" accept=".pdf,application/pdf" className="hidden"
@@ -665,17 +665,17 @@ const Exams = ({ kind }: { kind?: ExamsKind } = {}) => {
   }, [selectedCourseFilter, isAddDialogOpen]);
 
   return (
-    <div className="space-y-6 animate-fade-in">
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+    <div className="space-y-6">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight">
+          <h1 className="text-xl font-semibold tracking-tight text-foreground">
             {kind === "quiz"
               ? tr("Quiz programmés", "الاختبارات المبرمجة", "Scheduled quizzes")
               : kind === "exam"
               ? tr("Exams", "الامتحانات", "Exams")
               : language === "ar" ? "الامتحانات" : language === "fr" ? "Examens" : "Exams"}
           </h1>
-          <p className="text-muted-foreground text-xs sm:text-sm mt-1">
+          <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
             {kind === "quiz"
               ? isProfessor
                 ? tr("Programmez des quiz en ligne pour vos classes et suivez les résultats", "برمج اختبارات عبر الإنترنت لأقسامك وتتبع النتائج", "Schedule online quizzes for your classes and follow the results")
@@ -699,8 +699,8 @@ const Exams = ({ kind }: { kind?: ExamsKind } = {}) => {
           {isProfessor && (
             <Dialog open={isAddDialogOpen} onOpenChange={setIsAddDialogOpen}>
               <DialogTrigger asChild>
-                <Button className="text-xs sm:text-sm font-semibold">
-                  <Plus className="h-4 w-4 mr-1.5 sm:mr-2" />
+                <Button >
+                  <Plus className="h-4 w-4" />
                   {kind === "quiz" ? tr("Ajouter un quiz", "إضافة اختبار", "Add quiz") : language === "ar" ? "إضافة امتحان" : language === "fr" ? "Ajouter un examen" : "Add Exam"}
                 </Button>
               </DialogTrigger>
@@ -1020,7 +1020,8 @@ const Exams = ({ kind }: { kind?: ExamsKind } = {}) => {
         </div>
       )}
 
-      {/* Recherche */}
+      {/* Barre d'outils : recherche, filtre par cours, nombre de résultats */}
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
       <SearchInput
         value={examSearch}
         onChange={setExamSearch}
@@ -1031,14 +1032,11 @@ const Exams = ({ kind }: { kind?: ExamsKind } = {}) => {
             ? tr("Rechercher un examen (titre, cours…)", "ابحث عن امتحان (العنوان، الدرس…)", "Search an exam (title, course…)")
             : language === "ar" ? "ابحث عن امتحان أو اختبار (العنوان، الدرس…)" : language === "fr" ? "Rechercher un examen ou un quiz (titre, cours…)" : "Search an exam or quiz (title, course…)"
         }
-        className="sm:max-w-xl"
+        className="sm:max-w-sm"
       />
-
-      {/* Course filter */}
-      <div className="flex flex-col sm:flex-row gap-4 sm:items-center">
-        <div className="w-full sm:w-64">
+        <div className="w-full sm:w-56">
           <Select value={selectedCourseFilter} onValueChange={handleCourseFilterChange}>
-            <SelectTrigger>
+            <SelectTrigger className="h-9">
               <SelectValue placeholder={language === "ar" ? "تصفية حسب الدرس" : language === "fr" ? "Filtrer par cours" : "Filter by course"} />
             </SelectTrigger>
             <SelectContent>
@@ -1051,7 +1049,7 @@ const Exams = ({ kind }: { kind?: ExamsKind } = {}) => {
             </SelectContent>
           </Select>
         </div>
-        <p className="text-sm text-muted-foreground">
+        <p className="text-xs text-muted-foreground sm:ms-auto">
           {kind === "quiz"
             ? tr(`Affichage de ${displayedExams.length} quiz`, `عرض ${displayedExams.length} من الاختبارات`, `Showing ${displayedExams.length} quiz${displayedExams.length > 1 ? "zes" : ""}`) + (selectedCourseFilter !== "all" ? ` · ${getCourseName(selectedCourseFilter)}` : "")
             : language === "ar" 
@@ -1083,7 +1081,7 @@ const Exams = ({ kind }: { kind?: ExamsKind } = {}) => {
                   <CardHeader className="pb-3">
                     <div className="flex justify-between items-start gap-2">
                       <div className="min-w-0 flex-1">
-                        <CardTitle className="text-base font-semibold truncate" title={exam.title}>
+                        <CardTitle className="font-semibold truncate" title={exam.title}>
                           {isProfessor && exam.type === 'quiz' ? (
                             <button
                               type="button"
@@ -1183,7 +1181,7 @@ const Exams = ({ kind }: { kind?: ExamsKind } = {}) => {
                     )}
                     <div className="flex flex-col gap-1.5 text-xs text-muted-foreground pt-1 border-t">
                       <div className="flex items-center gap-1.5">
-                        <Calendar className="h-3.5 w-3.5 text-primary" />
+                        <Calendar className="h-3.5 w-3.5 text-muted-foreground" />
                         <span>{formatExamDateTime(exam.available_from || exam.exam_date)}</span>
                       </div>
                       {exam.available_until && (
@@ -1229,7 +1227,7 @@ const Exams = ({ kind }: { kind?: ExamsKind } = {}) => {
                                <Button 
                                  variant="ghost" 
                                  size="icon"
-                                 className="h-9 w-9 text-yellow-600 hover:text-yellow-700 hover:bg-yellow-50"
+                                 className="h-9 w-9 text-muted-foreground hover:text-foreground"
                                  onClick={() => setShowQuizResults(exam.id)}
                                  title={language === "ar" ? "التفاصيل والنتائج" : language === "fr" ? "Détails et résultats" : "Details & results"}
                                  aria-label={language === "ar" ? "التفاصيل والنتائج" : language === "fr" ? "Détails et résultats" : "Details & results"}
@@ -1281,7 +1279,7 @@ const Exams = ({ kind }: { kind?: ExamsKind } = {}) => {
                             <Button 
                               variant="ghost" 
                               size="icon"
-                              className="h-9 w-9 text-destructive"
+                              className="h-9 w-9 text-muted-foreground hover:text-destructive"
                               onClick={() => openDeleteDialog(exam)}
                               title={language === "ar" ? "حذف" : language === "fr" ? "Supprimer" : "Delete"}
                               aria-label={language === "ar" ? "حذف" : language === "fr" ? "Supprimer" : "Delete"}
@@ -1312,7 +1310,7 @@ const Exams = ({ kind }: { kind?: ExamsKind } = {}) => {
                             <Button 
                               size="sm"
                               onClick={() => setShowQuizTaker(exam)}
-                              className="bg-emerald-600 hover:bg-emerald-700 text-white font-medium text-xs h-8 gap-1.5"
+                              className=" font-medium text-xs h-8 gap-1.5"
                             >
                               <Play className="h-3.5 w-3.5" />
                               {language === "ar" ? "اجتياز الاختبار" : language === "fr" ? "Passer le Quiz" : "Take Quiz"}
@@ -1387,7 +1385,7 @@ const Exams = ({ kind }: { kind?: ExamsKind } = {}) => {
                       </td>
                       <td className="p-3">
                         <div className="flex items-center gap-1">
-                          <BookOpen className="h-3.5 w-3.5 text-primary shrink-0" />
+                          <BookOpen className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
                           <span className="truncate max-w-[140px]">{getCourseName(exam.course_id)}</span>
                         </div>
                       </td>
@@ -1455,7 +1453,7 @@ const Exams = ({ kind }: { kind?: ExamsKind } = {}) => {
                               <Button
                                 variant="ghost"
                                 size="icon"
-                                className="h-9 w-9 text-primary hover:bg-primary/10"
+                                className="h-9 w-9 text-muted-foreground hover:text-foreground"
                                 onClick={() => setShowQuizBuilder(exam.id)}
                                 title={language === "ar" ? "الأسئلة" : language === "fr" ? "Créateur de Quiz" : "Quiz Builder"}
                                 aria-label={language === "ar" ? "الأسئلة" : language === "fr" ? "Créateur de Quiz" : "Quiz Builder"}
@@ -1467,7 +1465,7 @@ const Exams = ({ kind }: { kind?: ExamsKind } = {}) => {
                               <Button
                                 variant="ghost"
                                 size="icon"
-                                className="h-9 w-9 text-yellow-600 hover:text-yellow-700 hover:bg-yellow-50"
+                                className="h-9 w-9 text-muted-foreground hover:text-foreground"
                                 onClick={() => setShowQuizResults(exam.id)}
                                 title={language === "ar" ? "التفاصيل والنتائج" : language === "fr" ? "Détails et résultats" : "Details & results"}
                                 aria-label={language === "ar" ? "التفاصيل والنتائج" : language === "fr" ? "Détails et résultats" : "Details & results"}
@@ -1499,7 +1497,7 @@ const Exams = ({ kind }: { kind?: ExamsKind } = {}) => {
                             <Button
                               variant="ghost"
                               size="icon"
-                              className="h-9 w-9 text-destructive"
+                              className="h-9 w-9 text-muted-foreground hover:text-destructive"
                               onClick={() => openDeleteDialog(exam)}
                               title={language === "ar" ? "حذف" : language === "fr" ? "Supprimer" : "Delete"}
                               aria-label={language === "ar" ? "حذف" : language === "fr" ? "Supprimer" : "Delete"}
@@ -1523,7 +1521,7 @@ const Exams = ({ kind }: { kind?: ExamsKind } = {}) => {
                               <Button
                                 size="sm"
                                 onClick={() => setShowQuizTaker(exam)}
-                                className="h-7 text-xs bg-emerald-600 hover:bg-emerald-700 text-white gap-1"
+                                className="h-7 text-xs gap-1"
                               >
                                 <Play className="h-3 w-3" />
                                 {language === "ar" ? "اجتياز" : language === "fr" ? "Passer" : "Take"}
@@ -1555,7 +1553,6 @@ const Exams = ({ kind }: { kind?: ExamsKind } = {}) => {
         )
       ) : (
         <div className="flex flex-col items-center justify-center py-12 border rounded-lg bg-muted/30">
-          <Calendar className="h-12 w-12 text-muted-foreground mb-4" />
           <h3 className="text-xl font-medium">{language === "ar" ? "لم يتم العثور على امتحانات" : language === "fr" ? "Aucun examen trouvé" : "No exams found"}</h3>
           <p className="text-muted-foreground text-center max-w-md mt-2">
             {language === "ar"

@@ -185,10 +185,10 @@ const RoomAttendance = () => {
   if (user?.role !== "professor") return <Navigate to="/dashboard" replace />;
 
   return (
-    <div className="space-y-6 animate-fade-in">
+    <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-semibold tracking-tight">{tr("Présences", "الحضور والغياب", "Attendance")}</h1>
-        <p className="mt-1 text-xs text-muted-foreground sm:text-sm">
+        <h1 className="text-xl font-semibold tracking-tight text-foreground">{tr("Présences", "الحضور والغياب", "Attendance")}</h1>
+        <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
           {tr("Tout le monde est présent par défaut : appuyez sur un élève pour le marquer absent, en retard ou justifié.",
             "الجميع حاضر افتراضياً: اضغط على التلميذ لتسجيله غائباً أو متأخراً أو غياباً مبرراً.",
             "Everyone is present by default: tap a student to mark them absent, late or excused.")}
@@ -196,7 +196,7 @@ const RoomAttendance = () => {
       </div>
 
       {!available ? (
-        <div className="rounded-xl border border-dashed p-8 text-center text-sm text-muted-foreground">
+        <div className="rounded-lg border border-dashed p-8 text-center text-sm text-muted-foreground">
           {tr("L'appel sera disponible après la mise à jour de la base de données (migration 20261029090000).",
             "سيتوفر تسجيل الحضور بعد تحديث قاعدة البيانات.",
             "Attendance will be available after the database update.")}
@@ -209,7 +209,7 @@ const RoomAttendance = () => {
           </TabsList>
 
           <TabsContent value="call" className="mt-4 space-y-4">
-            <div className="flex flex-wrap items-end gap-3 rounded-xl border bg-card p-4">
+            <div className="flex flex-wrap items-end gap-3 rounded-lg border bg-card p-4">
               <div className="grid gap-1.5">
                 <Label htmlFor="att-day">{tr("Date", "التاريخ", "Date")}</Label>
                 <Input id="att-day" type="date" value={day} max={localDay()} onChange={(e) => e.target.value && setDay(e.target.value)} className="w-44" />
@@ -247,7 +247,7 @@ const RoomAttendance = () => {
             {loading ? (
               <div className="flex justify-center py-12"><Loader2 className="h-7 w-7 animate-spin text-primary" /></div>
             ) : students.length === 0 ? (
-              <p className="rounded-xl border border-dashed p-8 text-center text-sm text-muted-foreground">{tr("Aucun élève dans cette classe.", "لا يوجد تلاميذ في هذا القسم.", "No students in this class.")}</p>
+              <p className="rounded-lg border border-dashed p-8 text-center text-sm text-muted-foreground">{tr("Aucun élève dans cette classe.", "لا يوجد تلاميذ في هذا القسم.", "No students in this class.")}</p>
             ) : (
               <ul className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
                 {students.map((s, i) => {
@@ -257,7 +257,7 @@ const RoomAttendance = () => {
                       <button
                         type="button"
                         onClick={() => cycle(s.id)}
-                        className={cn("flex w-full items-center gap-3 rounded-xl border-2 px-3 py-2.5 text-start transition-colors", st === "present" ? "border-border bg-card hover:bg-muted/40" : statusStyle[st])}
+                        className={cn("flex w-full items-center gap-3 rounded-lg border-2 px-3 py-2.5 text-start transition-colors", st === "present" ? "border-border bg-card hover:bg-muted/40" : statusStyle[st])}
                         aria-label={`${s.name} : ${statusLabel(st)}`}
                       >
                         <span className="w-6 shrink-0 text-xs tabular-nums text-muted-foreground">{i + 1}</span>
@@ -291,7 +291,7 @@ const RoomAttendance = () => {
                 <Download className="h-4 w-4" />{tr("Exporter (Excel)", "تصدير (Excel)", "Export (Excel)")}
               </Button>
             </div>
-            <div className="overflow-x-auto rounded-xl border bg-card">
+            <div className="overflow-x-auto rounded-lg border bg-card">
               <table className="w-full text-sm">
                 <thead className="bg-muted/40 text-xs text-muted-foreground">
                   <tr>
@@ -322,7 +322,7 @@ const RoomAttendance = () => {
               </table>
             </div>
             {recentSessions.length > 0 && (
-              <div className="rounded-xl border bg-card p-4">
+              <div className="rounded-lg border bg-card p-4">
                 <p className="mb-2 text-sm font-semibold">{tr("Dernières séances", "آخر الحصص", "Recent sessions")}</p>
                 <ul className="grid gap-1.5 text-sm sm:grid-cols-2">
                   {recentSessions.map((r) => (

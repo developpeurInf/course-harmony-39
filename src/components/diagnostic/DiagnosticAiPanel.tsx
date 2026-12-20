@@ -176,19 +176,19 @@ export function DiagnosticAiPanel({ config, classes, lang, exams, courseIds, onC
   const running = tracked.length - doneCount - failedParts.length;
   const pct = tracked.length ? Math.round(((doneCount + failedParts.length + running * Math.min(0.9, elapsed / 50)) / tracked.length) * 100) : 0;
   const progress = tracked.length > 0 && (
-    <div className="space-y-2 rounded-md border border-violet-200 bg-white/70 p-2 dark:border-violet-900 dark:bg-slate-900/50">
+    <div className="space-y-2 rounded-md border border-primary/30 bg-white/70 p-2">
       {busy && (
         <div>
           <div className="h-2 overflow-hidden rounded-full bg-muted" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct}>
-            <div className="h-full rounded-full bg-violet-500 transition-all duration-300" style={{ width: `${pct}%` }} />
+            <div className="h-full rounded-full bg-primary transition-all duration-300" style={{ width: `${pct}%` }} />
           </div>
-          <div className="mt-1 flex justify-between text-[10px] text-slate-500"><span>{doneCount}/{tracked.length}</span><span>{Math.floor(elapsed)} s</span></div>
+          <div className="mt-1 flex justify-between text-[10px] text-muted-foreground"><span>{doneCount}/{tracked.length}</span><span>{Math.floor(elapsed)} s</span></div>
         </div>
       )}
       <ul className="space-y-1 text-[11px]">
         {tracked.map((p) => (
           <li key={p} className="flex items-start gap-1.5">
-            {partState[p] === "done" ? <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-600" /> : partState[p] === "error" ? <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-rose-600" /> : <Loader2 className="mt-0.5 h-3.5 w-3.5 shrink-0 animate-spin text-violet-500" />}
+            {partState[p] === "done" ? <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-600" /> : partState[p] === "error" ? <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-rose-600" /> : <Loader2 className="mt-0.5 h-3.5 w-3.5 shrink-0 animate-spin text-primary" />}
             <span>
               {partLabel[p]}
               {partState[p] === "error" && partErrors[p] && <span className="block text-rose-600">{aiErrorMessage(partErrors[p]!, tr)}</span>}
@@ -219,7 +219,7 @@ export function DiagnosticAiPanel({ config, classes, lang, exams, courseIds, onC
             </div>
 
             <section className="space-y-2">
-              <h4 className="text-xs font-semibold uppercase tracking-wide text-slate-600">{L("التحكم في الموارد", "Maîtrise des ressources", "Resources")}</h4>
+              <h4 className="text-xs font-semibold uppercase tracking-wide text-foreground/80">{L("التحكم في الموارد", "Maîtrise des ressources", "Resources")}</h4>
               {draft.resources.map((r, i) => {
                 const set = (patch: Partial<typeof r>) => upd("resources", draft.resources.map((x, k) => (k === i ? { ...x, ...patch } : x)));
                 return (
@@ -245,7 +245,7 @@ export function DiagnosticAiPanel({ config, classes, lang, exams, courseIds, onC
             </section>
 
             <section className="space-y-2">
-              <h4 className="text-xs font-semibold uppercase tracking-wide text-slate-600">{L("الفئات", "Groupes", "Groups")}</h4>
+              <h4 className="text-xs font-semibold uppercase tracking-wide text-foreground/80">{L("الفئات", "Groupes", "Groups")}</h4>
               {draft.groups.map((g, i) => {
                 const set = (patch: Partial<typeof g>) => upd("groups", draft.groups.map((x, k) => (k === i ? { ...x, ...patch } : x)));
                 return (
@@ -260,7 +260,7 @@ export function DiagnosticAiPanel({ config, classes, lang, exams, courseIds, onC
             </section>
 
             <section className="space-y-2">
-              <h4 className="text-xs font-semibold uppercase tracking-wide text-slate-600">{L("خطة الدعم", "Plan de remédiation", "Remediation plan")}</h4>
+              <h4 className="text-xs font-semibold uppercase tracking-wide text-foreground/80">{L("خطة الدعم", "Plan de remédiation", "Remediation plan")}</h4>
               {draft.plan.map((p, i) => {
                 const set = (patch: Partial<typeof p>) => upd("plan", draft.plan.map((x, k) => (k === i ? { ...x, ...patch } : x)));
                 return (
@@ -302,8 +302,8 @@ export function DiagnosticAiPanel({ config, classes, lang, exams, courseIds, onC
   // Mode manuel, modèles 1 et 2 : le professeur rédige les textes lui-même
   if (mode === "manual" && !advanced) {
     return (
-      <div className="space-y-2 rounded-lg border border-slate-200 bg-slate-50 p-3 dark:border-slate-800 dark:bg-slate-900/40">
-        <p className="text-[11px] text-slate-600 dark:text-slate-300">
+      <div className="space-y-2 rounded-lg border border-border bg-muted/50 p-3">
+        <p className="text-[11px] text-foreground/80">
           {template === "t1"
             ? L("الوضع اليدوي: املأ بنفسك النتائج والمعالجة (التبويب 4) والإعدادات (التبويب 5).", "Mode manuel : remplissez vous-même les résultats et la remédiation (onglet 4) et les paramètres (onglet 5).", "Manual mode: fill in results & remediation (tab 4) and settings (tab 5) yourself.")
             : L("الوضع اليدوي: اكتب بنفسك التقديم والملاحظة وأساليب الدعم.", "Mode manuel : rédigez vous-même l'introduction, la remarque et les méthodes de soutien.", "Manual mode: write the introduction, the note and the support methods yourself.")}
@@ -318,8 +318,8 @@ export function DiagnosticAiPanel({ config, classes, lang, exams, courseIds, onC
   // Mode manuel (modèles 3 et 4) : saisie directe de l'analyse, sans IA
   if (mode === "manual") {
     return (
-      <div className="space-y-2 rounded-lg border border-slate-200 bg-slate-50 p-3 dark:border-slate-800 dark:bg-slate-900/40">
-        <p className="text-[11px] text-slate-600 dark:text-slate-300">{L("الوضع اليدوي: املأ التحليل بنفسك (الموارد، الفئات، خطة الدعم).", "Mode manuel : remplissez vous-même l'analyse (ressources, groupes, plan de remédiation).", "Manual mode: fill in the analysis yourself (resources, groups, plan).")}</p>
+      <div className="space-y-2 rounded-lg border border-border bg-muted/50 p-3">
+        <p className="text-[11px] text-foreground/80">{L("الوضع اليدوي: املأ التحليل بنفسك (الموارد، الفئات، خطة الدعم).", "Mode manuel : remplissez vous-même l'analyse (ressources, groupes, plan de remédiation).", "Manual mode: fill in the analysis yourself (resources, groups, plan).")}</p>
         <Button variant="outline" size="sm" onClick={openEditor} className="w-full gap-1 text-xs"><Pencil className="h-3.5 w-3.5" />{analysis ? L("تعديل التحليل", "Modifier l'analyse", "Edit analysis") : L("ملء التحليل يدوياً", "Remplir l'analyse", "Fill in the analysis")}</Button>
         {editorDialog}
       </div>
@@ -327,12 +327,12 @@ export function DiagnosticAiPanel({ config, classes, lang, exams, courseIds, onC
   }
 
   return (
-    <div className="space-y-3 rounded-lg border border-violet-200 bg-violet-50/40 p-3 dark:border-violet-900 dark:bg-violet-950/20">
-      <div className="flex items-center gap-1.5 text-xs font-semibold text-violet-800 dark:text-violet-200">
+    <div className="space-y-3 rounded-lg border border-primary/30 bg-primary/5 p-3">
+      <div className="flex items-center gap-1.5 text-xs font-semibold text-primary">
         <Sparkles className="h-3.5 w-3.5" />{advanced ? L("التحليل بالذكاء الاصطناعي", "Analyse par l'IA", "AI analysis") : L("التحرير بالذكاء الاصطناعي", "Rédaction par l'IA", "AI writing")}
       </div>
       {!advanced && (
-        <p className="text-[10px] leading-snug text-slate-600 dark:text-slate-300">
+        <p className="text-[10px] leading-snug text-foreground/80">
           {template === "t1"
             ? L("يحرر الذكاء الاصطناعي التقدير العام والملاحظات والمقترحات، ومكونات الرائز إذا اخترت الاختبار أو وثيقته. النموذج لا يتغير.", "L'IA rédige l'appréciation, les observations et les propositions, et la composition du test si vous choisissez le test ou son document. La mise en page ne change pas.", "The AI writes the overall level, findings and proposals, and the test structure if you pick the test or its document. The layout does not change.")
             : L("يحرر الذكاء الاصطناعي التقديم والملاحظة وأساليب الدعم، والملاحظات والمقترحات. النموذج لا يتغير.", "L'IA rédige l'introduction, la remarque et les méthodes de soutien, ainsi que les observations et propositions. La mise en page ne change pas.", "The AI writes the introduction, the note and the support methods, plus findings and proposals. The layout does not change.")}
@@ -348,7 +348,7 @@ export function DiagnosticAiPanel({ config, classes, lang, exams, courseIds, onC
             {myExams.map((e) => <SelectItem key={e.id} value={e.id}>{e.title}</SelectItem>)}
           </SelectContent>
         </Select>
-        <p className="text-[10px] text-slate-500">{L("نسب النجاح الحقيقية لكل سؤال تُحسب تلقائياً.", "Les taux de réussite réels de chaque question sont calculés.", "Real success rates per question are used.")}</p>
+        <p className="text-[10px] text-muted-foreground">{L("نسب النجاح الحقيقية لكل سؤال تُحسب تلقائياً.", "Les taux de réussite réels de chaque question sont calculés.", "Real success rates per question are used.")}</p>
       </div>
 
       {materials.length > 0 && (
@@ -370,7 +370,7 @@ export function DiagnosticAiPanel({ config, classes, lang, exams, courseIds, onC
           <div className="space-y-1">
             {content.exercices.map((e, i) => (
               <div key={i} className="flex items-center gap-2">
-                <span className="min-w-0 flex-1 truncate text-[11px] text-slate-600 dark:text-slate-300" title={e.description}>{e.titre}</span>
+                <span className="min-w-0 flex-1 truncate text-[11px] text-foreground/80" title={e.description}>{e.titre}</span>
                 <Input
                   type="number" min={0} max={100} inputMode="numeric"
                   className="h-7 w-16 text-xs"
@@ -384,7 +384,7 @@ export function DiagnosticAiPanel({ config, classes, lang, exams, courseIds, onC
               </div>
             ))}
           </div>
-          <p className="text-[10px] text-slate-500">{L("بدونها، يقدّر الذكاء الاصطناعي النسب ويشير إلى ذلك.", "Sans ces taux, l'IA les estime et l'indique.", "Without them, the AI estimates and says so.")}</p>
+          <p className="text-[10px] text-muted-foreground">{L("بدونها، يقدّر الذكاء الاصطناعي النسب ويشير إلى ذلك.", "Sans ces taux, l'IA les estime et l'indique.", "Without them, the AI estimates and says so.")}</p>
         </div>
       )}
 
@@ -393,17 +393,17 @@ export function DiagnosticAiPanel({ config, classes, lang, exams, courseIds, onC
         <Textarea rows={2} dir={dir} value={notes} onChange={(e) => setNotes(e.target.value)} className="text-xs" placeholder={L("مثلاً: صعوبات في الحساب الحرفي…", "ex. : difficultés en calcul littéral…", "e.g. difficulties with algebra…")} />
       </div>
 
-      <Button onClick={() => void generate()} disabled={busy} className="h-9 w-full gap-1.5 bg-violet-600 text-xs font-semibold text-white hover:bg-violet-700">
+      <Button onClick={() => void generate()} disabled={busy} className="h-9 w-full gap-1.5 bg-primary text-xs font-semibold text-primary-foreground hover:bg-primary/90">
         {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}{analysis ? L("إعادة التوليد", "Régénérer", "Regenerate") : advanced ? L("توليد التحليل", "Générer l'analyse", "Generate the analysis") : L("توليد النصوص", "Générer les textes", "Generate the texts")}
       </Button>
       {progress}
-      <p className="text-[10px] leading-snug text-slate-500">{L("تُرسل إحصائيات مجهولة فقط (بدون أسماء أو أرقام مسار).", "Seules des statistiques anonymes sont envoyées (aucun nom ni numéro Massar).", "Only anonymous statistics are sent (no names).")}</p>
+      <p className="text-[10px] leading-snug text-muted-foreground">{L("تُرسل إحصائيات مجهولة فقط (بدون أسماء أو أرقام مسار).", "Seules des statistiques anonymes sont envoyées (aucun nom ni numéro Massar).", "Only anonymous statistics are sent (no names).")}</p>
 
       {analysis && !busy && !advanced && template === "t1" && onOpenTexts && (
         <Button variant="outline" size="sm" onClick={onOpenTexts} className="w-full gap-1 text-xs"><Pencil className="h-3.5 w-3.5" />{L("مراجعة النصوص وتعديلها (4)", "Relire et modifier les textes (onglet 4)", "Review and edit the texts (tab 4)")}</Button>
       )}
       {analysis && !busy && advanced && (
-        <div className="grid grid-cols-2 gap-2 border-t border-violet-200 pt-2 dark:border-violet-900">
+        <div className="grid grid-cols-2 gap-2 border-t border-primary/30 pt-2">
           <Button variant="outline" size="sm" onClick={openEditor} className="gap-1 text-xs"><Pencil className="h-3.5 w-3.5" />{L("تعديل التحليل", "Modifier l'analyse", "Edit analysis")}</Button>
           <Button variant="outline" size="sm" onClick={copyToModel1} className="gap-1 text-xs"><ClipboardCopy className="h-3.5 w-3.5" />{L("نسخ إلى النموذج 1", "Copier vers modèle 1", "Copy to template 1")}</Button>
           <Button variant="ghost" size="sm" onClick={() => setAnalysis(null)} className="col-span-2 gap-1 text-xs text-rose-600"><Trash2 className="h-3.5 w-3.5" />{L("حذف التحليل", "Effacer l'analyse", "Clear analysis")}</Button>

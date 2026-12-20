@@ -319,11 +319,11 @@ const RoomStudents = () => {
   }
 
   return (
-    <div className="space-y-6 animate-fade-in">
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+    <div className="space-y-6">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight">{t("nav.students")}</h1>
-          <p className="text-muted-foreground text-xs sm:text-sm mt-1">
+          <h1 className="text-xl font-semibold tracking-tight text-foreground">{t("nav.students")}</h1>
+          <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
             {language === "ar" ? "إدارة التلاميذ في هذا القسم" : language === "fr" ? "Gérer les élèves de cette classe" : "Manage students in this class"}
           </p>
         </div>
@@ -346,7 +346,7 @@ const RoomStudents = () => {
                 <Button
                   variant="outline"
                   size="sm"
-                  className="text-amber-600 hover:text-amber-700 hover:bg-amber-50 dark:hover:bg-amber-950/30 border-amber-300 dark:border-amber-800 flex items-center gap-1.5 text-xs h-8"
+                  className="flex h-8 items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground"
                 >
                   <BellOff className="h-3.5 w-3.5" />
                   <span>{language === "ar" ? "مسح إشعارات القسم" : language === "fr" ? "Vider les notifications" : "Clear Notifications"}</span>
@@ -426,8 +426,7 @@ const RoomStudents = () => {
         <Card>
           <CardContent className="pt-6">
             <div className="text-center py-8">
-              <Users className="h-12 w-12 mx-auto text-muted-foreground mb-4" />
-              <h3 className="text-lg font-semibold mb-2">{language === "ar" ? "لم يتم العثور على تلاميذ" : language === "fr" ? "Aucun élève trouvé" : "No Students Found"}</h3>
+              <h3 className="mb-1 text-sm font-medium">{language === "ar" ? "لم يتم العثور على تلاميذ" : language === "fr" ? "Aucun élève trouvé" : "No Students Found"}</h3>
               <p className="text-muted-foreground mb-4">
                 {searchTerm 
                   ? (language === "ar" ? "لا توجد نتائج مطابقة لبحثك." : language === "fr" ? "Aucun élève ne correspond à votre recherche." : "No students match your search.")
@@ -449,7 +448,7 @@ const RoomStudents = () => {
                     </AvatarFallback>
                   </Avatar>
                   <div className="flex-1 min-w-0">
-                    <CardTitle className="text-sm sm:text-base truncate">{student.name}</CardTitle>
+                    <CardTitle className="text-sm truncate">{student.name}</CardTitle>
                     <CardDescription className="truncate text-xs">
                       {student.username ? `@${student.username}` : student.email}
                     </CardDescription>

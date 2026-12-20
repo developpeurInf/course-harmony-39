@@ -407,7 +407,7 @@ const ClassManagement = () => {
         aria-label={tr(`Supprimer la classe ${room.name}`, `حذف القسم ${room.name}`, `Delete class ${room.name}`)}
         title={tr("Supprimer", "حذف", "Delete")}
       >
-        <Trash2 className="h-4 w-4 text-destructive" />
+        <Trash2 className="h-4 w-4" />
       </Button>
     </div>
   );
@@ -435,11 +435,11 @@ const ClassManagement = () => {
   }
 
   return (
-    <div className="space-y-6 animate-fade-in">
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+    <div className="space-y-6">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div>
-          <h1 className="text-2xl font-semibold">{t("Class Management")}</h1>
-          <p className="text-muted-foreground text-sm mt-1">
+          <h1 className="text-xl font-semibold tracking-tight text-foreground">{t("Class Management")}</h1>
+          <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
             {t("Manage your classes and their associated content")}
           </p>
         </div>
@@ -539,7 +539,7 @@ const ClassManagement = () => {
                 <tr key={room.id}>
                   <td className="p-4">
                     <div className="flex items-center gap-2 min-w-0">
-                      <Building className="h-4 w-4 text-primary shrink-0" />
+                      <Building className="h-4 w-4 text-muted-foreground shrink-0" />
                       {renderRoomName(room)}
                     </div>
                   </td>
@@ -548,7 +548,7 @@ const ClassManagement = () => {
                   </td>
                   <td className="p-4">
                     <div className="flex items-center gap-1">
-                      <BookOpen className="h-4 w-4 text-primary" />
+                      <BookOpen className="h-4 w-4 text-muted-foreground" />
                       <span>{room._count?.courses}</span>
                     </div>
                   </td>
@@ -566,7 +566,7 @@ const ClassManagement = () => {
                   </td>
                   <td className="p-4">
                     <div className="flex items-center gap-1">
-                      <Calendar className="h-4 w-4 text-primary" />
+                      <Calendar className="h-4 w-4 text-muted-foreground" />
                       <span>{room._count?.exams}</span>
                     </div>
                   </td>
@@ -586,7 +586,6 @@ const ClassManagement = () => {
           </table>
           {roomsWithCounts.length === 0 && !loadingCounts && (
             <div className="p-8 text-center">
-              <Building className="h-12 w-12 text-muted-foreground mb-4 mx-auto" />
               <p className="text-lg font-medium mb-2">{language === "ar" ? "لم يتم إنشاء أي قسم بعد" : language === "fr" ? "Aucune classe créée pour l'instant" : "No classes created yet"}</p>
               <p className="text-muted-foreground text-center mb-4">
                 {language === "ar" ? "أنشئ قسمك الأول لتنظيم الدروس والتلاميذ" : language === "fr" ? "Créez votre première classe pour organiser vos cours et vos élèves" : "Create your first class to start organizing courses and students"}
@@ -606,7 +605,6 @@ const ClassManagement = () => {
               <div className="flex flex-wrap items-start justify-between gap-2">
                 <div className="min-w-[12rem] flex-1">
                   <CardTitle className="flex items-center gap-2 min-w-0">
-                    <Building className="h-5 w-5 text-primary shrink-0" />
                     {renderRoomName(room, true)}
                   </CardTitle>
                   <CardDescription className="mt-1">
@@ -619,7 +617,7 @@ const ClassManagement = () => {
             <CardContent>
               <div className="grid grid-cols-2 gap-4">
                 <div className="flex items-center gap-2">
-                  <BookOpen className="h-4 w-4 text-primary" />
+                  <BookOpen className="h-4 w-4 text-muted-foreground" />
                   <span className="text-sm">{room._count?.courses} {language === "ar" ? "دروس" : language === "fr" ? "Cours" : "Courses"}</span>
                 </div>
                 <div className="flex items-center gap-2">
@@ -631,7 +629,7 @@ const ClassManagement = () => {
                   <span className="text-sm">{room._count?.exercises} {language === "ar" ? "تمارين" : language === "fr" ? "Exercices" : "Exercises"}</span>
                 </div>
                 <div className="flex items-center gap-2">
-                  <Calendar className="h-4 w-4 text-primary" />
+                  <Calendar className="h-4 w-4 text-muted-foreground" />
                   <span className="text-sm">{room._count?.exams} {language === "ar" ? "امتحانات" : language === "fr" ? "Examens" : "Exams"}</span>
                 </div>
               </div>
@@ -652,7 +650,6 @@ const ClassManagement = () => {
     {viewMode === "grid" && roomsWithCounts.length === 0 && !loadingCounts && (
         <Card>
           <CardContent className="flex flex-col items-center justify-center py-8">
-            <Building className="h-12 w-12 text-muted-foreground mb-4" />
             <p className="text-lg font-medium mb-2">{language === "ar" ? "لم يتم إنشاء أي قسم بعد" : language === "fr" ? "Aucune classe créée pour l'instant" : "No classes created yet"}</p>
             <p className="text-muted-foreground text-center mb-4">
               {language === "ar" ? "أنشئ قسمك الأول لتنظيم الدروس والتلاميذ" : language === "fr" ? "Créez votre première classe pour organiser vos cours et vos élèves" : "Create your first class to start organizing courses and students"}

@@ -403,7 +403,7 @@ export function Viewer3D({ template, params, ar = true, vr = true, height = 440,
 
   return (
     <div className={cn("space-y-2", className)}>
-      <div ref={wrapRef} className={cn("relative overflow-hidden rounded-xl border bg-muted", fullscreen && "rounded-none border-0")} style={{ height: fullscreen ? "100vh" : height }}>
+      <div ref={wrapRef} className={cn("relative overflow-hidden rounded-lg border bg-muted", fullscreen && "rounded-none border-0")} style={{ height: fullscreen ? "100vh" : height }}>
         <div ref={hostRef} className="absolute inset-0" />
         {built?.error && <div className="absolute inset-x-3 top-3 rounded-lg bg-destructive/90 px-3 py-2 text-xs text-destructive-foreground">{built.error}</div>}
 
@@ -472,7 +472,7 @@ export function Viewer3D({ template, params, ar = true, vr = true, height = 440,
       )}
       {msg && <p className="rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-900 dark:border-amber-700 dark:bg-amber-950 dark:text-amber-100">{msg}</p>}
       {built && built.info.length > 0 && mode === "3d" && (
-        <div className="grid gap-1.5 rounded-xl border bg-card p-3 text-xs sm:grid-cols-2">
+        <div className="grid gap-1.5 rounded-lg border bg-card p-3 text-xs sm:grid-cols-2">
           {built.info.map((l, i) => (
             <div key={i} className="flex flex-col"><span className="text-muted-foreground">{L(l.label)}</span><span className="font-medium tabular-nums">{l.value}</span></div>
           ))}

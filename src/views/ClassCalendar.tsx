@@ -133,11 +133,11 @@ const ClassCalendar = () => {
     k === "homework" ? tr("Travail à faire", "واجب منزلي", "Homework") : k === "exercise" ? tr("Exercice à rendre", "تمرين للتسليم", "Exercise due") : k === "quiz" ? tr("Quiz", "اختبار", "Quiz") : tr("Examen", "امتحان", "Exam");
 
   return (
-    <div className="space-y-6 animate-fade-in">
-      <div className="flex flex-wrap items-end justify-between gap-3">
+    <div className="space-y-6">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight">{tr("Calendrier", "الأجندة", "Calendar")}{room ? ` · ${room.name}` : ""}</h1>
-          <p className="mt-1 text-xs text-muted-foreground sm:text-sm">
+          <h1 className="text-xl font-semibold tracking-tight text-foreground">{tr("Calendrier", "الأجندة", "Calendar")}{room ? ` · ${room.name}` : ""}</h1>
+          <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
             {isProfessor
               ? tr("Dates limites des exercices, quiz et examens. Évitez d'empiler plusieurs évaluations le même jour.", "آجال التمارين والاختبارات والامتحانات. تجنب تكديس عدة تقويمات في نفس اليوم.", "Exercise due dates, quizzes and exams. Avoid stacking several assessments on the same day.")
               : tr("Ce que tu dois rendre et tes prochaines évaluations.", "ما يجب عليك تسليمه وتقويماتك القادمة.", "What you need to hand in and your next assessments.")}
@@ -158,14 +158,14 @@ const ClassCalendar = () => {
       </div>
 
       {isProfessor && busyDays > 0 && (
-        <div className="flex items-center gap-2 rounded-xl border border-amber-300/70 bg-amber-500/10 px-4 py-2.5 text-sm text-amber-800 dark:border-amber-800 dark:text-amber-200">
+        <div className="flex items-center gap-2 rounded-lg border border-amber-300/70 bg-amber-500/10 px-4 py-2.5 text-sm text-amber-800 dark:border-amber-800 dark:text-amber-200">
           <AlertTriangle className="h-4 w-4 shrink-0" />
           {tr(`${busyDays} jour(s) de ce mois comptent au moins deux évaluations.`, `${busyDays} يوم في هذا الشهر به تقويمان أو أكثر.`, `${busyDays} day(s) this month have two or more assessments.`)}
         </div>
       )}
 
       <div className="grid gap-5 lg:grid-cols-[1fr_18rem]">
-        <div className="overflow-hidden rounded-xl border bg-card">
+        <div className="overflow-hidden rounded-lg border bg-card">
           <div className="grid grid-cols-7 border-b bg-muted/40 text-center text-[11px] font-medium uppercase text-muted-foreground">
             {weekDays.map((w) => <div key={w} className="py-2">{w}</div>)}
           </div>
@@ -212,9 +212,9 @@ const ClassCalendar = () => {
         </div>
 
         <aside className="space-y-4">
-          <div className="rounded-xl border bg-card p-4">
+          <div className="rounded-lg border bg-card p-4">
             <p className="mb-2 flex items-center gap-1.5 text-sm font-semibold">
-              <CalendarDays className="h-4 w-4 text-primary" />
+              <CalendarDays className="h-4 w-4 text-muted-foreground" />
               {new Date(`${selected}T12:00:00`).toLocaleDateString(locale, { weekday: "long", day: "numeric", month: "long" })}
             </p>
             {selectedEvents.length === 0 ? (
@@ -225,7 +225,7 @@ const ClassCalendar = () => {
               </ul>
             )}
           </div>
-          <div className="rounded-xl border bg-card p-4">
+          <div className="rounded-lg border bg-card p-4">
             <p className="mb-2 text-sm font-semibold">{tr("À venir", "قريباً", "Upcoming")}</p>
             {upcoming.length === 0 ? (
               <p className="text-sm text-muted-foreground">{tr("Aucune échéance à venir.", "لا توجد آجال قادمة.", "No upcoming deadlines.")}</p>

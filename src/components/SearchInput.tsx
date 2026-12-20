@@ -23,7 +23,7 @@ const SearchInput = ({ value, onChange, placeholder, className }: SearchInputPro
       onChange={(e) => onChange(e.target.value)}
       placeholder={placeholder}
       dir="auto"
-      className="h-10 pl-9 pr-11 rtl:pl-11 rtl:pr-9 [&::-webkit-search-cancel-button]:hidden"
+      className="h-9 pl-9 pr-11 rtl:pl-11 rtl:pr-9 [&::-webkit-search-cancel-button]:hidden"
       autoComplete="off"
       autoCorrect="off"
       spellCheck={false}

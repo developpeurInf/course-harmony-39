@@ -59,7 +59,7 @@ export default function AdminTeam() {
       />
       <MfaSetupCard />
       {loading ? (
-        <div className="h-32 animate-pulse rounded-xl bg-muted" />
+        <div className="h-32 animate-pulse rounded-lg bg-muted" />
       ) : (
         <div className="space-y-3">
           {rows.map(r => (
@@ -139,7 +139,7 @@ function TeamRow({ row: r, self, canManage, ask, onSaved }: {
   });
 
   return (
-    <div className={`rounded-xl border bg-card p-4 ${dirty ? "border-amber-400 ring-1 ring-amber-300" : ""}`}>
+    <div className={`rounded-lg border bg-card p-4 ${dirty ? "border-amber-400 ring-1 ring-amber-300" : ""}`}>
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-0">
           <p className="font-semibold">{r.name}{self && <span className="text-xs font-normal text-muted-foreground"> · {L("vous", "أنت", "you")}</span>}</p>

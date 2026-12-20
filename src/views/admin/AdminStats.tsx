@@ -53,7 +53,7 @@ export default function AdminStats() {
       </p>
     );
   }
-  if (!stats) return <div className="mt-5 h-64 animate-pulse rounded-xl bg-muted" />;
+  if (!stats) return <div className="mt-5 h-64 animate-pulse rounded-lg bg-muted" />;
 
   const revenue = stats.revenue_months.map(r => ({ ...r, label: monthLabel(r.month, lang) }));
   const growth = stats.new_teachers_months.map(r => ({ ...r, label: monthLabel(r.month, lang) }));
@@ -76,7 +76,7 @@ export default function AdminStats() {
     <div className="mt-5 space-y-4">
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
         {kpis.map(k => (
-          <div key={k.label} className="rounded-xl border bg-card p-3">
+          <div key={k.label} className="rounded-lg border bg-card p-3">
             <k.icon className="mb-1.5 h-4 w-4 text-muted-foreground" />
             <p className="text-lg font-semibold tabular-nums">{k.value}</p>
             <p className="text-xs text-muted-foreground">{k.label}</p>
@@ -85,7 +85,7 @@ export default function AdminStats() {
       </div>
 
       <div className="grid gap-4 lg:grid-cols-3">
-        <section className="min-w-0 rounded-xl border bg-card p-4 lg:col-span-2">
+        <section className="min-w-0 rounded-lg border bg-card p-4 lg:col-span-2">
           <div className="mb-2 flex flex-wrap items-baseline justify-between gap-2">
             <h2 className="text-sm font-semibold">{L("Revenus par mois (MAD)", "المداخيل الشهرية (درهم)", "Revenue per month (MAD)")}</h2>
             <span className="text-xs text-muted-foreground">{L("12 mois : ", "12 شهرا: ", "12 months: ")}{fmtMoney(total12, lang)}</span>
@@ -106,7 +106,7 @@ export default function AdminStats() {
           </div>
         </section>
 
-        <section className="min-w-0 rounded-xl border bg-card p-4">
+        <section className="min-w-0 rounded-lg border bg-card p-4">
           <h2 className="mb-2 text-sm font-semibold">{L("Encaissé cette année par moyen", "المحصل هذه السنة حسب الوسيلة", "Collected this year by method")}</h2>
           {stats.by_method.length === 0 ? (
             <p className="text-xs text-muted-foreground">{L("Aucun paiement cette année.", "لا أداء هذه السنة.", "No payment this year.")}</p>
@@ -127,7 +127,7 @@ export default function AdminStats() {
       </div>
 
       <div className="grid gap-4 lg:grid-cols-3">
-        <section className="min-w-0 rounded-xl border bg-card p-4">
+        <section className="min-w-0 rounded-lg border bg-card p-4">
           <h2 className="mb-2 text-sm font-semibold">{L("Nouveaux professeurs par mois", "أساتذة جدد شهريا", "New teachers per month")}</h2>
           <div className="h-44" dir="ltr">
             <LazyChart>{(R) => (
@@ -144,7 +144,7 @@ export default function AdminStats() {
           </div>
         </section>
 
-        <section className="min-w-0 rounded-xl border bg-card p-4">
+        <section className="min-w-0 rounded-lg border bg-card p-4">
           <h2 className="mb-2 text-sm font-semibold">{L("Appels IA par mois", "طلبات الذكاء الاصطناعي شهريا", "AI calls per month")}</h2>
           <div className="h-44" dir="ltr">
             <LazyChart>{(R) => (
@@ -167,7 +167,7 @@ export default function AdminStats() {
           )}
         </section>
 
-        <section className="min-w-0 rounded-xl border bg-card">
+        <section className="min-w-0 rounded-lg border bg-card">
           <h2 className="border-b px-4 py-2.5 text-sm font-semibold">{L("Plus gros usage IA ce mois", "أكثر استعمال للذكاء الاصطناعي هذا الشهر", "Top AI usage this month")}</h2>
           {stats.ai_top.length === 0 ? (
             <p className="px-4 py-3 text-xs text-muted-foreground">{L("Aucun appel ce mois.", "لا طلبات هذا الشهر.", "No call this month.")}</p>

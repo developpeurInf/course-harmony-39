@@ -132,7 +132,7 @@ export function CallOverlay() {
         onClick={poke}
         className={cn(
           "relative flex h-full w-full flex-col items-center justify-between overflow-hidden px-6 text-white",
-          videoMode ? "bg-black sm:max-w-5xl sm:rounded-3xl" : "bg-gradient-to-b from-slate-800 via-slate-900 to-black sm:h-auto sm:min-h-[34rem] sm:max-w-sm sm:rounded-3xl sm:shadow-2xl",
+          videoMode ? "bg-black sm:max-w-5xl sm:rounded-lg" : "bg-gradient-to-b from-slate-800 via-slate-900 to-black sm:h-auto sm:min-h-[34rem] sm:max-w-sm sm:rounded-lg sm:shadow-2xl",
         )}
         style={{ paddingTop: "max(env(safe-area-inset-top), 1.25rem)", paddingBottom: "max(env(safe-area-inset-bottom), 1.75rem)" }}
       >
@@ -157,7 +157,7 @@ export function CallOverlay() {
           <button
             type="button"
             onClick={e => { e.stopPropagation(); nextCorner(); }}
-            className={cn("absolute z-10 aspect-[3/4] w-28 overflow-hidden rounded-2xl shadow-2xl ring-2 ring-white/30 transition-all sm:w-40", cornerCls)}
+            className={cn("absolute z-10 aspect-[3/4] w-28 overflow-hidden rounded-lg shadow-2xl ring-2 ring-white/30 transition-all sm:w-40", cornerCls)}
             aria-label={tr("Déplacer ma vidéo", "تحريك الفيديو الخاص بي", "Move my video")}
           >
             <StreamVideo stream={localStream} mirror={call.facing === "user"} />

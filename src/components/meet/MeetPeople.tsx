@@ -75,7 +75,7 @@ export function MeetPeople(props: {
             <button
               type="button"
               onClick={() => props.onModerate("mute_all")}
-              className="flex items-center justify-center gap-2 rounded-xl bg-white/5 px-3 py-2 text-xs font-medium ring-1 ring-white/10 hover:bg-white/10"
+              className="flex items-center justify-center gap-2 rounded-lg bg-white/5 px-3 py-2 text-xs font-medium ring-1 ring-white/10 hover:bg-white/10"
             >
               <VolumeX className="h-4 w-4" />
               {tr("Couper tous les micros", "كتم جميع الميكروفونات", "Mute everyone")}
@@ -84,13 +84,13 @@ export function MeetPeople(props: {
               type="button"
               disabled={hands.length === 0}
               onClick={() => props.onModerate("lower_all")}
-              className="flex items-center justify-center gap-2 rounded-xl bg-white/5 px-3 py-2 text-xs font-medium ring-1 ring-white/10 hover:bg-white/10 disabled:opacity-40"
+              className="flex items-center justify-center gap-2 rounded-lg bg-white/5 px-3 py-2 text-xs font-medium ring-1 ring-white/10 hover:bg-white/10 disabled:opacity-40"
             >
               <Hand className="h-4 w-4" />
               {tr("Baisser les mains", "إنزال الأيدي", "Lower all hands")}
             </button>
           </div>
-          <details className="group rounded-xl bg-white/[0.03] ring-1 ring-white/10" open>
+          <details className="group rounded-lg bg-white/[0.03] ring-1 ring-white/10" open>
             <summary className="cursor-pointer list-none px-3 py-2 text-xs font-semibold uppercase tracking-wider text-white/50">
               {tr("Les élèves peuvent…", "يمكن للتلاميذ…", "Students can…")}
             </summary>
@@ -111,7 +111,7 @@ export function MeetPeople(props: {
       )}
 
       <div className="p-3 pb-1">
-        <label className="flex items-center gap-2 rounded-xl bg-white/5 px-3 py-2 ring-1 ring-white/10 focus-within:ring-primary/60">
+        <label className="flex items-center gap-2 rounded-lg bg-white/5 px-3 py-2 ring-1 ring-white/10 focus-within:ring-primary/60">
           <Search className="h-4 w-4 text-white/40" />
           <input
             value={q}
@@ -139,7 +139,7 @@ export function MeetPeople(props: {
       {props.isHost && absent.length > 0 && (
         <Section title={tr(`Pas encore là · ${absent.length}`, `لم يلتحقوا بعد · ${absent.length}`, `Not here yet · ${absent.length}`)}>
           {absent.map(r => (
-            <div key={r.user_id} className="flex items-center gap-3 rounded-xl px-2 py-1.5 opacity-60">
+            <div key={r.user_id} className="flex items-center gap-3 rounded-lg px-2 py-1.5 opacity-60">
               <Avatar id={r.user_id} name={r.name} size={32} />
               <span className="min-w-0 flex-1 truncate text-sm">{r.name}</span>
               {r.sessions > 0 && <span className="text-[11px] text-white/50">{tr("parti", "غادر", "left")}</span>}
@@ -205,7 +205,7 @@ function PersonRow(props: {
   const camOn = !!cam && !cam.isMuted;
   const hand = handOf(p) > 0;
   return (
-    <div className={cn("group flex items-center gap-3 rounded-xl px-2 py-1.5 hover:bg-white/5", p.isSpeaking && "bg-primary/10")}>
+    <div className={cn("group flex items-center gap-3 rounded-lg px-2 py-1.5 hover:bg-white/5", p.isSpeaking && "bg-primary/10")}>
       <div className="relative">
         <Avatar id={p.identity} name={p.name || "?"} />
         {props.order && (

@@ -18,12 +18,12 @@ export function RequireClassModule({ module, children }: { module: ClassModuleKe
   if (classModule(module)) return <>{children}</>;
   const L = (fr: string, ar: string, en: string) => (language === "ar" ? ar : language === "en" ? en : fr);
   return (
-    <div className="mx-auto mt-10 max-w-md rounded-xl border bg-card p-6 text-center">
-      <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+    <div className="mx-auto mt-10 max-w-md rounded-lg border bg-card p-6 text-center">
+      <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-muted text-foreground/80">
         <PowerOff className="h-6 w-6" />
       </span>
-      <h1 className="mt-3 text-lg font-semibold">{L("Module fermé par votre professeur", "أغلق أستاذك هذه الوحدة", "Closed by your teacher")}</h1>
-      <p className="mt-1 text-sm text-muted-foreground">
+      <h1 className="text-xl font-semibold tracking-tight text-foreground mt-3">{L("Module fermé par votre professeur", "أغلق أستاذك هذه الوحدة", "Closed by your teacher")}</h1>
+      <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
         {L(
           "Votre professeur n'a pas ouvert cette partie pour votre classe.",
           "لم يفتح أستاذك هذا الجزء لقسمك.",
@@ -52,12 +52,12 @@ export function RequireFeature({ feature, classModule, children }: { feature: Fe
   }
   const L = (fr: string, ar: string, en: string) => (language === "ar" ? ar : language === "en" ? en : fr);
   return (
-    <div className="mx-auto mt-10 max-w-md rounded-xl border bg-card p-6 text-center">
-      <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+    <div className="mx-auto mt-10 max-w-md rounded-lg border bg-card p-6 text-center">
+      <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-muted text-foreground/80">
         <PowerOff className="h-6 w-6" />
       </span>
-      <h1 className="mt-3 text-lg font-semibold">{L("Module désactivé par l'administration", "هذه الوحدة معطلة من طرف الإدارة", "Module disabled by the administration")}</h1>
-      <p className="mt-1 text-sm text-muted-foreground">
+      <h1 className="text-xl font-semibold tracking-tight text-foreground mt-3">{L("Module désactivé par l'administration", "هذه الوحدة معطلة من طرف الإدارة", "Module disabled by the administration")}</h1>
+      <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
         {L(
           "Cette partie de l'application n'est pas disponible pour le moment.",
           "هذا الجزء من التطبيق غير متاح حاليا.",

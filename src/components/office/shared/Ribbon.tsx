@@ -320,7 +320,7 @@ function Swatch({ c, onPick }: { c: string; onPick: (c: string) => void }) {
       title={c}
       onMouseDown={(e) => e.preventDefault()}
       onClick={() => onPick(c)}
-      className="h-[18px] w-[18px] rounded-[2px] border border-black/15 transition-transform hover:scale-125 dark:border-white/20"
+      className="h-[18px] w-[18px] rounded-[2px] border border-black/15 transition-transform dark:border-white/20"
       style={{ background: c }}
     />
   );

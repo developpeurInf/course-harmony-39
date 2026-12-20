@@ -155,7 +155,7 @@ export default function Messages({ roomId }: { roomId?: string } = {}) {
                   const n = roomUnread(r.id, r.name);
                   return (
                     <NavLink key={r.id} to={`/rooms/${r.id}/messages`}
-                      className={cn("shrink-0 whitespace-nowrap rounded-full border px-3 py-1 text-xs font-medium", r.id === roomId ? "border-primary bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted")}>
+                      className={cn("shrink-0 whitespace-nowrap rounded-md border px-3 py-1 text-xs font-medium", r.id === roomId ? "border-foreground/20 bg-muted font-medium text-foreground" : "text-muted-foreground hover:bg-muted")}>
                       {r.name}
                       {n > 0 && <span className={cn("ms-1 rounded-full px-1.5 text-[10px]", r.id === roomId ? "bg-white/25" : "bg-rose-500 text-white")}>{n}</span>}
                     </NavLink>
@@ -178,7 +178,7 @@ export default function Messages({ roomId }: { roomId?: string } = {}) {
                   {active.map(c => (
                     <li key={c.user_id}>
                       <button type="button" onClick={() => open(c)}
-                        className={cn("flex w-full items-center gap-3 rounded-xl px-2.5 py-2 text-start transition-colors hover:bg-muted/70", selectedId === c.user_id && "bg-primary/10 hover:bg-primary/10")}>
+                        className={cn("flex w-full items-center gap-3 rounded-lg px-2.5 py-2 text-start transition-colors hover:bg-muted/70", selectedId === c.user_id && "bg-primary/10 hover:bg-primary/10")}>
                         <ChatAvatar id={c.user_id} name={c.name} url={c.avatar_url} size={52} online={isOnline(c.last_seen_at)} />
                         <span className="min-w-0 flex-1">
                           <span className="flex items-baseline justify-between gap-2">
@@ -214,13 +214,13 @@ export default function Messages({ roomId }: { roomId?: string } = {}) {
                         {list.map(c => (
                           <li key={c.user_id}>
                             <button type="button" onClick={() => open(c)}
-                              className={cn("flex w-full items-center gap-3 rounded-xl px-2.5 py-1.5 text-start hover:bg-muted/70", selectedId === c.user_id && "bg-primary/10")}>
+                              className={cn("flex w-full items-center gap-3 rounded-lg px-2.5 py-1.5 text-start hover:bg-muted/70", selectedId === c.user_id && "bg-primary/10")}>
                               <ChatAvatar id={c.user_id} name={c.name} url={c.avatar_url} size={40} online={isOnline(c.last_seen_at)} />
                               <span className="min-w-0 flex-1">
                                 <span className="block truncate text-sm font-medium">{c.name}</span>
                                 {!isTeacher && c.room_names && <span className="block truncate text-xs text-muted-foreground">{c.room_names}</span>}
                               </span>
-                              <MessageCircle className="h-4 w-4 shrink-0 text-primary" />
+                              <MessageCircle className="h-4 w-4 shrink-0 text-muted-foreground" />
                             </button>
                           </li>
                         ))}
@@ -240,8 +240,8 @@ export default function Messages({ roomId }: { roomId?: string } = {}) {
                       const n = roomUnread(r.id, r.name);
                       return (
                         <li key={r.id}>
-                          <NavLink to={`/rooms/${r.id}/messages`} className="flex w-full items-center gap-3 rounded-xl px-2.5 py-2 text-start hover:bg-muted/70">
-                            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-sm font-bold uppercase text-primary">{r.name.slice(0, 2)}</span>
+                          <NavLink to={`/rooms/${r.id}/messages`} className="flex w-full items-center gap-3 rounded-lg px-2.5 py-2 text-start hover:bg-muted/70">
+                            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-sm font-bold uppercase text-primary">{r.name.slice(0, 2)}</span>
                             <span className="min-w-0 flex-1">
                               <span className="block truncate text-sm font-medium">{r.name}</span>
                               <span className="block text-xs text-muted-foreground">{tr(`${roomCount(r.id, r.name)} élève(s)`, `${roomCount(r.id, r.name)} تلميذ`, `${roomCount(r.id, r.name)} student(s)`)}</span>

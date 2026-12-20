@@ -252,11 +252,11 @@ const RoomGradebook = () => {
   const editable = dbReady && can("gradebook.manage");
 
   return (
-    <div className="space-y-5 animate-fade-in">
-      <div className="flex flex-wrap items-end justify-between gap-3">
+    <div className="space-y-5">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight">{tr("Carnet de notes", "دفتر النقط", "Gradebook")}</h1>
-          <p className="mt-1 text-xs text-muted-foreground sm:text-sm">
+          <h1 className="text-xl font-semibold tracking-tight text-foreground">{tr("Carnet de notes", "دفتر النقط", "Gradebook")}</h1>
+          <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
             {tr("Tapez une note puis Entrée ou Tab ; « abs » pour une absence. Les élèves sont triés comme dans Massar (ordre alphabétique).",
               "اكتب النقطة ثم Entrée أو Tab؛ « غ » للغياب. التلاميذ مرتبون أبجدياً كما في مسار.",
               "Type a mark then Enter or Tab; “abs” for absent. Students are sorted alphabetically.")}
@@ -280,7 +280,7 @@ const RoomGradebook = () => {
       </div>
 
       {!dbReady && (
-        <div className="rounded-xl border border-dashed p-4 text-sm text-muted-foreground">
+        <div className="rounded-lg border border-dashed p-4 text-sm text-muted-foreground">
           {tr("La saisie des notes sera disponible après la mise à jour de la base de données (migration 20261030090000). La moyenne des quiz est déjà affichée.",
             "سيتوفر إدخال النقط بعد تحديث قاعدة البيانات. معدل الاختبارات معروض حالياً.",
             "Mark entry will be available after the database update. The quiz average is already shown.")}
@@ -299,9 +299,9 @@ const RoomGradebook = () => {
       {loading ? (
         <div className="flex justify-center py-16"><Loader2 className="h-8 w-8 animate-spin text-primary" /></div>
       ) : students.length === 0 ? (
-        <div className="rounded-xl border border-dashed p-10 text-center text-sm text-muted-foreground">{tr("Aucun élève dans cette classe.", "لا يوجد تلاميذ في هذا القسم.", "No students in this class.")}</div>
+        <div className="rounded-lg border border-dashed p-10 text-center text-sm text-muted-foreground">{tr("Aucun élève dans cette classe.", "لا يوجد تلاميذ في هذا القسم.", "No students in this class.")}</div>
       ) : (
-        <div className="overflow-x-auto rounded-xl border bg-card">
+        <div className="overflow-x-auto rounded-lg border bg-card">
           <table className="w-full min-w-max text-sm">
             <thead className="bg-muted/50 text-xs">
               <tr>

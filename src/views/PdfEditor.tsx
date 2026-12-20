@@ -956,7 +956,7 @@ const PdfEditor = () => {
 
         {board && hasDoc && (
           <div
-            className="absolute bottom-4 left-1/2 z-20 flex -translate-x-1/2 items-center gap-1 rounded-2xl border bg-background/95 p-1.5 shadow-xl backdrop-blur"
+            className="absolute bottom-4 left-1/2 z-20 flex -translate-x-1/2 items-center gap-1 rounded-lg border bg-background/95 p-1.5 shadow-xl backdrop-blur"
             role="toolbar"
             aria-label={t("Outils du tableau", "أدوات السبورة", "Board tools")}
           >
@@ -1017,7 +1017,7 @@ const PdfEditor = () => {
           >
             <div className="mx-auto w-full max-w-3xl px-4 py-10 sm:py-14">
               <p className="eyebrow">{t("Outils", "الأدوات", "Tools")}</p>
-              <h1 className="page-title mt-1">{t("Éditeur PDF", "محرر PDF", "PDF editor")}</h1>
+              <h1 className="text-xl font-semibold tracking-tight text-foreground">{t("Éditeur PDF", "محرر PDF", "PDF editor")}</h1>
               <p className="page-description mt-1.5 max-w-xl">
                 {t(
                   "Annotez, surlignez, écrivez, signez et masquez des passages de vos documents, puis joignez le résultat à un cours.",
@@ -1031,7 +1031,7 @@ const PdfEditor = () => {
                 onClick={() => fileInput.current?.click()}
                 disabled={opening}
                 className={cn(
-                  "mt-8 flex w-full flex-col items-center justify-center gap-3 rounded-xl border border-dashed bg-card px-6 py-12 text-center transition-colors hover:border-foreground/30 hover:bg-muted/40 focus:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                  "mt-8 flex w-full flex-col items-center justify-center gap-3 rounded-lg border border-dashed bg-card px-6 py-12 text-center transition-colors hover:border-foreground/30 hover:bg-muted/40 focus:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                   dragging && "border-primary bg-accent"
                 )}
               >
@@ -1071,7 +1071,7 @@ const PdfEditor = () => {
                     </button>
                   )}
                 </div>
-                <div className="rounded-xl border bg-card p-1">
+                <div className="rounded-lg border bg-card p-1">
                   {pdfsLoading ? (
                     <div className="flex items-center justify-center py-8">
                       <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />

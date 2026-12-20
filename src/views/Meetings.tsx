@@ -5,6 +5,7 @@
  * Professeur : démarrer tout de suite, planifier, modifier, annuler, rapport de présence, chat archivé.
  * Élève : réunion en direct à rejoindre, réunions à venir, réunions passées (chat).
  */
+import { Tag, btn } from "@/components/page/PageKit";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   CalendarClock,
@@ -151,16 +152,11 @@ export default function Meetings({ roomId }: { roomId?: string } = {}) {
   return (
     <div dir={dir} className="mx-auto w-full max-w-5xl space-y-6">
       {/* En-tête */}
-      <div className="relative overflow-hidden rounded-3xl border bg-card p-5 sm:p-7">
-        <div className="meet-hero pointer-events-none absolute inset-0 opacity-80" aria-hidden="true" />
-        <div className="relative flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
+      <div>
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
           <div className="min-w-0">
-            <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-              <Video className="h-4 w-4" />
-              {room ? room.name : isTeacher ? tr("Toutes mes classes", "جميع أقسامي", "All my classes") : tr("Mes classes", "أقسامي", "My classes")}
-            </p>
-            <h1 className="mt-1.5 text-2xl font-semibold tracking-tight sm:text-3xl">{tr("Réunions en direct", "الاجتماعات المباشرة", "Live meetings")}</h1>
-            <p className="mt-1.5 max-w-lg text-sm text-muted-foreground">
+            <h1 className="text-xl font-semibold tracking-tight text-foreground">{tr("Réunions en direct", "الاجتماعات المباشرة", "Live meetings")}</h1>
+            <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
               {isTeacher
                 ? tr(
                     "Faites cours en visio, présentez votre écran et discutez avec la classe. La présence est notée automatiquement.",
@@ -173,13 +169,16 @@ export default function Meetings({ roomId }: { roomId?: string } = {}) {
                     "Join your teachers' live classes. You're notified as soon as a meeting starts.",
                   )}
             </p>
+            <p className="pt-1 text-xs text-muted-foreground">
+              {room ? room.name : isTeacher ? tr("Toutes mes classes", "جميع أقسامي", "All my classes") : tr("Mes classes", "أقسامي", "My classes")}
+            </p>
           </div>
           {isTeacher && allowed && myRooms.length > 0 && (
             <div className="flex shrink-0 flex-wrap gap-2">
               <button
                 type="button"
                 onClick={() => setDialog({ mode: "schedule" })}
-                className="inline-flex h-11 items-center gap-2 rounded-full border bg-background px-4 text-sm font-semibold transition hover:bg-muted"
+                className={btn.secondary}
               >
                 <CalendarPlus className="h-4 w-4" />
                 {tr("Planifier", "برمجة", "Schedule")}
@@ -187,7 +186,7 @@ export default function Meetings({ roomId }: { roomId?: string } = {}) {
               <button
                 type="button"
                 onClick={() => setDialog({ mode: "now" })}
-                className="inline-flex h-11 items-center gap-2 rounded-full bg-rose-600 px-5 text-sm font-semibold text-white shadow-lg shadow-rose-600/25 transition hover:bg-rose-700"
+                className={btn.primary}
               >
                 <Radio className="h-4 w-4" />
                 {tr("Démarrer maintenant", "ابدأ الآن", "Start now")}
@@ -196,7 +195,7 @@ export default function Meetings({ roomId }: { roomId?: string } = {}) {
           )}
         </div>
         {isTeacher && !allowed && (
-          <p className="relative mt-4 inline-flex items-center gap-2 rounded-xl bg-amber-50 px-3 py-2 text-sm text-amber-900 dark:bg-amber-950/40 dark:text-amber-200">
+          <p className="mt-3 inline-flex items-center gap-2 rounded-md bg-amber-50 px-3 py-2 text-sm text-amber-900 dark:bg-amber-950/40 dark:text-amber-200">
             <Lock className="h-4 w-4" />
             {tr("Les réunions vidéo ne sont pas incluses dans votre offre.", "اجتماعات الفيديو غير مضمنة في اشتراكك.", "Video meetings aren't included in your plan.")}
           </p>
@@ -220,32 +219,31 @@ export default function Meetings({ roomId }: { roomId?: string } = {}) {
       {items === null ? (
         <div className="space-y-3">
           {[0, 1, 2].map(i => (
-            <div key={i} className="h-24 animate-pulse rounded-2xl bg-muted/60" />
+            <div key={i} className="h-24 animate-pulse rounded-lg bg-muted/60" />
           ))}
         </div>
       ) : (
         <>
           {/* En direct */}
           {live.map(m => (
-            <div key={m.id} className="meet-live-card relative overflow-hidden rounded-3xl p-5 text-white shadow-xl sm:p-6">
+            <div key={m.id} className="relative overflow-hidden rounded-lg border border-primary/40 bg-card p-4">
               <div className="relative flex flex-col gap-4 sm:flex-row sm:items-center">
                 <div className="min-w-0 flex-1">
-                  <span className="inline-flex items-center gap-2 rounded-full bg-white/15 px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider">
+                  <span className="inline-flex items-center gap-2 rounded bg-rose-50 px-1.5 py-0.5 text-[11px] font-semibold text-rose-700 dark:bg-rose-950/50 dark:text-rose-300">
                     <span className="relative flex h-2 w-2">
-                      <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-white opacity-75" />
-                      <span className="relative inline-flex h-2 w-2 rounded-full bg-white" />
+                      <span className="relative inline-flex h-2 w-2 rounded-full bg-rose-500" />
                     </span>
                     {tr("En direct", "مباشر", "Live")} · <span className="tabular-nums">{clock(now - new Date(m.started_at || now).getTime())}</span>
                   </span>
-                  <h2 className="mt-2 truncate text-xl font-semibold">{m.title}</h2>
-                  <p className="mt-0.5 truncate text-sm text-white/80">
+                  <h2 className="mt-2 truncate text-sm font-semibold">{m.title}</h2>
+                  <p className="mt-0.5 truncate text-xs text-muted-foreground">
                     {!roomId && `${m.room_name} · `}
                     {isTeacher ? tr(`${m.online} connecté(s) maintenant`, `${m.online} متصل الآن`, `${m.online} connected now`) : tr(`avec ${m.host_name}`, `مع ${m.host_name}`, `with ${m.host_name}`)}
                   </p>
                 </div>
                 <div className="flex shrink-0 items-center gap-2">
                   {isTeacher && (
-                    <button type="button" onClick={() => copyLink(m)} className="flex h-11 w-11 items-center justify-center rounded-full bg-white/15 hover:bg-white/25" aria-label={tr("Copier le lien", "نسخ الرابط", "Copy link")} title={tr("Copier le lien", "نسخ الرابط", "Copy link")}>
+                    <button type="button" onClick={() => copyLink(m)} className={btn.icon} aria-label={tr("Copier le lien", "نسخ الرابط", "Copy link")} title={tr("Copier le lien", "نسخ الرابط", "Copy link")}>
                       <Copy className="h-4 w-4" />
                     </button>
                   )}
@@ -253,7 +251,7 @@ export default function Meetings({ roomId }: { roomId?: string } = {}) {
                     <button
                       type="button"
                       onClick={() => void act(() => moderate(m.id, "end").then(() => undefined), tr("Réunion terminée pour tout le monde", "تم إنهاء الاجتماع للجميع", "Meeting ended for everyone"), setStatus(m.id, "ended"))}
-                      className="flex h-11 w-11 items-center justify-center rounded-full bg-white/15 hover:bg-white/25"
+                      className={btn.icon}
                       aria-label={tr("Terminer pour tout le monde", "إنهاء للجميع", "End for everyone")}
                       title={tr("Terminer pour tout le monde", "إنهاء للجميع", "End for everyone")}
                     >
@@ -263,7 +261,7 @@ export default function Meetings({ roomId }: { roomId?: string } = {}) {
                   <button
                     type="button"
                     onClick={() => open(m.id)} onPointerEnter={preloadMeetingRoom} onTouchStart={preloadMeetingRoom} onFocus={preloadMeetingRoom}
-                    className="inline-flex h-11 items-center gap-2 rounded-full bg-white px-6 text-sm font-bold text-rose-700 shadow-lg transition hover:scale-[1.02]"
+                    className={btn.primary}
                   >
                     <Video className="h-4 w-4" />
                     {tr("Rejoindre", "انضمام", "Join")}
@@ -317,7 +315,7 @@ export default function Meetings({ roomId }: { roomId?: string } = {}) {
                           onClick={() => open(m.id)} onPointerEnter={preloadMeetingRoom} onTouchStart={preloadMeetingRoom} onFocus={preloadMeetingRoom}
                           className={cn(
                             "inline-flex h-9 items-center gap-1.5 rounded-full px-3.5 text-sm font-semibold transition",
-                            soon ? "bg-rose-600 text-white hover:bg-rose-700" : "border hover:bg-muted",
+                            soon ? "bg-primary text-primary-foreground hover:bg-primary/90" : "border hover:bg-muted",
                           )}
                         >
                           <Play className="h-3.5 w-3.5" />
@@ -338,7 +336,7 @@ export default function Meetings({ roomId }: { roomId?: string } = {}) {
                             </DropdownMenuItem>
                             <DropdownMenuSeparator />
                             <DropdownMenuItem
-                              className="text-rose-600 focus:text-rose-600"
+                              className="text-destructive focus:text-destructive"
                               onClick={() => void act(() => cancelMeeting(m.id), tr("Réunion annulée, les élèves sont prévenus", "تم إلغاء الاجتماع وإشعار التلاميذ", "Meeting cancelled, students notified"), setStatus(m.id, "cancelled"))}
                             >
                               <XCircle className="me-2 h-4 w-4" />
@@ -348,7 +346,7 @@ export default function Meetings({ roomId }: { roomId?: string } = {}) {
                         </DropdownMenu>
                       </div>
                     ) : (
-                      <button type="button" onClick={() => open(m.id)} onPointerEnter={preloadMeetingRoom} onTouchStart={preloadMeetingRoom} onFocus={preloadMeetingRoom} className="shrink-0 rounded-full border px-3.5 py-1.5 text-sm font-medium hover:bg-muted">
+                      <button type="button" onClick={() => open(m.id)} onPointerEnter={preloadMeetingRoom} onTouchStart={preloadMeetingRoom} onFocus={preloadMeetingRoom} className="shrink-0 rounded-md border px-3.5 py-1.5 text-sm font-medium hover:bg-muted">
                         {tr("Ouvrir", "فتح", "Open")}
                       </button>
                     )}
@@ -405,7 +403,7 @@ export default function Meetings({ roomId }: { roomId?: string } = {}) {
                           </button>
                         )}
                         {isTeacher && (
-                          <button type="button" onClick={() => setReport(m)} className="inline-flex h-9 items-center gap-1.5 rounded-full border px-3 text-sm font-medium hover:bg-muted">
+                          <button type="button" onClick={() => setReport(m)} className="inline-flex h-9 items-center gap-1.5 rounded-md border px-3 text-sm font-medium hover:bg-muted">
                             <ClipboardList className="h-4 w-4" />
                             <span className="hidden sm:inline">{tr("Présence", "الحضور", "Attendance")}</span>
                           </button>
@@ -416,7 +414,7 @@ export default function Meetings({ roomId }: { roomId?: string } = {}) {
                       <button
                         type="button"
                         onClick={() => setToDelete(m)}
-                        className="shrink-0 rounded-full p-2 text-muted-foreground hover:bg-muted hover:text-rose-600"
+                        className="shrink-0 rounded-full p-2 text-muted-foreground hover:bg-muted hover:text-destructive"
                         aria-label={tr("Supprimer", "حذف", "Delete")}
                         title={tr("Supprimer", "حذف", "Delete")}
                       >
@@ -471,7 +469,7 @@ export default function Meetings({ roomId }: { roomId?: string } = {}) {
           <AlertDialogFooter>
             <AlertDialogCancel>{tr("Annuler", "إلغاء", "Cancel")}</AlertDialogCancel>
             <AlertDialogAction
-              className="bg-rose-600 hover:bg-rose-700"
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
               onClick={() => {
                 const m = toDelete;
                 setToDelete(null);
@@ -514,7 +512,7 @@ function Chip({ active, onClick, children }: { active: boolean; onClick: () => v
     <button
       type="button"
       onClick={onClick}
-      className={cn("rounded-full border px-3 py-1.5 text-sm transition", active ? "border-foreground bg-foreground text-background" : "bg-card hover:bg-muted")}
+      className={cn("h-8 rounded-md border px-3 text-sm transition-colors", active ? "border-foreground/20 bg-muted font-medium text-foreground" : "bg-card text-muted-foreground hover:text-foreground")}
     >
       {children}
     </button>
@@ -524,11 +522,11 @@ function Chip({ active, onClick, children }: { active: boolean; onClick: () => v
 function Section({ title, count, children }: { title: string; count: number; children: React.ReactNode }) {
   return (
     <section className="space-y-2">
-      <h2 className="flex items-center gap-2 px-1 text-sm font-semibold text-muted-foreground">
+      <h2 className="flex items-center gap-2 px-1 text-sm font-semibold text-foreground">
         {title}
-        {count > 0 && <span className="rounded-full bg-muted px-2 text-xs tabular-nums">{count}</span>}
+        {count > 0 && <Tag className="tabular-nums">{count}</Tag>}
       </h2>
-      <div className="divide-y overflow-hidden rounded-2xl border bg-card">{children}</div>
+      <div className="divide-y overflow-hidden rounded-lg border bg-card">{children}</div>
     </section>
   );
 }
@@ -539,9 +537,9 @@ function Row({ children, muted }: { children: React.ReactNode; muted?: boolean }
 
 function DateBadge({ d, locale, muted }: { d: Date; locale: string; muted?: boolean }) {
   return (
-    <div className={cn("flex w-12 shrink-0 flex-col items-center rounded-xl py-1.5 text-center", muted ? "bg-muted" : "bg-primary/10 text-primary")}>
+    <div className={cn("flex w-12 shrink-0 flex-col items-center rounded-md border py-1.5 text-center", muted ? "bg-muted/60 text-muted-foreground" : "bg-card text-foreground")}>
       <span className="text-[10px] font-semibold uppercase leading-none">{d.toLocaleDateString(locale, { month: "short" })}</span>
-      <span className="text-lg font-bold leading-tight tabular-nums">{d.getDate()}</span>
+      <span className="text-base font-semibold leading-tight tabular-nums">{d.getDate()}</span>
       <span className="text-[10px] leading-none opacity-70">{d.toLocaleDateString(locale, { weekday: "short" })}</span>
     </div>
   );
@@ -550,9 +548,7 @@ function DateBadge({ d, locale, muted }: { d: Date; locale: string; muted?: bool
 function Empty({ icon: Icon, text }: { icon: any; text: string }) {
   return (
     <div className="flex items-center gap-3 px-4 py-6 text-sm text-muted-foreground">
-      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-muted">
-        <Icon className="h-5 w-5" />
-      </span>
+      <Icon className="h-4 w-4 shrink-0" />
       {text}
     </div>
   );
@@ -560,11 +556,9 @@ function Empty({ icon: Icon, text }: { icon: any; text: string }) {
 
 function Feature({ icon: Icon, title, text }: { icon: any; title: string; text: string }) {
   return (
-    <div className="rounded-2xl border bg-card p-4">
-      <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary/10 text-primary">
-        <Icon className="h-5 w-5" />
-      </span>
-      <p className="mt-3 text-sm font-semibold">{title}</p>
+    <div className="rounded-lg border bg-card p-4">
+      <Icon className="h-4 w-4 text-muted-foreground" />
+      <p className="mt-2 text-sm font-semibold">{title}</p>
       <p className="mt-1 text-xs leading-relaxed text-muted-foreground">{text}</p>
     </div>
   );

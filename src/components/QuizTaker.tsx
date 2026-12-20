@@ -1179,14 +1179,14 @@ const QuizTaker: React.FC<QuizTakerProps> = ({ exam, onClose, onPhaseChange }) =
         const pts = r.item.question.points || 1;
         const partial = !!r.teacherGraded && r.earned > 0 && r.earned < pts;
         const tone = !r.gradable
-          ? "border-slate-200 dark:border-slate-800"
+          ? "border-border"
           : partial
           ? "border-amber-300 dark:border-amber-900"
           : r.isCorrect
           ? "border-emerald-300 dark:border-emerald-900"
           : "border-rose-300 dark:border-rose-900";
         return (
-          <div key={r.item.question.id} className={`rounded-xl border-2 bg-card p-5 ${tone}`}>
+          <div key={r.item.question.id} className={`rounded-lg border-2 bg-card p-5 ${tone}`}>
             <div className="flex items-start justify-between gap-3 mb-3">
               <div className="flex items-center gap-2">
                 <span className="h-8 w-8 rounded-lg bg-muted flex items-center justify-center text-sm font-semibold">{i + 1}</span>
@@ -1206,7 +1206,7 @@ const QuizTaker: React.FC<QuizTakerProps> = ({ exam, onClose, onPhaseChange }) =
                     </span>
                   )
                 ) : (
-                  <span className="inline-flex items-center gap-1 text-xs font-semibold text-slate-500 dark:text-slate-400">
+                  <span className="inline-flex items-center gap-1 text-xs font-semibold text-muted-foreground">
                     <PenLine className="h-4 w-4" /> {tr("En attente de correction", "في انتظار تصحيح الأستاذ", "Awaiting teacher grading")}
                   </span>
                 )}
@@ -1218,7 +1218,7 @@ const QuizTaker: React.FC<QuizTakerProps> = ({ exam, onClose, onPhaseChange }) =
             <MathHtml className="quiz-question-html text-sm font-medium mb-3" html={r.item.html} />
 
             {r.item.question.question_type === "short_answer" ? (
-              <div className="rounded-xl bg-muted/50 p-3 text-sm">
+              <div className="rounded-lg bg-muted/50 p-3 text-sm">
                 <span className="text-xs font-semibold text-muted-foreground block mb-1">{tr("Votre réponse", "إجابتك", "Your answer")}</span>
                 {r.answer?.text?.trim() || <em className="text-muted-foreground">—</em>}
                 {r.teacherComment && (
@@ -1239,7 +1239,7 @@ const QuizTaker: React.FC<QuizTakerProps> = ({ exam, onClose, onPhaseChange }) =
                     ? "border-rose-300 bg-rose-50 text-rose-900 dark:bg-rose-950/30 dark:text-rose-200 dark:border-rose-800"
                     : "border-border text-muted-foreground";
                   return (
-                    <div key={opt.id} className={`flex items-center gap-2 rounded-xl border px-3 py-2 text-sm ${cls}`}>
+                    <div key={opt.id} className={`flex items-center gap-2 rounded-lg border px-3 py-2 text-sm ${cls}`}>
                       {isRight ? <Check className="h-4 w-4 shrink-0" /> : chosen ? <X className="h-4 w-4 shrink-0" /> : <span className="h-4 w-4 shrink-0" />}
                       <MathText className="flex-1" text={optionLabel(opt)} />
                       {chosen && (
@@ -1265,7 +1265,7 @@ const QuizTaker: React.FC<QuizTakerProps> = ({ exam, onClose, onPhaseChange }) =
       onClick={togglePastReview}
       disabled={pastReviewLoading}
       aria-expanded={showPastReview}
-      className="w-full h-11 rounded-xl gap-2 font-semibold"
+      className="w-full h-11 rounded-lg gap-2 font-semibold"
     >
       {pastReviewLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : showPastReview ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
       {showPastReview
@@ -1295,7 +1295,7 @@ const QuizTaker: React.FC<QuizTakerProps> = ({ exam, onClose, onPhaseChange }) =
   if (phase === "error") {
     return (
       <div className="max-w-md mx-auto py-16 text-center space-y-4" dir={isRtl ? "rtl" : "ltr"} role="alert">
-        <div className="mx-auto h-14 w-14 rounded-xl bg-rose-500/10 text-rose-600 dark:text-rose-400 flex items-center justify-center">
+        <div className="mx-auto h-14 w-14 rounded-lg bg-rose-500/10 text-rose-600 dark:text-rose-400 flex items-center justify-center">
           <WifiOff className="h-7 w-7" />
         </div>
         <p className="text-lg font-semibold">{loadError || tr("Impossible de charger le quiz.", "تعذر تحميل الاختبار.", "Unable to load the quiz.")}</p>
@@ -1307,10 +1307,10 @@ const QuizTaker: React.FC<QuizTakerProps> = ({ exam, onClose, onPhaseChange }) =
           )}
         </p>
         <div className="flex flex-col-reverse sm:flex-row gap-3 justify-center">
-          <Button variant="outline" onClick={onClose} className="h-11 rounded-xl px-6">
+          <Button variant="outline" onClick={onClose} className="h-11 rounded-lg px-6">
             {tr("Fermer", "إغلاق", "Close")}
           </Button>
-          <Button onClick={() => setReloadKey(k => k + 1)} className="h-11 rounded-xl px-6 gap-2 font-semibold">
+          <Button onClick={() => setReloadKey(k => k + 1)} className="h-11 rounded-lg px-6 gap-2 font-semibold">
             <RefreshCw className="h-4 w-4" />
             {tr("Réessayer", "إعادة المحاولة", "Try again")}
           </Button>
@@ -1325,9 +1325,9 @@ const QuizTaker: React.FC<QuizTakerProps> = ({ exam, onClose, onPhaseChange }) =
     const answeredSaved = baseItems.filter(it => isAnswered(it, savedAttempt.answers?.[it.question.id])).length;
     return (
       <div className="max-w-xl mx-auto animate-in fade-in zoom-in-95 duration-300" dir={isRtl ? "rtl" : "ltr"}>
-        <div className="rounded-xl border bg-card shadow-xl overflow-hidden">
+        <div className="rounded-lg border bg-card shadow-xl overflow-hidden">
           <div className="bg-primary p-8 text-center text-primary-foreground">
-            <div className="mx-auto mb-4 h-16 w-16 rounded-xl bg-white/15 flex items-center justify-center">
+            <div className="mx-auto mb-4 h-16 w-16 rounded-lg bg-white/15 flex items-center justify-center">
               <PlayCircle className="h-8 w-8" />
             </div>
             <h2 className="text-2xl font-semibold">{tr("Quiz en cours", "اختبار قيد الإنجاز", "Quiz in progress")}</h2>
@@ -1341,20 +1341,20 @@ const QuizTaker: React.FC<QuizTakerProps> = ({ exam, onClose, onPhaseChange }) =
           </div>
           <div className="p-6 space-y-5 text-center">
             <div className="grid grid-cols-2 gap-3">
-              <div className="rounded-xl border p-3">
+              <div className="rounded-lg border p-3">
                 <p className="text-xs font-semibold text-muted-foreground">{tr("Temps restant", "الوقت المتبقي", "Time left")}</p>
                 <p className="text-2xl font-semibold tabular-nums" dir="ltr">{remaining === null ? "∞" : formatTimer(remaining)}</p>
               </div>
-              <div className="rounded-xl border p-3">
+              <div className="rounded-lg border p-3">
                 <p className="text-xs font-semibold text-muted-foreground">{tr("Réponses", "الإجابات", "Answers")}</p>
                 <p className="text-2xl font-semibold tabular-nums" dir="ltr">{answeredSaved}/{baseItems.length}</p>
               </div>
             </div>
             <div className="flex flex-col-reverse sm:flex-row gap-3">
-              <Button variant="outline" onClick={onClose} className="h-11 rounded-xl sm:flex-1">
+              <Button variant="outline" onClick={onClose} className="h-11 rounded-lg sm:flex-1">
                 {tr("Plus tard", "لاحقاً", "Later")}
               </Button>
-              <Button onClick={() => restoreAttempt(savedAttempt, baseItems)} className="h-11 rounded-xl sm:flex-1 gap-2 font-semibold">
+              <Button onClick={() => restoreAttempt(savedAttempt, baseItems)} className="h-11 rounded-lg sm:flex-1 gap-2 font-semibold">
                 <PlayCircle className="h-4 w-4" />
                 {tr("Reprendre", "متابعة", "Resume")}
               </Button>
@@ -1372,9 +1372,9 @@ const QuizTaker: React.FC<QuizTakerProps> = ({ exam, onClose, onPhaseChange }) =
     const pct = tot > 0 ? Math.round((sc / tot) * 100) : 0;
     return (
       <div className="max-w-xl mx-auto animate-in fade-in zoom-in-95 duration-300" dir={isRtl ? "rtl" : "ltr"}>
-        <div className="rounded-xl border bg-card shadow-xl overflow-hidden">
+        <div className="rounded-lg border bg-card shadow-xl overflow-hidden">
           <div className="bg-zinc-900 p-8 text-center text-white">
-            <div className="mx-auto mb-4 h-16 w-16 rounded-xl bg-white/10 backdrop-blur flex items-center justify-center">
+            <div className="mx-auto mb-4 h-16 w-16 rounded-lg bg-white/10 backdrop-blur flex items-center justify-center">
               <Lock className="h-8 w-8" />
             </div>
             <h2 className="text-2xl font-semibold">{tr("Quiz déjà passé", "تم اجتياز الاختبار", "Quiz already taken")}</h2>
@@ -1419,7 +1419,7 @@ const QuizTaker: React.FC<QuizTakerProps> = ({ exam, onClose, onPhaseChange }) =
               </p>
             )}
             {pastReviewButton}
-            <Button onClick={onClose} className="w-full h-11 rounded-xl font-semibold">
+            <Button onClick={onClose} className="w-full h-11 rounded-lg font-semibold">
               {tr("Fermer", "إغلاق", "Close")}
             </Button>
           </div>
@@ -1527,13 +1527,13 @@ const QuizTaker: React.FC<QuizTakerProps> = ({ exam, onClose, onPhaseChange }) =
 
     return (
       <div className="max-w-3xl mx-auto animate-in fade-in slide-in-from-bottom-2 duration-300" dir={isRtl ? "rtl" : "ltr"}>
-        <div className="rounded-xl border bg-card shadow-xl overflow-hidden">
+        <div className="rounded-lg border bg-card shadow-xl overflow-hidden">
           {/* Bandeau */}
           <div className="relative overflow-hidden bg-primary px-6 py-8 sm:px-8 text-primary-foreground">
             <div className="absolute -top-16 -right-16 h-48 w-48 rounded-full bg-white/10 blur-2xl" />
             <div className="absolute -bottom-20 -left-10 h-48 w-48 rounded-full bg-primary/10 blur-2xl" />
             <div className="relative flex items-start gap-4">
-              <div className="h-14 w-14 shrink-0 rounded-xl bg-white/15 backdrop-blur flex items-center justify-center ring-1 ring-white/25">
+              <div className="h-14 w-14 shrink-0 rounded-lg bg-white/15 backdrop-blur flex items-center justify-center ring-1 ring-white/25">
                 <Sparkles className="h-7 w-7" />
               </div>
               <div className="min-w-0">
@@ -1564,15 +1564,15 @@ const QuizTaker: React.FC<QuizTakerProps> = ({ exam, onClose, onPhaseChange }) =
 
             {/* Tentative précédente */}
             {previousSubmission && (
-              <div className="flex items-center gap-3 rounded-xl border border-primary/30 bg-accent   p-4">
-                <div className="h-10 w-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
+              <div className="flex items-center gap-3 rounded-lg border border-primary/30 bg-accent p-4">
+                <div className="h-10 w-10 rounded-lg bg-primary/10 text-primary flex items-center justify-center shrink-0">
                   <Trophy className="h-5 w-5" />
                 </div>
                 <div className="flex-1 text-sm">
-                  <p className="font-semibold text-primary ">
+                  <p className="font-semibold text-primary">
                     {tr(`Tentative n° ${attemptsCount + 1}`, `المحاولة رقم ${attemptsCount + 1}`, `Attempt #${attemptsCount + 1}`)}
                   </p>
-                  <p className="text-primary/80  text-xs">
+                  <p className="text-primary/80 text-xs">
                     {settings.showResultsImmediately
                       ? tr(
                           `Dernière note : ${formatDecimal(Number(previousSubmission.score) || 0, language, 2)} / ${previousSubmission.total_points} pts`,
@@ -1588,9 +1588,8 @@ const QuizTaker: React.FC<QuizTakerProps> = ({ exam, onClose, onPhaseChange }) =
             {showPastReview && pastReview && renderReviewList(pastReview, pastCorrect)}
 
             {/* Consignes */}
-            <div className="rounded-xl border bg-muted/30 p-5">
+            <div className="rounded-lg border bg-muted/30 p-5">
               <h3 className="text-sm font-semibold mb-3 flex items-center gap-2">
-                <ListChecks className="h-4 w-4 text-primary" />
                 {tr("Consignes", "التعليمات", "Instructions")}
               </h3>
               <ul className="space-y-2.5">
@@ -1606,7 +1605,7 @@ const QuizTaker: React.FC<QuizTakerProps> = ({ exam, onClose, onPhaseChange }) =
             </div>
 
             {items.length === 0 ? (
-              <div className="flex items-center gap-2 rounded-xl border border-amber-300 bg-amber-50 dark:bg-amber-950/30 p-4 text-sm text-amber-800 dark:text-amber-300">
+              <div className="flex items-center gap-2 rounded-lg border border-amber-300 bg-amber-50 dark:bg-amber-950/30 p-4 text-sm text-amber-800 dark:text-amber-300">
                 <AlertTriangle className="h-5 w-5 shrink-0" />
                 {tr(
                   "Ce quiz ne contient encore aucune question.",
@@ -1617,13 +1616,13 @@ const QuizTaker: React.FC<QuizTakerProps> = ({ exam, onClose, onPhaseChange }) =
             ) : null}
 
             <div className="flex flex-col-reverse sm:flex-row gap-3 sm:justify-end">
-              <Button variant="outline" onClick={onClose} className="h-12 rounded-xl px-6">
+              <Button variant="outline" onClick={onClose} className="h-12 rounded-lg px-6">
                 {tr("Annuler", "إلغاء", "Cancel")}
               </Button>
               <Button
                 onClick={startQuiz}
                 disabled={items.length === 0}
-                className="h-12 rounded-xl px-8 text-base font-semibold bg-primary hover:opacity-95 shadow-lg shadow-primary/25 gap-2"
+                className="h-12 rounded-lg px-8 text-base font-semibold bg-primary hover:opacity-95 shadow-lg shadow-primary/25 gap-2"
               >
                 {tr("Commencer le quiz", "ابدأ الاختبار", "Start quiz")}
                 <ArrowRight className={`h-5 w-5 ${isRtl ? "rotate-180" : ""}`} />
@@ -1650,7 +1649,7 @@ const QuizTaker: React.FC<QuizTakerProps> = ({ exam, onClose, onPhaseChange }) =
 
     return (
       <div className="max-w-3xl mx-auto space-y-5 animate-in fade-in zoom-in-95 duration-300" dir={isRtl ? "rtl" : "ltr"}>
-        <div className="rounded-xl border bg-card shadow-xl overflow-hidden">
+        <div className="rounded-lg border bg-card shadow-xl overflow-hidden">
           <div className="relative overflow-hidden bg-primary px-6 pt-8 pb-24 text-center text-primary-foreground">
             <div className="absolute -top-20 left-1/2 -translate-x-1/2 h-56 w-56 rounded-full bg-white/10 blur-3xl" />
             <h2 className="relative text-2xl font-semibold">
@@ -1702,11 +1701,11 @@ const QuizTaker: React.FC<QuizTakerProps> = ({ exam, onClose, onPhaseChange }) =
                   {[
                     { icon: <CheckCircle2 className="h-5 w-5" />, v: correct, l: tr("Correctes", "صحيحة", "Correct"), c: "text-emerald-600 dark:text-emerald-400 bg-emerald-500/10" },
                     { icon: <XCircle className="h-5 w-5" />, v: wrong, l: tr("Incorrectes", "خاطئة", "Wrong"), c: "text-rose-600 dark:text-rose-400 bg-rose-500/10" },
-                    { icon: <MinusCircle className="h-5 w-5" />, v: empty, l: tr("Sans réponse", "بدون جواب", "Unanswered"), c: "text-slate-500 dark:text-slate-400 bg-slate-500/10" },
+                    { icon: <MinusCircle className="h-5 w-5" />, v: empty, l: tr("Sans réponse", "بدون جواب", "Unanswered"), c: "text-muted-foreground bg-muted-foreground" },
                     { icon: <Clock className="h-5 w-5" />, v: `${finalScore.minutes}′`, l: tr("Durée", "المدة", "Time"), c: "text-amber-600 dark:text-amber-400 bg-amber-500/10" }
                   ].map((s, i) => (
-                    <div key={i} className="rounded-xl border p-3 flex items-center gap-3">
-                      <div className={`h-10 w-10 rounded-xl flex items-center justify-center ${s.c}`}>{s.icon}</div>
+                    <div key={i} className="rounded-lg border p-3 flex items-center gap-3">
+                      <div className={`h-10 w-10 rounded-lg flex items-center justify-center ${s.c}`}>{s.icon}</div>
                       <div>
                         <div className="text-xl font-semibold tabular-nums leading-none">{s.v}</div>
                         <div className="text-[11px] font-semibold text-muted-foreground mt-1">{s.l}</div>
@@ -1726,8 +1725,8 @@ const QuizTaker: React.FC<QuizTakerProps> = ({ exam, onClose, onPhaseChange }) =
                 )}
               </>
             ) : (
-              <div className="mx-auto max-w-md rounded-xl border bg-card shadow-lg p-6 text-center">
-                <div className="mx-auto h-14 w-14 rounded-xl bg-emerald-500/10 text-emerald-600 flex items-center justify-center mb-3">
+              <div className="mx-auto max-w-md rounded-lg border bg-card shadow-lg p-6 text-center">
+                <div className="mx-auto h-14 w-14 rounded-lg bg-emerald-500/10 text-emerald-600 flex items-center justify-center mb-3">
                   <CheckCircle2 className="h-8 w-8" />
                 </div>
                 <p className="font-semibold">
@@ -1752,7 +1751,7 @@ const QuizTaker: React.FC<QuizTakerProps> = ({ exam, onClose, onPhaseChange }) =
                     setShowReview(open);
                     if (open) setTimeout(() => reviewRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }), 80);
                   }}
-                  className="h-11 rounded-xl gap-2 font-semibold"
+                  className="h-11 rounded-lg gap-2 font-semibold"
                 >
                   {showReview ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                   {showReview
@@ -1761,12 +1760,12 @@ const QuizTaker: React.FC<QuizTakerProps> = ({ exam, onClose, onPhaseChange }) =
                 </Button>
               )}
               {settings.allowMultipleAttempts && (
-                <Button variant="outline" onClick={startQuiz} className="h-11 rounded-xl gap-2 font-semibold border-primary/40 text-primary hover:bg-primary/10">
+                <Button variant="outline" onClick={startQuiz} className="h-11 rounded-lg gap-2 font-semibold border-primary/40 text-primary hover:bg-primary/10">
                   <RefreshCw className="h-4 w-4" />
                   {tr("Repasser le quiz", "إعادة الاختبار", "Retake quiz")}
                 </Button>
               )}
-              <Button onClick={onClose} className="h-11 rounded-xl px-8 font-semibold">
+              <Button onClick={onClose} className="h-11 rounded-lg px-8 font-semibold">
                 {tr("Fermer", "إغلاق", "Close")}
               </Button>
             </div>
@@ -1834,7 +1833,7 @@ const QuizTaker: React.FC<QuizTakerProps> = ({ exam, onClose, onPhaseChange }) =
 
           {/* Avertissement après une sortie */}
           <AlertDialog open={antiCheat.warningOpen} onOpenChange={o => { if (!o) antiCheat.closeWarning(); }}>
-            <AlertDialogContent className="rounded-xl max-w-md">
+            <AlertDialogContent className="rounded-lg max-w-md">
               <AlertDialogHeader>
                 <AlertDialogTitle className="flex items-center gap-2 text-rose-600">
                   <AlertTriangle className="h-5 w-5" />
@@ -1866,7 +1865,7 @@ const QuizTaker: React.FC<QuizTakerProps> = ({ exam, onClose, onPhaseChange }) =
                 </AlertDialogDescription>
               </AlertDialogHeader>
               <AlertDialogFooter>
-                <AlertDialogAction className="rounded-xl" onClick={() => antiCheat.closeWarning()}>
+                <AlertDialogAction className="rounded-lg" onClick={() => antiCheat.closeWarning()}>
                   {tr("Reprendre le quiz", "متابعة الاختبار", "Resume the quiz")}
                 </AlertDialogAction>
               </AlertDialogFooter>
@@ -1893,7 +1892,7 @@ const QuizTaker: React.FC<QuizTakerProps> = ({ exam, onClose, onPhaseChange }) =
           <div className="flex shrink-0 items-center gap-2">
             {timeLeft !== null && (
               <div
-                className={`flex items-center gap-2 rounded-xl px-3 sm:px-3.5 py-2 font-mono text-base font-semibold tabular-nums shadow-sm border transition-colors ${
+                className={`flex items-center gap-2 rounded-lg px-3 sm:px-3.5 py-2 font-mono text-base font-semibold tabular-nums shadow-sm border transition-colors ${
                   globalLow
                     ? "bg-rose-500 text-white border-rose-500 motion-safe:animate-pulse"
                     : timeLeft <= 300
@@ -1912,7 +1911,7 @@ const QuizTaker: React.FC<QuizTakerProps> = ({ exam, onClose, onPhaseChange }) =
               type="button"
               variant="outline"
               onClick={() => setQuitOpen(true)}
-              className="h-10 rounded-xl gap-1.5 px-2.5 sm:px-3 text-sm font-semibold"
+              className="h-10 rounded-lg gap-1.5 px-2.5 sm:px-3 text-sm font-semibold"
               aria-label={tr("Quitter le quiz", "مغادرة الاختبار", "Leave the quiz")}
             >
               <LogOut className={`h-4 w-4 ${isRtl ? "rotate-180" : ""}`} />
@@ -1921,7 +1920,7 @@ const QuizTaker: React.FC<QuizTakerProps> = ({ exam, onClose, onPhaseChange }) =
           </div>
         </div>
         {submitFailed && (
-          <div role="alert" className="mt-3 flex flex-col gap-2 rounded-xl border border-rose-300 bg-rose-50 p-3 text-sm text-rose-800 dark:border-rose-900 dark:bg-rose-950/40 dark:text-rose-200 sm:flex-row sm:items-center sm:justify-between">
+          <div role="alert" className="mt-3 flex flex-col gap-2 rounded-lg border border-rose-300 bg-rose-50 p-3 text-sm text-rose-800 dark:border-rose-900 dark:bg-rose-950/40 dark:text-rose-200 sm:flex-row sm:items-center sm:justify-between">
             <span className="flex items-start gap-2">
               <WifiOff className="mt-0.5 h-4 w-4 shrink-0" />
               <span>
@@ -1936,7 +1935,7 @@ const QuizTaker: React.FC<QuizTakerProps> = ({ exam, onClose, onPhaseChange }) =
               size="sm"
               onClick={() => { setRetryCount(0); retrySubmit(); }}
               disabled={isSubmitting}
-              className="h-10 shrink-0 gap-2 rounded-xl bg-rose-600 text-white hover:bg-rose-700"
+              className="h-10 shrink-0 gap-2 rounded-lg bg-rose-600 text-white hover:bg-rose-700"
             >
               {isSubmitting ? <Loader2 className="h-4 w-4 animate-spin" /> : <RefreshCw className="h-4 w-4" />}
               {tr("Réessayer l'envoi", "إعادة محاولة الإرسال", "Retry sending")}
@@ -1953,7 +1952,7 @@ const QuizTaker: React.FC<QuizTakerProps> = ({ exam, onClose, onPhaseChange }) =
 
       <div className="grid gap-5 lg:grid-cols-[1fr_250px]">
         {/* Carte question */}
-        <div key={qid} className="relative rounded-xl border bg-card shadow-lg overflow-hidden animate-in fade-in slide-in-from-bottom-2 duration-300">
+        <div key={qid} className="relative rounded-lg border bg-card shadow-lg overflow-hidden animate-in fade-in slide-in-from-bottom-2 duration-300">
           {/* Filigrane nominatif : une capture d'écran partagée reste identifiable */}
           {antiCheatOn && (
             <div className="quiz-watermark" aria-hidden="true">
@@ -1974,27 +1973,27 @@ const QuizTaker: React.FC<QuizTakerProps> = ({ exam, onClose, onPhaseChange }) =
 
           <div className="p-5 sm:p-7 space-y-6">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center rounded-xl bg-primary px-3 py-1 text-sm font-semibold text-primary-foreground shadow-sm">
+              <span className="inline-flex items-center rounded-lg bg-primary px-3 py-1 text-sm font-semibold text-primary-foreground shadow-sm">
                 {tr("Question", "السؤال", "Question")} {index + 1}
               </span>
-              <span className="inline-flex items-center rounded-xl border px-2.5 py-1 text-xs font-semibold text-muted-foreground">
+              <span className="inline-flex items-center rounded-lg border px-2.5 py-1 text-xs font-semibold text-muted-foreground">
                 {item.question.points || 1} {tr("pt", "نقطة", "pt")}
               </span>
               {item.multi && (
-                <span className="inline-flex items-center gap-1 rounded-xl bg-primary/10 text-primary  px-2.5 py-1 text-xs font-semibold">
+                <span className="inline-flex items-center gap-1 rounded-lg bg-primary/10 text-primary px-2.5 py-1 text-xs font-semibold">
                   <ListChecks className="h-3.5 w-3.5" />
                   {tr("Plusieurs réponses possibles", "عدة أجوبة ممكنة", "Several answers possible")}
                 </span>
               )}
               {isLocked && (
-                <span className="inline-flex items-center gap-1 rounded-xl bg-slate-500/10 text-slate-600 dark:text-slate-300 px-2.5 py-1 text-xs font-semibold">
+                <span className="inline-flex items-center gap-1 rounded-lg bg-muted-foreground text-foreground/80 px-2.5 py-1 text-xs font-semibold">
                   <Lock className="h-3.5 w-3.5" />
                   {tr("Réponse verrouillée", "إجابة مقفلة", "Answer locked")}
                 </span>
               )}
               {qLimit && questionTimeLeft !== null && (
                 <span
-                  className={`ms-auto inline-flex items-center gap-1.5 rounded-xl px-2.5 py-1 font-mono text-sm font-semibold tabular-nums ${
+                  className={`ms-auto inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 font-mono text-sm font-semibold tabular-nums ${
                     qLow ? "bg-rose-500/10 text-rose-600 dark:text-rose-400 motion-safe:animate-pulse" : "bg-amber-500/10 text-amber-700 dark:text-amber-300"
                   }`}
                   role="timer"
@@ -2026,7 +2025,7 @@ const QuizTaker: React.FC<QuizTakerProps> = ({ exam, onClose, onPhaseChange }) =
                       aria-checked={selected}
                       disabled={disabled || timeUp || submitFailed}
                       onClick={() => selectOption(item, opt.id)}
-                      className={`group relative flex w-full items-center gap-4 rounded-xl border-2 p-4 text-start transition-all duration-200 focus:outline-none focus-visible:ring-4 focus-visible:ring-primary/25 ${
+                      className={`group relative flex w-full items-center gap-4 rounded-lg border-2 p-4 text-start transition-all duration-200 focus:outline-none focus-visible:ring-4 focus-visible:ring-primary/25 ${
                         selected
                           ? "border-primary bg-primary/[0.07] shadow-md shadow-primary/10"
                           : disabled
@@ -2037,7 +2036,7 @@ const QuizTaker: React.FC<QuizTakerProps> = ({ exam, onClose, onPhaseChange }) =
                       <span
                         className={`flex h-10 w-10 shrink-0 items-center justify-center text-sm font-semibold transition-colors ${
                           item.multi ? "rounded-lg" : "rounded-full"
-                        } ${
+                        }  ${
                           selected
                             ? "bg-primary text-primary-foreground shadow"
                             : "bg-muted text-muted-foreground group-hover:bg-primary/15 group-hover:text-primary"
@@ -2078,9 +2077,9 @@ const QuizTaker: React.FC<QuizTakerProps> = ({ exam, onClose, onPhaseChange }) =
                       aria-checked={selected}
                       disabled={disabled || timeUp || submitFailed}
                       onClick={() => selectOption(item, opt.id)}
-                      className={`flex flex-col items-center justify-center gap-3 rounded-xl border-2 p-6 sm:p-8 transition-all duration-200 focus:outline-none focus-visible:ring-4 ${
+                      className={`flex flex-col items-center justify-center gap-3 rounded-lg border-2 p-6 sm:p-8 transition-all duration-200 focus:outline-none focus-visible:ring-4 ${
                         isTrue ? "focus-visible:ring-emerald-500/25" : "focus-visible:ring-rose-500/25"
-                      } ${
+                      }  ${
                         selected
                           ? isTrue
                             ? "border-emerald-500 bg-emerald-500/10 shadow-lg shadow-emerald-500/10"
@@ -2092,7 +2091,7 @@ const QuizTaker: React.FC<QuizTakerProps> = ({ exam, onClose, onPhaseChange }) =
                       }`}
                     >
                       <span
-                        className={`flex h-14 w-14 items-center justify-center rounded-xl transition-colors ${
+                        className={`flex h-14 w-14 items-center justify-center rounded-lg transition-colors ${
                           selected
                             ? isTrue
                               ? "bg-emerald-500 text-white"
@@ -2129,7 +2128,7 @@ const QuizTaker: React.FC<QuizTakerProps> = ({ exam, onClose, onPhaseChange }) =
                   }}
                   disabled={isLocked || timeUp || submitFailed}
                   rows={5}
-                  className="rounded-xl border-2 text-base p-4 focus-visible:ring-primary/25 resize-y"
+                  className="rounded-lg border-2 text-base p-4 focus-visible:ring-primary/25 resize-y"
                 />
                 <MathSymbolBar
                   disabled={isLocked || timeUp || submitFailed}
@@ -2168,7 +2167,7 @@ const QuizTaker: React.FC<QuizTakerProps> = ({ exam, onClose, onPhaseChange }) =
           {/* Navigation */}
           <div className="flex items-center justify-between gap-3 border-t bg-muted/30 px-5 py-4 sm:px-7">
             {!isSequential ? (
-              <Button variant="ghost" onClick={goPrev} disabled={index === 0} className="h-11 rounded-xl gap-2 font-semibold">
+              <Button variant="ghost" onClick={goPrev} disabled={index === 0} className="h-11 rounded-lg gap-2 font-semibold">
                 <ArrowLeft className={`h-4 w-4 ${isRtl ? "rotate-180" : ""}`} />
                 {tr("Précédent", "السابق", "Previous")}
               </Button>
@@ -2180,7 +2179,7 @@ const QuizTaker: React.FC<QuizTakerProps> = ({ exam, onClose, onPhaseChange }) =
             )}
 
             {!isLast ? (
-              <Button onClick={goNext} disabled={timeUp || submitFailed} className="h-11 rounded-xl px-6 gap-2 font-semibold shadow-sm">
+              <Button onClick={goNext} disabled={timeUp || submitFailed} className="h-11 rounded-lg px-6 gap-2 font-semibold shadow-sm">
                 {tr("Suivant", "التالي", "Next")}
                 <ArrowRight className={`h-4 w-4 ${isRtl ? "rotate-180" : ""}`} />
               </Button>
@@ -2188,7 +2187,7 @@ const QuizTaker: React.FC<QuizTakerProps> = ({ exam, onClose, onPhaseChange }) =
               <Button
                 onClick={() => (submitFailed ? retrySubmit() : setConfirmOpen(true))}
                 disabled={isSubmitting}
-                className="h-11 rounded-xl px-6 gap-2 font-semibold bg-emerald-600 hover:bg-emerald-700 text-white shadow-lg shadow-emerald-600/20"
+                className="h-11 rounded-lg px-6 gap-2 font-semibold shadow-lg shadow-emerald-600/20"
               >
                 {isSubmitting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
                 {tr("Terminer le quiz", "إنهاء الاختبار", "Finish quiz")}
@@ -2199,7 +2198,7 @@ const QuizTaker: React.FC<QuizTakerProps> = ({ exam, onClose, onPhaseChange }) =
 
         {/* Panneau de navigation */}
         <aside aria-label={tr("Navigation entre les questions", "التنقل بين الأسئلة", "Question navigation")}>
-          <div className="lg:sticky lg:top-28 rounded-xl border bg-card p-4 shadow-sm space-y-4">
+          <div className="lg:sticky lg:top-28 rounded-lg border bg-card p-4 shadow-sm space-y-4">
             <div className="flex items-center justify-between">
               <p className="text-sm font-semibold">{tr("Questions", "الأسئلة", "Questions")}</p>
               <span className="text-xs font-semibold text-muted-foreground tabular-nums">
@@ -2225,17 +2224,17 @@ const QuizTaker: React.FC<QuizTakerProps> = ({ exam, onClose, onPhaseChange }) =
                     title={chipLabel}
                     aria-label={chipLabel}
                     aria-current={st === "current" ? "step" : undefined}
-                    className={`relative h-10 w-10 shrink-0 rounded-xl text-sm font-semibold transition-all ${
+                    className={`relative h-10 w-10 shrink-0 rounded-lg text-sm font-semibold transition-all ${
                       st === "current"
                         ? "bg-primary text-primary-foreground shadow-md scale-105"
                         : st === "answered"
                         ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30"
                         : "bg-muted text-muted-foreground border border-transparent"
-                    } ${isSequential ? "cursor-default" : "hover:ring-2 hover:ring-primary/30"}`}
+                    }  ${isSequential ? "cursor-default" : "hover:ring-2 hover:ring-primary/30"}`}
                   >
                     {i + 1}
                     {lockedQ && (
-                      <Lock aria-hidden="true" className="absolute -top-1 -right-1 rtl:right-auto rtl:-left-1 h-3.5 w-3.5 rounded-full bg-card p-0.5 text-slate-500" />
+                      <Lock aria-hidden="true" className="absolute -top-1 -right-1 rtl:right-auto rtl:-left-1 h-3.5 w-3.5 rounded-full bg-card p-0.5 text-muted-foreground" />
                     )}
                   </button>
                 );
@@ -2260,7 +2259,7 @@ const QuizTaker: React.FC<QuizTakerProps> = ({ exam, onClose, onPhaseChange }) =
                 variant="outline"
                 onClick={() => (submitFailed ? retrySubmit() : setConfirmOpen(true))}
                 disabled={isSubmitting}
-                className="flex w-full h-10 rounded-xl gap-2 font-semibold border-emerald-500/40 text-emerald-700 hover:bg-emerald-50 dark:text-emerald-300 dark:hover:bg-emerald-950/30"
+                className="flex w-full h-10 rounded-lg gap-2 font-semibold border-emerald-500/40 text-emerald-700 hover:bg-emerald-50 dark:text-emerald-300 dark:hover:bg-emerald-950/30"
               >
                 <Send className="h-4 w-4" />
                 {tr("Terminer", "إنهاء", "Finish")}
@@ -2272,7 +2271,7 @@ const QuizTaker: React.FC<QuizTakerProps> = ({ exam, onClose, onPhaseChange }) =
 
       {/* Confirmation de sortie (le chrono continue, les réponses restent sur l'appareil) */}
       <AlertDialog open={quitOpen} onOpenChange={setQuitOpen}>
-        <AlertDialogContent className="rounded-xl" dir={isRtl ? "rtl" : "ltr"}>
+        <AlertDialogContent className="rounded-lg" dir={isRtl ? "rtl" : "ltr"}>
           <AlertDialogHeader>
             <AlertDialogTitle className="flex items-center gap-2">
               <LogOut className={`h-5 w-5 text-rose-600 ${isRtl ? "rotate-180" : ""}`} />
@@ -2287,14 +2286,14 @@ const QuizTaker: React.FC<QuizTakerProps> = ({ exam, onClose, onPhaseChange }) =
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter className="gap-2">
-            <AlertDialogCancel className="rounded-xl">{tr("Continuer le quiz", "متابعة الاختبار", "Keep going")}</AlertDialogCancel>
+            <AlertDialogCancel className="rounded-lg">{tr("Continuer le quiz", "متابعة الاختبار", "Keep going")}</AlertDialogCancel>
             <AlertDialogAction
               onClick={() => {
                 persistAttempt();
                 setQuitOpen(false);
                 onClose();
               }}
-              className="rounded-xl bg-rose-600 hover:bg-rose-700 text-white gap-2"
+              className="rounded-lg bg-rose-600 hover:bg-rose-700 text-white gap-2"
             >
               <LogOut className={`h-4 w-4 ${isRtl ? "rotate-180" : ""}`} />
               {tr("Quitter", "مغادرة", "Leave")}
@@ -2305,7 +2304,7 @@ const QuizTaker: React.FC<QuizTakerProps> = ({ exam, onClose, onPhaseChange }) =
 
       {/* Confirmation d'envoi */}
       <AlertDialog open={confirmOpen} onOpenChange={setConfirmOpen}>
-        <AlertDialogContent className="rounded-xl" dir={isRtl ? "rtl" : "ltr"}>
+        <AlertDialogContent className="rounded-lg" dir={isRtl ? "rtl" : "ltr"}>
           <AlertDialogHeader>
             <AlertDialogTitle className="flex items-center gap-2">
               <Award className="h-5 w-5 text-primary" />
@@ -2321,7 +2320,7 @@ const QuizTaker: React.FC<QuizTakerProps> = ({ exam, onClose, onPhaseChange }) =
                   )}
                 </p>
                 {unansweredCount > 0 && (
-                  <p className="flex items-start gap-2 rounded-xl border border-amber-300 bg-amber-50 dark:bg-amber-950/30 p-3 text-amber-800 dark:text-amber-300">
+                  <p className="flex items-start gap-2 rounded-lg border border-amber-300 bg-amber-50 dark:bg-amber-950/30 p-3 text-amber-800 dark:text-amber-300">
                     <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" />
                     {tr(
                       `${unansweredCount} question(s) sans réponse compteront 0 point.`,
@@ -2337,14 +2336,14 @@ const QuizTaker: React.FC<QuizTakerProps> = ({ exam, onClose, onPhaseChange }) =
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter className="gap-2">
-            <AlertDialogCancel className="rounded-xl">{tr("Continuer le quiz", "متابعة الاختبار", "Keep going")}</AlertDialogCancel>
+            <AlertDialogCancel className="rounded-lg">{tr("Continuer le quiz", "متابعة الاختبار", "Keep going")}</AlertDialogCancel>
             <AlertDialogAction
               onClick={e => {
                 e.preventDefault();
                 handleSubmit(false);
               }}
               disabled={isSubmitting}
-              className="rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white gap-2"
+              className="rounded-lg gap-2"
             >
               {isSubmitting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
               {tr("Envoyer", "إرسال", "Submit")}

@@ -10,7 +10,7 @@ import { Loader2 } from "lucide-react";
 export const Viewer3D = dynamic(() => import("./Viewer3D").then((m) => m.Viewer3D), {
   ssr: false,
   loading: () => (
-    <div className="flex h-[min(62vh,560px)] w-full items-center justify-center rounded-xl border bg-muted/30" aria-busy="true">
+    <div className="flex h-[min(62vh,560px)] w-full items-center justify-center rounded-lg border bg-muted/30" aria-busy="true">
       <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
     </div>
   ),

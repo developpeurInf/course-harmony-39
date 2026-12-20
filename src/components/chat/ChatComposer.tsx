@@ -238,7 +238,7 @@ export function ChatComposer({
       {/* Réponse / modification */}
       {(replyTo || editing) && (
         <div className="mb-2 flex items-center gap-2 rounded-lg border-s-4 border-primary bg-muted/60 px-3 py-1.5 text-xs">
-          {editing ? <Pencil className="h-3.5 w-3.5 shrink-0 text-primary" /> : <Reply className="h-3.5 w-3.5 shrink-0 text-primary" />}
+          {editing ? <Pencil className="h-3.5 w-3.5 shrink-0 text-muted-foreground" /> : <Reply className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />}
           <div className="min-w-0 flex-1">
             <p className="font-semibold text-primary">{editing ? tr("Modifier le message", "تعديل الرسالة", "Edit message") : tr(`Répondre à ${replyName}`, `الرد على ${replyName}`, `Reply to ${replyName}`)}</p>
             <p className="truncate text-muted-foreground">{(editing || replyTo)?.body || tr("Pièce jointe", "مرفق", "Attachment")}</p>
@@ -323,7 +323,7 @@ export function ChatComposer({
             </PopoverContent>
           </Popover>
 
-          <div className="flex min-h-[44px] min-w-0 flex-1 items-end rounded-3xl bg-muted px-1">
+          <div className="flex min-h-[44px] min-w-0 flex-1 items-end rounded-lg bg-muted px-1">
             <textarea
               ref={area}
               rows={1}

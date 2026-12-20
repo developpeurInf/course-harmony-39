@@ -20,8 +20,8 @@ const STATUS: Record<string, { fr: string; ar: string; en: string; cls: string }
   trial: { fr: "Essai", ar: "تجريبي", en: "Trial", cls: "bg-accent text-primary" },
   grace: { fr: "Période de grâce", ar: "مهلة السماح", en: "Grace period", cls: "bg-amber-100 text-amber-800" },
   expired: { fr: "Expiré : lecture seule", ar: "منتهي: قراءة فقط", en: "Expired: read-only", cls: "bg-red-100 text-red-800" },
-  none: { fr: "Aucun abonnement", ar: "لا يوجد اشتراك", en: "No subscription", cls: "bg-slate-100 text-slate-700" },
-  suspended: { fr: "Suspendu", ar: "موقوف", en: "Suspended", cls: "bg-slate-200 text-slate-800" },
+  none: { fr: "Aucun abonnement", ar: "لا يوجد اشتراك", en: "No subscription", cls: "bg-muted text-foreground/80" },
+  suspended: { fr: "Suspendu", ar: "موقوف", en: "Suspended", cls: "bg-muted text-foreground" },
 };
 
 /** « Mon abonnement » : offre, dates, consommation, contenu, offres disponibles */
@@ -121,7 +121,7 @@ export default function MySubscription() {
 
   if (!enforced || !access) {
     return (
-      <div className="mx-auto max-w-xl rounded-xl border bg-card p-6 text-sm text-muted-foreground">
+      <div className="mx-auto max-w-xl rounded-lg border bg-card p-6 text-sm text-muted-foreground">
         {L("Les abonnements ne sont pas encore activés.", "الاشتراكات غير مفعلة بعد.", "Subscriptions are not enabled yet.")}
       </div>
     );
@@ -132,12 +132,12 @@ export default function MySubscription() {
   return (
     <div className="mx-auto w-full max-w-5xl space-y-5">
       <div>
-        <h1 className="text-2xl font-semibold">{L("Mon abonnement", "اشتراكي", "My subscription")}</h1>
-        <p className="text-sm text-muted-foreground">{L("Votre offre, ses limites et ce qu'elle contient.", "عرضك وحدوده ومحتواه.", "Your plan, its limits and what it includes.")}</p>
+        <h1 className="text-xl font-semibold tracking-tight text-foreground">{L("Mon abonnement", "اشتراكي", "My subscription")}</h1>
+        <p className="mt-1 max-w-2xl text-sm text-muted-foreground">{L("Votre offre, ses limites et ce qu'elle contient.", "عرضك وحدوده ومحتواه.", "Your plan, its limits and what it includes.")}</p>
       </div>
 
       <section className="grid gap-4 md:grid-cols-2">
-        <div className="rounded-xl border bg-card p-5">
+        <div className="rounded-lg border bg-card p-5">
           <div className="flex flex-wrap items-center gap-2">
             <Crown className="h-5 w-5 text-amber-500" />
             <h2 className="text-xl font-semibold">{sub?.plan_name || "—"}</h2>
@@ -155,7 +155,7 @@ export default function MySubscription() {
           </dl>
         </div>
 
-        <div className="rounded-xl border bg-card p-5">
+        <div className="rounded-lg border bg-card p-5">
           <h2 className="text-sm font-semibold">{L("Consommation", "الاستهلاك", "Usage")}</h2>
           <ul className="mt-3 space-y-3">
             {Object.entries(access.quotas).map(([k, q]) => {
@@ -184,7 +184,7 @@ export default function MySubscription() {
         </div>
       </section>
 
-      <section className="rounded-xl border bg-card p-5">
+      <section className="rounded-lg border bg-card p-5">
         <h2 className="text-sm font-semibold">{L("Ce que vous pouvez faire", "ما يمكنك القيام به", "What you can do")}</h2>
         <div className="mt-3 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {Object.entries(featuresByModule).map(([m, keys]) => (
@@ -207,7 +207,7 @@ export default function MySubscription() {
       </section>
 
       {plans.length > 0 && (
-        <section className="rounded-xl border bg-card p-5">
+        <section className="rounded-lg border bg-card p-5">
           <h2 className="text-sm font-semibold">{L("Offres disponibles", "العروض المتاحة", "Available plans")}</h2>
           <div className="mt-3 overflow-x-auto">
             <table className="w-full min-w-[520px] text-sm">
@@ -249,7 +249,7 @@ export default function MySubscription() {
       {settings.payments.enabled && user && plans.some(p => !p.is_trial_plan && Number(p.price_mad) > 0) ? (
         <PayPlanSection userId={user.id} plans={plans} currentPlanId={sub?.plan_id} requests={requests} onChanged={() => void load()} L={L} lang={lang} fmt={fmt} fmtPrice={fmtPrice} />
       ) : (
-      <section className="rounded-xl border bg-card p-5">
+      <section className="rounded-lg border bg-card p-5">
         <h2 className="text-sm font-semibold">{L("Renouveler ou changer d'offre", "تجديد أو تغيير العرض", "Renew or change plan")}</h2>
         {pending ? (
           <p className="mt-2 text-sm text-muted-foreground">

@@ -25,9 +25,9 @@ export function CourseScenes({ courseId }: { courseId: string }) {
 
   if (!on || !list.length) return null;
   return (
-    <section className="rounded-xl border bg-card">
+    <section className="rounded-lg border bg-card">
       <h2 className="flex items-center gap-2 border-b px-4 py-3 text-sm font-semibold sm:px-5">
-        <Boxes className="h-4 w-4 text-muted-foreground" />{tr("En 3D, AR et VR", "ثلاثي الأبعاد والواقع المعزز والافتراضي", "In 3D, AR and VR")}
+        {tr("En 3D, AR et VR", "ثلاثي الأبعاد والواقع المعزز والافتراضي", "In 3D, AR and VR")}
         <span className="text-xs font-normal text-muted-foreground">{list.length}</span>
       </h2>
       <ul className="divide-y">

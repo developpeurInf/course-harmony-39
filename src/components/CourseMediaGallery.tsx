@@ -62,7 +62,7 @@ export const VideoPlayer = ({ material }: { material: CourseMaterialLike }) => {
   const maxWidth = `calc(70vh / ${ratio.toFixed(4)})`;
 
   return (
-    <div className="group mx-auto w-full overflow-hidden rounded-xl border bg-card shadow-sm" style={{ maxWidth }}>
+    <div className="group mx-auto w-full overflow-hidden rounded-lg border bg-card shadow-sm" style={{ maxWidth }}>
       <div className="relative w-full bg-black" style={{ paddingTop: `${(ratio * 100).toFixed(3)}%` }}>
         {parsed ? (
           playing ? (
@@ -113,7 +113,7 @@ export const VideoPlayer = ({ material }: { material: CourseMaterialLike }) => {
       </div>
       <div className="flex items-center gap-3 px-4 py-3">
         <div className={`rounded-lg p-2 ${kind === "youtube" ? "bg-red-500/10" : "bg-primary/10"}`}>
-          {kind === "youtube" ? <Youtube className="h-4 w-4 text-red-500" /> : <Film className="h-4 w-4 text-primary" />}
+          {kind === "youtube" ? <Youtube className="h-4 w-4 text-red-500" /> : <Film className="h-4 w-4 text-muted-foreground" />}
         </div>
         <div className="min-w-0 flex-1">
           <p className="truncate text-sm font-semibold" title={material.file_name}>{displayName(material, tr)}</p>
@@ -204,7 +204,7 @@ const ImageLightbox = ({
                 key={current.id}
                 src={getMaterialUrl(current)}
                 alt={displayName(current, tr)}
-                className="max-h-full max-w-full select-none rounded-lg object-contain shadow-2xl animate-fade-in"
+                className="max-h-full max-w-full select-none rounded-lg object-contain shadow-2xl"
                 draggable={false}
               />
             )}
@@ -285,8 +285,7 @@ export const CourseMediaGallery = ({
 
   if (sorted.length === 0) {
     return (
-      <div className="flex flex-col items-center justify-center rounded-xl border border-dashed py-12 text-center text-muted-foreground">
-        <BookOpen className="mb-3 h-10 w-10 opacity-40" />
+      <div className="flex flex-col items-center justify-center rounded-lg border border-dashed py-12 text-center text-muted-foreground">
         <p className="text-sm">{emptyLabel || tr("لا توجد مواد لهذا الدرس بعد", "Aucun support pour ce cours pour l'instant", "No materials for this course yet")}</p>
       </div>
     );
@@ -302,8 +301,8 @@ export const CourseMediaGallery = ({
               type="button"
               onClick={() => setFilter(f.key)}
               aria-pressed={filter === f.key}
-              className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors ${
-                filter === f.key ? "border-primary bg-primary text-primary-foreground" : "bg-background hover:bg-muted"
+              className={`inline-flex items-center gap-1.5 rounded-md border px-3 py-1.5 text-xs font-semibold transition-colors ${
+                filter === f.key ? "border-foreground/20 bg-muted font-medium text-foreground" : "bg-background hover:bg-muted"
               }`}
             >
               {f.icon}{f.label}<span className="opacity-70">{f.count}</span>
@@ -314,7 +313,7 @@ export const CourseMediaGallery = ({
 
       {show("video") && videos.length > 0 && (
         <section>
-          <SectionTitle icon={<Film className="h-4 w-4 text-primary" />} color="bg-primary/10" label={tr("فيديوهات", "Vidéos", "Videos")} count={videos.length} />
+          <SectionTitle icon={<Film className="h-4 w-4 text-muted-foreground" />} color="bg-primary/10" label={tr("فيديوهات", "Vidéos", "Videos")} count={videos.length} />
           <div className={`grid items-start gap-4 ${videos.length > 1 ? "md:grid-cols-2" : ""}`}>
             {videos.map(v => <VideoPlayer key={v.id} material={v} />)}
           </div>
@@ -323,7 +322,7 @@ export const CourseMediaGallery = ({
 
       {show("image") && images.length > 0 && (
         <section>
-          <SectionTitle icon={<ImageIcon className="h-4 w-4 text-primary" />} color="bg-primary/10" label={tr("صور", "Images", "Images")} count={images.length} />
+          <SectionTitle icon={<ImageIcon className="h-4 w-4 text-muted-foreground" />} color="bg-primary/10" label={tr("صور", "Images", "Images")} count={images.length} />
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
             {images.map((img, i) => (
               <button
@@ -331,7 +330,7 @@ export const CourseMediaGallery = ({
                 type="button"
                 onClick={() => setLightbox(i)}
                 aria-label={`${tr("تكبير الصورة", "Agrandir l'image", "Enlarge image")} : ${displayName(img, tr)}`}
-                className="group relative block w-full overflow-hidden rounded-xl border bg-muted shadow-sm"
+                className="group relative block w-full overflow-hidden rounded-lg border bg-muted shadow-sm"
                 style={{ paddingTop: "75%" }}
               >
                 <img
@@ -357,9 +356,9 @@ export const CourseMediaGallery = ({
             {docs.map(d => {
               const k = getMaterialKind(d);
               return (
-                <div key={d.id} className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl border bg-card p-3 shadow-sm transition-shadow hover:shadow-md">
+                <div key={d.id} className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg border bg-card p-3 shadow-sm transition-shadow hover:shadow-md">
                   <div className={`flex h-12 w-10 shrink-0 items-center justify-center rounded-md ${k === "pdf" ? "bg-rose-500/10" : "bg-slate-500/10"}`}>
-                    {k === "link" ? <Link2 className="h-5 w-5 text-slate-500" /> : <FileText className="h-5 w-5 text-rose-500" />}
+                    {k === "link" ? <Link2 className="h-5 w-5 text-muted-foreground" /> : <FileText className="h-5 w-5 text-rose-500" />}
                   </div>
                   <div className="min-w-[9rem] flex-1">
                     <p className="line-clamp-2 break-anywhere text-sm font-semibold" title={d.file_name}>{displayName(d, tr)}</p>
@@ -437,8 +436,8 @@ export const CourseViewerDialog = ({
           </DialogHeader>
           <div className="mt-3 flex flex-wrap gap-2 text-xs">
             {meta}
-            {c.video > 0 && <span className="inline-flex items-center gap-1 rounded-full bg-primary/10 px-2.5 py-1 font-semibold text-primary "><Film className="h-3.5 w-3.5" />{c.video} {tr("فيديو", c.video > 1 ? "vidéos" : "vidéo", c.video > 1 ? "videos" : "video")}</span>}
-            {c.image > 0 && <span className="inline-flex items-center gap-1 rounded-full bg-primary/10 px-2.5 py-1 font-semibold text-primary "><ImageIcon className="h-3.5 w-3.5" />{c.image} {tr("صورة", c.image > 1 ? "images" : "image", c.image > 1 ? "images" : "image")}</span>}
+            {c.video > 0 && <span className="inline-flex items-center gap-1 rounded-full bg-primary/10 px-2.5 py-1 font-semibold text-primary"><Film className="h-3.5 w-3.5" />{c.video} {tr("فيديو", c.video > 1 ? "vidéos" : "vidéo", c.video > 1 ? "videos" : "video")}</span>}
+            {c.image > 0 && <span className="inline-flex items-center gap-1 rounded-full bg-primary/10 px-2.5 py-1 font-semibold text-primary"><ImageIcon className="h-3.5 w-3.5" />{c.image} {tr("صورة", c.image > 1 ? "images" : "image", c.image > 1 ? "images" : "image")}</span>}
             {c.pdf + c.other > 0 && <span className="inline-flex items-center gap-1 rounded-full bg-rose-500/10 px-2.5 py-1 font-semibold text-rose-700 dark:text-rose-300"><FileText className="h-3.5 w-3.5" />{c.pdf + c.other} {tr("وثيقة", "document" + (c.pdf + c.other > 1 ? "s" : ""), "document" + (c.pdf + c.other > 1 ? "s" : ""))}</span>}
           </div>
         </div>
@@ -459,7 +458,7 @@ export const CourseViewerDialog = ({
 const COVER_GRADIENTS = [
   "bg-zinc-100 dark:bg-zinc-800/70",
   "bg-stone-100 dark:bg-stone-800/70",
-  "bg-slate-100 dark:bg-slate-800/70",
+  "bg-muted",
   "bg-neutral-100 dark:bg-neutral-800/70",
 ];
 
@@ -493,7 +492,6 @@ export const CourseCover = ({
         <img src={cover} alt="" loading="lazy" decoding="async" onError={() => setCoverFailed(true)} className="absolute top-0 left-0 h-full w-full object-cover transition-transform duration-500" />
       ) : (
         <div className={`absolute top-0 left-0 flex h-full w-full items-center justify-center ${gradient}`}>
-          <BookOpen className="h-10 w-10 text-muted-foreground/40" strokeWidth={1.5} />
         </div>
       )}
       {cover && <div className="absolute top-0 left-0 h-full w-full bg-gradient-to-t from-black/50 via-black/0 to-black/0" />}

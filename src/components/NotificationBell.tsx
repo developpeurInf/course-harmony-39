@@ -353,7 +353,7 @@ const NotificationBellInner = () => {
           className={cn(
             // Téléphone : panneau pleine largeur sous la barre du haut ; à partir de sm : menu ancré au bouton
             "notif-panel fixed left-2 right-2 top-[4.25rem] sm:absolute sm:top-full sm:left-auto sm:right-0 sm:rtl:right-auto sm:rtl:left-0 sm:mt-1.5 sm:w-[420px] sm:max-w-[95vw]",
-            "p-0 shadow-2xl border border-border bg-card text-card-foreground rounded-xl overflow-hidden z-50 animate-in fade-in-50 zoom-in-95"
+            "p-0 shadow-2xl border border-border bg-card text-card-foreground rounded-lg overflow-hidden z-50 animate-in fade-in-50 zoom-in-95"
           )}
         >
         {/* Header */}
@@ -506,7 +506,7 @@ const NotificationBellInner = () => {
                       {/* Icon with colored badge container */}
                       <span
                         className={cn(
-                          "mt-0.5 p-2 rounded-xl border flex-shrink-0 transition-transform",
+                          "mt-0.5 p-2 rounded-lg border flex-shrink-0 transition-transform",
                           iconConfig.bg
                         )}
                         aria-hidden="true"

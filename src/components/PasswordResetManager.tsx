@@ -192,7 +192,6 @@ export const PasswordResetManager = ({ roomId }: PasswordResetManagerProps) => {
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
-            <AlertCircle className="h-5 w-5" />
             {t("pwdReset.title")}
             {requests.length > 0 && (
               <Badge variant="destructive">{requests.length}</Badge>

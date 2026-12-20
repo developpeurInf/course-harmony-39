@@ -31,7 +31,7 @@ export function MediaGrid({ items, urls, onOpen }: { items: Attachment[]; urls: 
   const more = items.length - shown.length;
   const single = items.length === 1;
   return (
-    <div className={cn("grid w-64 max-w-full gap-0.5 overflow-hidden rounded-xl sm:w-72", single ? "grid-cols-1" : "grid-cols-2")}>
+    <div className={cn("grid w-64 max-w-full gap-0.5 overflow-hidden rounded-lg sm:w-72", single ? "grid-cols-1" : "grid-cols-2")}>
       {shown.map((a, i) => {
         const url = urls[a.path];
         const kind = attachmentKind(a.type);
@@ -171,7 +171,7 @@ export function FileCard({ a, url, mine, tr }: { a: Attachment; url?: string; mi
       target="_blank"
       rel="noopener noreferrer"
       download={a.name}
-      className={cn("flex w-64 max-w-full items-center gap-2.5 rounded-xl p-2", mine ? "bg-primary-foreground/15" : "bg-muted/70")}
+      className={cn("flex w-64 max-w-full items-center gap-2.5 rounded-lg p-2", mine ? "bg-primary-foreground/15" : "bg-muted/70")}
     >
       <span className={cn("flex h-11 w-10 shrink-0 flex-col items-center justify-center rounded-md text-white", tone)}>
         <FileText className="h-4 w-4" />
@@ -189,9 +189,9 @@ export function FileCard({ a, url, mine, tr }: { a: Attachment; url?: string; mi
 export function ContactCard({ c, mine, tr }: { c: ChatContactCard; mine: boolean; tr: Tr }) {
   const href = `data:text/vcard;charset=utf-8,${encodeURIComponent(vcard(c))}`;
   return (
-    <div className={cn("w-60 max-w-full overflow-hidden rounded-xl", mine ? "bg-primary-foreground/15" : "bg-muted/70")}>
+    <div className={cn("w-60 max-w-full overflow-hidden rounded-lg", mine ? "bg-primary-foreground/15" : "bg-muted/70")}>
       <div className="flex items-center gap-2.5 p-2.5">
-        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-sky-500 text-white"><UserRound className="h-5 w-5" /></span>
+        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground"><UserRound className="h-5 w-5" /></span>
         <span className="min-w-0">
           <span className="block truncate text-sm font-semibold">{c.name}</span>
           {c.phone && <span className="block truncate text-xs opacity-80" dir="ltr">{c.phone}</span>}
@@ -210,7 +210,7 @@ export function ContactCard({ c, mine, tr }: { c: ChatContactCard; mine: boolean
 
 export function LocationCard({ loc, mine, tr }: { loc: ChatLocation; mine: boolean; tr: Tr }) {
   return (
-    <div className="w-64 max-w-full overflow-hidden rounded-xl">
+    <div className="w-64 max-w-full overflow-hidden rounded-lg">
       <iframe title={tr("Position", "الموقع", "Location")} src={osmEmbedUrl(loc)} className="pointer-events-none h-36 w-full border-0" loading="lazy" />
       <a href={mapsUrl(loc)} target="_blank" rel="noopener noreferrer"
         className={cn("flex items-center gap-1.5 px-2.5 py-2 text-xs font-medium", mine ? "bg-primary-foreground/15" : "bg-muted/70")}>

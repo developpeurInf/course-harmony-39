@@ -155,10 +155,10 @@ const LessonPlans = () => {
   };
 
   return (
-    <div className="space-y-5 animate-fade-in">
+    <div className="space-y-5">
       <div>
-        <h1 className="flex items-center gap-2 text-2xl font-semibold tracking-tight"><FileText className="h-6 w-6 text-muted-foreground" />{tr("Fiches pédagogiques", "الجذاذات", "Lesson plans")}</h1>
-        <p className="mt-1 text-xs text-muted-foreground sm:text-sm">
+        <h1 className="text-xl font-semibold tracking-tight text-foreground">{tr("Fiches pédagogiques", "الجذاذات", "Lesson plans")}</h1>
+        <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
           {tr("L'IA rédige une première version de la fiche (compétences, objectifs, déroulement). Vous la corrigez, l'imprimez et l'enregistrez.",
             "يكتب الذكاء الاصطناعي نسخة أولى من الجذاذة (الكفايات، الأهداف، سير الحصة). تصححها ثم تطبعها وتحفظها.",
             "The AI drafts the plan (competencies, objectives, steps). You edit, print and save it.")}
@@ -167,7 +167,7 @@ const LessonPlans = () => {
 
       <div className="grid gap-5 lg:grid-cols-[22rem_1fr]">
         <aside className="space-y-4">
-          <section className="space-y-3 rounded-xl border bg-card p-4">
+          <section className="space-y-3 rounded-lg border bg-card p-4">
             <div className="space-y-1.5"><Label>{tr("Sujet de la leçon", "موضوع الدرس", "Lesson topic")}</Label><Input value={topic} onChange={(e) => setTopic(e.target.value)} dir="auto" placeholder={tr("ex. Théorème de Pythagore", "مثلاً: مبرهنة فيثاغورس", "e.g. Pythagorean theorem")} /></div>
             <div className="grid grid-cols-2 gap-2">
               <div className="space-y-1.5"><Label>{tr("Niveau", "المستوى", "Level")}</Label><Input value={level} onChange={(e) => setLevel(e.target.value)} dir="auto" /></div>
@@ -198,7 +198,7 @@ const LessonPlans = () => {
             </Button>
           </section>
 
-          <section className="rounded-xl border bg-card p-3">
+          <section className="rounded-lg border bg-card p-3">
             <h2 className="mb-2 text-sm font-semibold">{tr("Fiches enregistrées", "الجذاذات المحفوظة", "Saved plans")}</h2>
             {missing ? (
               <p className="text-xs text-muted-foreground">{tr("Disponible après la mise à jour de la base de données (migration 20261031090000).", "متاح بعد تحديث قاعدة البيانات.", "Available after the database update.")}</p>
@@ -220,7 +220,7 @@ const LessonPlans = () => {
           </section>
         </aside>
 
-        <section className="min-w-0 rounded-xl border bg-card p-4" dir={planLang === "ar" ? "rtl" : "ltr"}>
+        <section className="min-w-0 rounded-lg border bg-card p-4" dir={planLang === "ar" ? "rtl" : "ltr"}>
           {busy ? (
             <AiProgress
               elapsed={elapsed}
@@ -249,7 +249,7 @@ const LessonPlans = () => {
                 <Button className="gap-1.5" onClick={() => void save()} disabled={saving || missing}>{saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}{tr("Enregistrer", "حفظ", "Save")}</Button>
               </div>
               {preview ? (
-                <iframe title={tr("Aperçu de la fiche", "معاينة الجذاذة", "Plan preview")} srcDoc={preview} className="h-[80vh] w-full rounded-lg border bg-slate-200" />
+                <iframe title={tr("Aperçu de la fiche", "معاينة الجذاذة", "Plan preview")} srcDoc={preview} className="h-[80vh] w-full rounded-lg border bg-muted" />
               ) : (
                 <>
               <div className="grid grid-cols-2 gap-3">

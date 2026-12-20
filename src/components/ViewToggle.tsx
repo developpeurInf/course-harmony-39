@@ -17,15 +17,15 @@ const ViewToggle = ({ view, onViewChange }: ViewToggleProps) => {
     { value: "table" as const, label: listLabel, Icon: List },
   ];
   return (
-    <div className="inline-flex h-9 items-center rounded-lg bg-muted p-[3px]" role="group">
+    <div className="inline-flex h-9 items-center rounded-md border bg-muted/60 p-0.5" role="group">
       {options.map(({ value, label, Icon }) => (
         <button
           key={value}
           type="button"
           onClick={() => onViewChange(value)}
           className={cn(
-            "flex h-full w-8 items-center justify-center rounded-md text-muted-foreground transition-colors hover:text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-            view === value && "bg-card text-foreground shadow-sm"
+            "flex h-full w-8 items-center justify-center rounded text-muted-foreground transition-colors hover:text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+            view === value && "bg-background text-foreground shadow-sm"
           )}
           aria-label={label}
           title={label}

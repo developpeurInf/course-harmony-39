@@ -209,7 +209,7 @@ export function MeetLobby(props: {
       <main className="relative z-10 mx-auto grid w-full max-w-6xl flex-1 items-center gap-6 px-4 pb-8 sm:px-6 lg:grid-cols-[1.35fr_1fr] lg:gap-10">
         {/* Aperçu */}
         <div className="space-y-3">
-          <div className="relative aspect-[4/3] w-full overflow-hidden rounded-3xl sm:aspect-video bg-[#151a24] shadow-2xl ring-1 ring-white/10">
+          <div className="relative aspect-[4/3] w-full overflow-hidden rounded-lg sm:aspect-video bg-[#151a24] shadow-2xl ring-1 ring-white/10">
             {video && choices.video ? (
               <video ref={videoEl} muted playsInline autoPlay className="h-full w-full -scale-x-100 object-cover" />
             ) : (
@@ -322,7 +322,7 @@ export function MeetLobby(props: {
           )}
 
           {blocked ? (
-            <p className="mt-6 inline-flex items-center gap-2 rounded-xl bg-amber-400/10 px-4 py-3 text-sm text-amber-200 ring-1 ring-amber-300/20">
+            <p className="mt-6 inline-flex items-center gap-2 rounded-lg bg-amber-400/10 px-4 py-3 text-sm text-amber-200 ring-1 ring-amber-300/20">
               <Lock className="h-4 w-4" />
               {tr("Le professeur a verrouillé la réunion.", "قام الأستاذ بإغلاق الاجتماع.", "The teacher locked the meeting.")}
             </p>
@@ -382,7 +382,7 @@ function DeviceSelect({
 }) {
   if (devices.length === 0) return null;
   return (
-    <label className="flex min-w-0 items-center gap-2 rounded-xl bg-white/5 px-3 py-2 ring-1 ring-white/10 focus-within:ring-primary/60">
+    <label className="flex min-w-0 items-center gap-2 rounded-lg bg-white/5 px-3 py-2 ring-1 ring-white/10 focus-within:ring-primary/60">
       <Icon className="h-4 w-4 shrink-0 text-white/50" aria-hidden="true" />
       <span className="sr-only">{label}</span>
       <select

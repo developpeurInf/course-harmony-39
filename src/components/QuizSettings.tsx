@@ -39,8 +39,7 @@ const QuizSettings = ({ initialSettings, onSettingsChange }: QuizSettingsProps) 
   return (
     <Card className="w-full border-muted/60 shadow-sm">
       <CardHeader className="pb-4">
-        <CardTitle className="flex items-center gap-2 text-base font-semibold">
-          <Settings className="h-5 w-5 text-primary" />
+        <CardTitle className="flex items-center gap-2 font-semibold">
           {language === "ar" ? "إعدادات الاختبار" : language === "fr" ? "Configuration du Quiz" : "Quiz Configuration"}
         </CardTitle>
       </CardHeader>
@@ -48,7 +47,6 @@ const QuizSettings = ({ initialSettings, onSettingsChange }: QuizSettingsProps) 
         {/* Question Flow */}
         <div className="space-y-4">
           <h3 className="text-sm font-semibold text-foreground flex items-center gap-2">
-            <ShuffleIcon className="h-4 w-4 text-primary" />
             {language === "ar" ? "تسلسل الأسئلة" : language === "fr" ? "Déroulement des questions" : "Question Flow"}
           </h3>
           
@@ -106,7 +104,6 @@ const QuizSettings = ({ initialSettings, onSettingsChange }: QuizSettingsProps) 
         {/* Attempt Settings */}
         <div className="space-y-4">
           <h3 className="text-sm font-semibold text-foreground flex items-center gap-2">
-            <Lock className="h-4 w-4 text-primary" />
             {language === "ar" ? "إعدادات المحاولات" : language === "fr" ? "Paramètres des tentatives" : "Attempt Settings"}
           </h3>
           
@@ -148,7 +145,6 @@ const QuizSettings = ({ initialSettings, onSettingsChange }: QuizSettingsProps) 
         {/* Anti-triche */}
         <div className="space-y-4">
           <h3 className="text-sm font-semibold text-foreground flex items-center gap-2">
-            <ShieldAlert className="h-4 w-4 text-primary" />
             {language === "ar" ? "مكافحة الغش" : language === "fr" ? "Anti-triche" : "Anti-cheating"}
           </h3>
 
@@ -230,7 +226,6 @@ const QuizSettings = ({ initialSettings, onSettingsChange }: QuizSettingsProps) 
         {/* Results & Review */}
         <div className="space-y-4">
           <h3 className="text-sm font-semibold text-foreground flex items-center gap-2">
-            <Award className="h-4 w-4 text-primary" />
             {language === "ar" ? "النتائج والمراجعة" : language === "fr" ? "Résultats et révision" : "Results & Review"}
           </h3>
           

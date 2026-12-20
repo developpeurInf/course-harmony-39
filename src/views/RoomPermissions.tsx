@@ -67,14 +67,14 @@ export default function RoomPermissions() {
   };
 
   return (
-    <div dir={isRtl ? "rtl" : "ltr"} className="mx-auto max-w-3xl space-y-5 animate-fade-in">
-      <div className="flex flex-wrap items-end justify-between gap-3">
+    <div dir={isRtl ? "rtl" : "ltr"} className="mx-auto max-w-3xl space-y-5">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div>
-          <h1 className="flex items-center gap-2 text-2xl font-semibold tracking-tight">
-            <ShieldCheck className="h-6 w-6 text-primary" />
+          <h1 className="text-xl font-semibold tracking-tight text-foreground">
+            
             {tr("Habilitations", "صلاحيات التلاميذ", "Student access")}
           </h1>
-          <p className="mt-1 text-xs text-muted-foreground sm:text-sm">
+          <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
             {tr(
               `Choisissez ce que les élèves de « ${room.name} » voient dans leur menu. Un module fermé disparaît de leur barre latérale et sa page leur est refusée. Rien n'est supprimé : vous le rouvrez quand vous voulez.`,
               `اختر ما يراه تلاميذ « ${room.name} » في قائمتهم. الوحدة المغلقة تختفي من شريطهم الجانبي ولا يمكنهم فتحها. لا يُحذف أي شيء: يمكنك إعادة فتحها متى شئت.`,
@@ -98,7 +98,7 @@ export default function RoomPermissions() {
         {tr(`${openCount} module(s) ouvert(s) sur ${available}`, `${openCount} وحدة مفتوحة من ${available}`, `${openCount} of ${available} module(s) open`)}
       </p>
 
-      <ul className="divide-y rounded-xl border bg-card">
+      <ul className="divide-y rounded-lg border bg-card">
         {CLASS_MODULES.map((m) => {
           const off = upstreamOff(m.key);
           const on = !off && roomModuleOn(room, m.key);

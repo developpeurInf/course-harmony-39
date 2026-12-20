@@ -100,7 +100,7 @@ export function StudentExtras({ studentId, studentName, tr, locale }: { studentI
       {settings.features.parents !== false && (
         <section className="space-y-2">
           <div className="flex items-center justify-between gap-2">
-            <h3 className="flex items-center gap-1.5 text-sm font-semibold"><Link2 className="h-4 w-4" />{tr("Lien parents", "رابط الآباء", "Parent link")}</h3>
+            <h3 className="flex items-center gap-1.5 text-sm font-semibold">{tr("Lien parents", "رابط الآباء", "Parent link")}</h3>
             <Button size="sm" variant="outline" onClick={newLink} disabled={!can("parents.links")}>{tr("Nouveau lien", "رابط جديد", "New link")}</Button>
           </div>
           <p className="text-xs text-muted-foreground">{tr("Les parents voient les notes, absences, devoirs et appréciations, sans compte, et peuvent vous écrire.", "يرى الآباء النقط والغياب والواجبات والملاحظات بدون حساب، ويمكنهم مراسلتك.", "Parents see grades, absences, homework and comments, without an account, and can write to you.")}</p>
@@ -123,7 +123,7 @@ export function StudentExtras({ studentId, studentName, tr, locale }: { studentI
       )}
 
       {can("student.notes") && <section className="space-y-2">
-        <h3 className="flex items-center gap-1.5 text-sm font-semibold"><Lock className="h-4 w-4" />{tr("Notes privées", "ملاحظات خاصة", "Private notes")}</h3>
+        <h3 className="flex items-center gap-1.5 text-sm font-semibold">{tr("Notes privées", "ملاحظات خاصة", "Private notes")}</h3>
         <Textarea rows={2} value={text} onChange={e => setText(e.target.value)} maxLength={4000}
           placeholder={tr("Visible par vous seul : comportement, rendez-vous avec les parents…", "مرئية لك وحدك: السلوك، موعد مع الآباء…", "Only you can see it: behaviour, parent meeting…")}
           aria-label={tr("Nouvelle note privée", "ملاحظة خاصة جديدة", "New private note")} />
@@ -141,7 +141,7 @@ export function StudentExtras({ studentId, studentName, tr, locale }: { studentI
 
       {transfers.length > 0 && (
         <section className="space-y-1.5">
-          <h3 className="flex items-center gap-1.5 text-sm font-semibold"><ArrowRightLeft className="h-4 w-4" />{tr("Historique des transferts", "سجل التحويلات", "Transfer history")}</h3>
+          <h3 className="flex items-center gap-1.5 text-sm font-semibold">{tr("Historique des transferts", "سجل التحويلات", "Transfer history")}</h3>
           <ul className="space-y-1 text-xs">
             {transfers.map(t => (
               <li key={t.id} className="flex justify-between gap-2 rounded-md border px-2 py-1.5">

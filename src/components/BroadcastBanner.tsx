@@ -15,7 +15,7 @@ interface Announcement {
 }
 
 const TONES: Record<string, { box: string; Icon: typeof Info }> = {
-  info: { box: "border-sky-200 bg-sky-50 text-sky-900 dark:border-sky-900/60 dark:bg-sky-950/40 dark:text-sky-100", Icon: Info },
+  info: { box: "border-primary/30 bg-primary/5 text-primary", Icon: Info },
   success: { box: "border-emerald-200 bg-emerald-50 text-emerald-900 dark:border-emerald-900/60 dark:bg-emerald-950/40 dark:text-emerald-100", Icon: CheckCircle2 },
   warning: { box: "border-amber-200 bg-amber-50 text-amber-900 dark:border-amber-900/60 dark:bg-amber-950/40 dark:text-amber-100", Icon: AlertTriangle },
   danger: { box: "border-red-200 bg-red-50 text-red-900 dark:border-red-900/60 dark:bg-red-950/40 dark:text-red-100", Icon: Megaphone },
@@ -63,7 +63,7 @@ export function BroadcastBanner({ userId, language }: { userId: string; language
         const tone = TONES[a.level] || TONES.info;
         const external = a.link_url && /^https?:/i.test(a.link_url);
         return (
-          <div key={a.id} role="status" className={`flex items-start gap-3 rounded-xl border px-4 py-3 text-sm ${tone.box}`}>
+          <div key={a.id} role="status" className={`flex items-start gap-3 rounded-lg border px-4 py-3 text-sm ${tone.box}`}>
             <tone.Icon className="mt-0.5 h-4 w-4 flex-shrink-0" />
             <div className="min-w-0 flex-1">
               <p className="font-semibold">{a.title}</p>

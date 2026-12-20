@@ -1,4 +1,5 @@
 import { accessStore, useAccess } from "@/contexts/AccessContext";
+import { PageTabs, Tag } from "@/components/page/PageKit";
 import { DiagnosticCompare } from "@/components/diagnostic/DiagnosticCompare";
 import React, { useState, useEffect, useMemo, useRef, useCallback } from "react";
 import { cn } from "@/lib/utils";
@@ -1136,17 +1137,17 @@ export const DiagnosticEvaluation: React.FC = () => {
 
   // --- COMPOSANT DE SÉLECTION DU PÉRIMÈTRE & GRAPHES ---
   const renderReportScopeControls = () => (
-    <Card className="border-indigo-100 dark:border-indigo-900 bg-muted/40 no-print print:hidden">
+    <Card className="border-primary/30 bg-muted/40 no-print print:hidden">
       <CardContent className="p-4 space-y-4">
         <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="text-xs font-semibold text-slate-700 dark:text-slate-300 uppercase tracking-wider flex items-center gap-1.5">
-              <Filter className="w-3.5 h-3.5 text-indigo-600" />
+            <span className="text-xs font-semibold text-foreground/80 uppercase tracking-wider flex items-center gap-1.5">
+              <Filter className="w-3.5 h-3.5 text-primary" />
               <span>{t.scopeLabel}</span>
             </span>
 
             {/* Boutons d'options de périmètre */}
-            <div className="inline-flex rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-0.5 shadow-sm">
+            <div className="inline-flex rounded-lg border border-border bg-card p-0.5 shadow-sm">
               <Button
                 variant={reportScope === "all" ? "default" : "ghost"}
                 size="sm"
@@ -1176,7 +1177,7 @@ export const DiagnosticEvaluation: React.FC = () => {
 
           {/* Toggle Option Graphiques & Analyse + Sélecteur de Fond (Gris / Blanc) */}
           <div className="flex items-center gap-3 flex-wrap">
-            <div className="flex items-center gap-3 bg-white dark:bg-slate-900 px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-800 shadow-sm">
+            <div className="flex items-center gap-3 bg-white px-3 py-1.5 rounded-lg border border-border shadow-sm">
               <Switch
                 id="include-graphs-toggle"
                 checked={includeGraphsInReport}
@@ -1184,19 +1185,19 @@ export const DiagnosticEvaluation: React.FC = () => {
               />
               <Label
                 htmlFor="include-graphs-toggle"
-                className="text-xs font-semibold cursor-pointer flex items-center gap-1.5 text-slate-800 dark:text-slate-200"
+                className="text-xs font-semibold cursor-pointer flex items-center gap-1.5 text-foreground"
               >
-                <BarChart2 className="w-4 h-4 text-indigo-600" />
+                <BarChart2 className="w-4 h-4 text-primary" />
                 <span>{t.includeGraphsInReportLabel}</span>
               </Label>
             </div>
 
             {includeGraphsInReport && (
-              <div className="flex items-center gap-1.5 bg-white dark:bg-slate-900 px-2.5 py-1 rounded-lg border border-slate-200 dark:border-slate-800 shadow-sm text-xs">
-                <span className="text-slate-500 font-medium">
+              <div className="flex items-center gap-1.5 bg-white px-2.5 py-1 rounded-lg border border-border shadow-sm text-xs">
+                <span className="text-muted-foreground font-medium">
                   {lang === "ar" ? "خلفية المبيانات :" : lang === "en" ? "Charts Background:" : "Fond des graphiques :"}
                 </span>
-                <div className="inline-flex rounded-md shadow-xs bg-slate-100 dark:bg-slate-800 p-0.5">
+                <div className="inline-flex rounded-md shadow-xs bg-muted p-0.5">
                   <Button
                     type="button"
                     variant={chartBgTheme === "gray" ? "default" : "ghost"}
@@ -1223,8 +1224,8 @@ export const DiagnosticEvaluation: React.FC = () => {
 
         {/* Détails du sélecteur selon le mode choisi */}
         {reportScope === "single" && (
-          <div className="flex items-center gap-2 flex-wrap pt-1 border-t border-slate-200 dark:border-slate-800">
-            <span className="text-xs text-slate-500 font-medium">{t.selectClassLabel}</span>
+          <div className="flex items-center gap-2 flex-wrap pt-1 border-t border-border">
+            <span className="text-xs text-muted-foreground font-medium">{t.selectClassLabel}</span>
             {appData.classes.map(c => (
               <Button
                 key={c.id}
@@ -1243,7 +1244,7 @@ export const DiagnosticEvaluation: React.FC = () => {
         )}
 
         {reportScope === "custom" && (
-          <div className="flex items-center justify-between flex-wrap gap-2 pt-1 border-t border-slate-200 dark:border-slate-800">
+          <div className="flex items-center justify-between flex-wrap gap-2 pt-1 border-t border-border">
             <div className="flex items-center gap-3 flex-wrap">
               {appData.classes.map(c => {
                 const isChecked = selectedClassIds.includes(c.id);
@@ -1252,8 +1253,8 @@ export const DiagnosticEvaluation: React.FC = () => {
                     key={c.id}
                     className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium cursor-pointer border transition ${
                       isChecked
-                        ? "bg-indigo-50 border-indigo-300 text-indigo-900 dark:bg-indigo-950/60 dark:border-indigo-800 dark:text-indigo-200"
-                        : "bg-white border-slate-200 text-slate-600 dark:bg-slate-900 dark:border-slate-800"
+                        ? "bg-primary/5 border-primary/30 text-primary"
+                        : "bg-white border-border text-foreground/80"
                     }`}
                   >
                     <input
@@ -1266,10 +1267,10 @@ export const DiagnosticEvaluation: React.FC = () => {
                           setSelectedClassIds(prev => prev.filter(id => id !== c.id));
                         }
                       }}
-                      className="rounded text-indigo-600 focus:ring-indigo-500 h-3.5 w-3.5"
+                      className="rounded text-primary focus:ring-primary/20 h-3.5 w-3.5"
                     />
                     <span>{c.nom}</span>
-                    <span className="text-[10px] text-slate-400">({c.students.length})</span>
+                    <span className="text-[10px] text-muted-foreground">({c.students.length})</span>
                   </label>
                 );
               })}
@@ -1280,7 +1281,7 @@ export const DiagnosticEvaluation: React.FC = () => {
                 variant="ghost"
                 size="sm"
                 onClick={() => setSelectedClassIds(appData.classes.map(c => c.id))}
-                className="h-6 text-[11px] text-indigo-600 px-2"
+                className="h-6 text-[11px] text-primary px-2"
               >
                 {t.selectAllBtn}
               </Button>
@@ -1288,7 +1289,7 @@ export const DiagnosticEvaluation: React.FC = () => {
                 variant="ghost"
                 size="sm"
                 onClick={() => setSelectedClassIds([])}
-                className="h-6 text-[11px] text-slate-500 px-2"
+                className="h-6 text-[11px] text-muted-foreground px-2"
               >
                 {t.deselectAllBtn}
               </Button>
@@ -1297,7 +1298,7 @@ export const DiagnosticEvaluation: React.FC = () => {
         )}
 
         {/* Aperçu du scope actif */}
-        <div className="flex items-center justify-between text-[11px] text-slate-500 pt-1">
+        <div className="flex items-center justify-between text-[11px] text-muted-foreground pt-1">
           <span>
             {t.classesHeaderTitle} : <strong>{reportClassesNames.join(", ") || t.noClassesMessage}</strong>
           </span>
@@ -1320,57 +1321,32 @@ export const DiagnosticEvaluation: React.FC = () => {
         className="hidden"
       />
 
-      {/* TOP HEADER & TITLE BANNER */}
-      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-4 sm:p-6 shadow-sm flex flex-col md:flex-row items-start md:items-center justify-between gap-4 no-print print:hidden">
-        <div className="flex items-center gap-3 sm:gap-4 min-w-0">
-          <div className="w-11 h-11 sm:w-14 sm:h-14 bg-indigo-50 dark:bg-indigo-950/50 border border-indigo-100 dark:border-indigo-900 rounded-xl flex items-center justify-center p-2 shadow-inner shrink-0">
-            <img
-              key={reportBranding.customLogo && reportBranding.logoUrl ? reportBranding.logoUrl : "default"}
-              src={reportBranding.customLogo && reportBranding.logoUrl ? reportBranding.logoUrl : "/assets/header_logo.png"}
-              alt={reportBranding.customLogo ? reportBranding.schoolName || "Logo" : "Armoiries du Royaume du Maroc"}
-              className="max-h-full object-contain"
-              onError={(e) => {
-                (e.currentTarget as HTMLImageElement).style.display = "none";
-              }}
-            />
-            <GraduationCap className="w-8 h-8 text-indigo-600 hidden" />
-          </div>
-          <div>
-            <div className="flex items-center gap-2 flex-wrap">
-              <h1 className="text-xl sm:text-2xl font-semibold tracking-tight text-slate-900 dark:text-white">
-                {t.appTitle}
-              </h1>
-              <Badge variant="secondary" className="bg-indigo-100 dark:bg-indigo-900/60 text-indigo-700 dark:text-indigo-300 font-semibold text-xs uppercase">
-                {t.appEdition}
-              </Badge>
-              {dataSource === "supabase" ? (
-                <Badge variant="outline" className="text-emerald-700 border-emerald-300 bg-emerald-50 dark:bg-emerald-950/40 dark:text-emerald-300 text-[11px] gap-1 flex items-center">
-                  <Database className="w-3 h-3" />
-                  <span>{t.connectedToClassManagement} ({appData.classes.length} classes, {totalStudentsInApp} élèves)</span>
-                </Badge>
-              ) : (
-                <Badge variant="outline" className="text-amber-700 border-amber-300 bg-amber-50 dark:bg-amber-950/40 dark:text-amber-300 text-[11px] gap-1 flex items-center">
-                  <span>{t.demoModeBadge}</span>
-                </Badge>
-              )}
-            </div>
-            <p className="hidden sm:block text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5">
-              {t.appSubtitle}
-            </p>
+      {/* EN-TÊTE DE PAGE */}
+      <div className="flex flex-col gap-3 no-print print:hidden md:flex-row md:items-start md:justify-between">
+        <div className="min-w-0 space-y-1">
+          <h1 className="text-xl font-semibold tracking-tight text-foreground">{t.appTitle}</h1>
+          <p className="max-w-2xl text-sm text-muted-foreground">{t.appSubtitle}</p>
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 pt-1 text-xs text-muted-foreground">
+            <span>{t.appEdition}</span>
+            {dataSource === "supabase" ? (
+              <Tag tone="success" className="gap-1"><Database className="h-3 w-3" />{t.connectedToClassManagement} ({appData.classes.length} classes, {totalStudentsInApp} élèves)</Tag>
+            ) : (
+              <Tag tone="warning">{t.demoModeBadge}</Tag>
+            )}
           </div>
         </div>
 
-        <div className="grid grid-cols-2 gap-2 w-full md:w-auto md:flex md:flex-wrap md:items-center">
+        <div className="grid w-full grid-cols-2 gap-2 md:flex md:w-auto md:max-w-[60%] md:flex-wrap md:items-center md:justify-end">
           {canAccess("diagnostic.compare") && <DiagnosticCompare classes={appData.classes} tr={tx} lang={lang} />}
           <Button
             variant="outline"
             size="sm"
             onClick={() => loadDynamicDataFromSupabase(true)}
             disabled={loadingRealData}
-            className="text-xs gap-1.5 border-slate-200 dark:border-slate-700"
+            className="text-xs gap-1.5 border-border"
             title={t.refreshBtn}
           >
-            <RefreshCw className={`w-3.5 h-3.5 text-sky-600 ${loadingRealData ? "animate-spin" : ""}`} />
+            <RefreshCw className={`w-3.5 h-3.5 ${loadingRealData ? "animate-spin" : ""}`} />
             <span>{t.refreshBtn}</span>
           </Button>
 
@@ -1378,9 +1354,9 @@ export const DiagnosticEvaluation: React.FC = () => {
             variant="outline"
             size="sm"
             onClick={handleToggleDataSource}
-            className="text-xs gap-1.5 border-slate-200 dark:border-slate-700"
+            className="text-xs gap-1.5 border-border"
           >
-            <RotateCcw className="w-3.5 h-3.5 text-slate-500" />
+            <RotateCcw className="w-3.5 h-3.5 text-muted-foreground" />
             <span>{t.toggleDemoBtn}</span>
           </Button>
 
@@ -1388,16 +1364,16 @@ export const DiagnosticEvaluation: React.FC = () => {
             variant="outline"
             size="sm"
             onClick={() => handleDownloadExcelForClass(currentClass || appData.classes[0])}
-            className="text-xs gap-1.5 border-slate-200 dark:border-slate-700"
+            className="text-xs gap-1.5 border-border"
           >
-            <FileSpreadsheet className="w-4 h-4 shrink-0 text-emerald-600" />
+            <FileSpreadsheet className="w-4 h-4 shrink-0" />
             <span className="truncate">{t.downloadClassTemplateBtn} {currentClass ? `(${currentClass.nom})` : ""}</span>
           </Button>
 
           <Button
             size="sm"
             onClick={() => guardLeave(() => setCurrentTab("preview"))}
-            className="md:hidden text-xs gap-1.5 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold"
+            className="md:hidden text-xs gap-1.5 bg-primary hover:bg-primary/90 text-primary-foreground font-semibold"
           >
             <Eye className="w-4 h-4" />
             <span>{lang === "ar" ? "التقرير" : lang === "en" ? "Report" : "Rapport"}</span>
@@ -1407,7 +1383,7 @@ export const DiagnosticEvaluation: React.FC = () => {
             size="sm"
             onClick={handleDownloadPdf}
             disabled={isExportingPdf}
-            className="hidden md:inline-flex text-xs gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white shadow-md shadow-emerald-100 dark:shadow-none font-semibold"
+            className="hidden md:inline-flex text-xs gap-1.5"
           >
             {isExportingPdf ? <RefreshCw className="w-4 h-4 animate-spin" /> : <Download className="w-4 h-4" />}
             <span>{isExportingPdf ? t.downloadingPdfMsg : t.downloadPdfBtn}</span>
@@ -1415,8 +1391,9 @@ export const DiagnosticEvaluation: React.FC = () => {
 
           <Button
             size="sm"
+            variant="outline"
             onClick={handlePrintReport}
-            className="hidden md:inline-flex text-xs gap-1.5 bg-indigo-600 hover:bg-indigo-700 text-white shadow-md shadow-indigo-100 dark:shadow-none font-semibold"
+            className="hidden md:inline-flex text-xs gap-1.5"
           >
             <Printer className="w-4 h-4" />
             <span>{t.printPdfBtn}</span>
@@ -1426,95 +1403,47 @@ export const DiagnosticEvaluation: React.FC = () => {
 
       {/* CHOIX DU MODE DE RÉDACTION */}
       {!redactionMode ? (
-        <div className="rounded-xl border border-indigo-200 bg-indigo-50/60 p-4 dark:border-indigo-900 dark:bg-indigo-950/20 no-print print:hidden">
-          <p className="mb-3 text-sm font-semibold text-slate-900 dark:text-white">
+        <div className="rounded-lg border bg-card p-4 no-print print:hidden">
+          <p className="mb-3 text-sm font-semibold text-foreground">
             {tx("Comment voulez-vous rédiger le rapport ?", "كيف تريد تحرير التقرير؟", "How do you want to write the report?")}
           </p>
           <div className="grid gap-3 sm:grid-cols-2">
-            <button type="button" onClick={() => chooseRedactionMode("ai")} className="rounded-lg border-2 border-violet-300 bg-white p-3 text-start transition hover:border-violet-500 dark:border-violet-800 dark:bg-slate-900">
-              <span className="flex items-center gap-1.5 text-sm font-semibold text-violet-700 dark:text-violet-300"><Sparkles className="h-4 w-4" />{tx("Automatique (IA)", "تلقائي (الذكاء الاصطناعي)", "Automatic (AI)")}</span>
-              <span className="mt-1 block text-xs text-slate-600 dark:text-slate-300">{tx("Les paramètres sont remplis depuis vos données, puis l'IA rédige résultats, observations et propositions selon les notes et le test. Tout reste modifiable.", "تُملأ الإعدادات من معطياتك، ثم يحرر الذكاء الاصطناعي النتائج والملاحظات والمقترحات حسب النقط والرائز. كل شيء يبقى قابلا للتعديل.", "Settings are filled from your data, then the AI writes results, findings and proposals from the marks and the test. Everything stays editable.")}</span>
+            <button type="button" onClick={() => chooseRedactionMode("ai")} className="rounded-md border bg-background p-3 text-start transition-colors hover:border-primary">
+              <span className="flex items-center gap-1.5 text-sm font-semibold text-foreground"><Sparkles className="h-4 w-4 text-muted-foreground" />{tx("Automatique (IA)", "تلقائي (الذكاء الاصطناعي)", "Automatic (AI)")}</span>
+              <span className="mt-1 block text-xs text-foreground/80">{tx("Les paramètres sont remplis depuis vos données, puis l'IA rédige résultats, observations et propositions selon les notes et le test. Tout reste modifiable.", "تُملأ الإعدادات من معطياتك، ثم يحرر الذكاء الاصطناعي النتائج والملاحظات والمقترحات حسب النقط والرائز. كل شيء يبقى قابلا للتعديل.", "Settings are filled from your data, then the AI writes results, findings and proposals from the marks and the test. Everything stays editable.")}</span>
             </button>
-            <button type="button" onClick={() => chooseRedactionMode("manual")} className="rounded-lg border-2 border-slate-300 bg-white p-3 text-start transition hover:border-slate-500 dark:border-slate-700 dark:bg-slate-900">
-              <span className="flex items-center gap-1.5 text-sm font-semibold text-slate-800 dark:text-slate-100"><Edit3 className="h-4 w-4" />{tx("Manuel", "يدوي", "Manual")}</span>
-              <span className="mt-1 block text-xs text-slate-600 dark:text-slate-300">{tx("Vous remplissez vous-même l'onglet 4 (Résultats & Remédiation) et l'onglet 5 (Paramètres).", "تملأ بنفسك التبويب 4 (النتائج والمعالجة) والتبويب 5 (الإعدادات).", "You fill in tab 4 (Results & Remediation) and tab 5 (Settings) yourself.")}</span>
+            <button type="button" onClick={() => chooseRedactionMode("manual")} className="rounded-md border bg-background p-3 text-start transition-colors hover:border-primary">
+              <span className="flex items-center gap-1.5 text-sm font-semibold text-foreground"><Edit3 className="h-4 w-4" />{tx("Manuel", "يدوي", "Manual")}</span>
+              <span className="mt-1 block text-xs text-foreground/80">{tx("Vous remplissez vous-même l'onglet 4 (Résultats & Remédiation) et l'onglet 5 (Paramètres).", "تملأ بنفسك التبويب 4 (النتائج والمعالجة) والتبويب 5 (الإعدادات).", "You fill in tab 4 (Results & Remediation) and tab 5 (Settings) yourself.")}</span>
             </button>
           </div>
         </div>
       ) : (
-        <div className="flex flex-wrap items-center gap-2 text-xs text-slate-600 dark:text-slate-300 no-print print:hidden">
-          <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 font-semibold ${redactionMode === "ai" ? "bg-violet-100 text-violet-700 dark:bg-violet-950 dark:text-violet-300" : "bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-200"}`}>
+        <div className="flex flex-wrap items-center gap-2 text-xs text-foreground/80 no-print print:hidden">
+          <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 font-semibold ${redactionMode === "ai" ? "bg-primary/10 text-primary" : "bg-muted text-foreground/80"}`}>
             {redactionMode === "ai" ? <Sparkles className="h-3.5 w-3.5" /> : <Edit3 className="h-3.5 w-3.5" />}
             {redactionMode === "ai" ? tx("Rédaction automatique (IA)", "تحرير تلقائي (ذكاء اصطناعي)", "Automatic writing (AI)") : tx("Rédaction manuelle", "تحرير يدوي", "Manual writing")}
           </span>
-          <button type="button" className="underline underline-offset-2 hover:text-indigo-600" onClick={() => chooseRedactionMode(redactionMode === "ai" ? "manual" : "ai")}>
+          <button type="button" className="underline underline-offset-2 hover:text-primary" onClick={() => chooseRedactionMode(redactionMode === "ai" ? "manual" : "ai")}>
             {redactionMode === "ai" ? tx("Passer en manuel", "التحويل إلى اليدوي", "Switch to manual") : tx("Passer en automatique (IA)", "التحويل إلى التلقائي", "Switch to automatic (AI)")}
           </button>
         </div>
       )}
 
       {/* NAVIGATION ONGLET */}
-      <div className="flex items-center gap-1.5 sm:gap-2 overflow-x-auto pb-1 border-b border-slate-200 dark:border-slate-800 no-print print:hidden">
-        <Button
-          variant={currentTab === "classes" ? "default" : "ghost"}
-          size="sm"
-          onClick={() => guardLeave(() => setCurrentTab("classes"))}
-          className="text-xs gap-2 shrink-0 rounded-xl"
-        >
-          <Building className="w-4 h-4" />
-          <span>{t.tabClasses} ({appData.classes.length})</span>
-        </Button>
-
-        <Button
-          variant={currentTab === "notes" ? "default" : "ghost"}
-          size="sm"
-          onClick={() => setCurrentTab("notes")}
-          className="text-xs gap-2 shrink-0 rounded-xl"
-        >
-          <Edit3 className="w-4 h-4" />
-          <span>{t.tabNotes}</span>
-        </Button>
-
-        <Button
-          variant={currentTab === "stats" ? "default" : "ghost"}
-          size="sm"
-          onClick={() => guardLeave(() => setCurrentTab("stats"))}
-          className="text-xs gap-2 shrink-0 rounded-xl"
-        >
-          <PieChartIcon className="w-4 h-4" />
-          <span>{t.tabStats}</span>
-        </Button>
-
-        <Button
-          variant={currentTab === "observations" ? "default" : "ghost"}
-          size="sm"
-          onClick={() => guardLeave(() => setCurrentTab("observations"))}
-          className="text-xs gap-2 shrink-0 rounded-xl"
-        >
-          <ClipboardCheck className="w-4 h-4" />
-          <span>{t.tabObservations}</span>
-        </Button>
-
-        <Button
-          variant={currentTab === "config" ? "default" : "ghost"}
-          size="sm"
-          onClick={() => guardLeave(() => setCurrentTab("config"))}
-          className="text-xs gap-2 shrink-0 rounded-xl"
-        >
-          <SettingsIcon className="w-4 h-4" />
-          <span>{t.tabConfig}</span>
-        </Button>
-
-        <Button
-          variant={currentTab === "preview" ? "default" : "ghost"}
-          size="sm"
-          onClick={() => guardLeave(() => setCurrentTab("preview"))}
-          className="text-xs gap-2 shrink-0 rounded-xl font-semibold text-indigo-600 dark:text-indigo-400"
-        >
-          <Printer className="w-4 h-4" />
-          <span>{t.tabPreview}</span>
-        </Button>
-      </div>
+      <PageTabs
+        className="no-print print:hidden"
+        active={currentTab}
+        onSelect={(k) => (k === "notes" ? setCurrentTab("notes") : guardLeave(() => setCurrentTab(k as typeof currentTab)))}
+        items={[
+          { key: "classes", label: t.tabClasses, count: appData.classes.length },
+          { key: "notes", label: t.tabNotes },
+          { key: "stats", label: t.tabStats },
+          { key: "observations", label: t.tabObservations },
+          { key: "config", label: t.tabConfig },
+          { key: "preview", label: t.tabPreview },
+        ]}
+      />
 
       {/* ========================================================================= */}
       {/* ONGLET 1 : CLASSES & ÉLÈVES */}
@@ -1523,15 +1452,13 @@ export const DiagnosticEvaluation: React.FC = () => {
         <div className="space-y-6">
           <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
             <div>
-              <h2 className="text-lg font-semibold text-slate-900 dark:text-white flex items-center gap-2">
+              <h2 className="text-base font-semibold text-foreground flex items-center gap-2">
                 <span>{t.classesHeaderTitle}</span>
                 {dataSource === "supabase" && (
-                  <Badge variant="outline" className="text-xs text-indigo-700 bg-indigo-50 border-indigo-200">
-                    {t.connectedToClassManagement}
-                  </Badge>
+                  <Tag tone="primary">{t.connectedToClassManagement}</Tag>
                 )}
               </h2>
-              <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400">
+              <p className="text-xs sm:text-sm text-muted-foreground">
                 {t.classesHeaderSubtitle}
               </p>
             </div>
@@ -1539,7 +1466,7 @@ export const DiagnosticEvaluation: React.FC = () => {
               <Button
                 onClick={() => setIsAddClassOpen(true)}
                 size="sm"
-                className="gap-2 bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900"
+                variant="outline" className="gap-2"
               >
                 <PlusCircle className="w-4 h-4" />
                 <span>{t.addClassBtn}</span>
@@ -1553,15 +1480,14 @@ export const DiagnosticEvaluation: React.FC = () => {
 
               return (
                 <Card key={cls.id} className="relative overflow-hidden flex flex-col justify-between card-hover">
-                  <div className={`absolute top-0 left-0 right-0 h-1.5 ${cls.students.length > 0 ? "bg-indigo-500" : "bg-slate-300"}`} />
-                  <CardHeader className="pb-3 pt-5">
+                                    <CardHeader className="pb-3">
                     <div className="flex items-start justify-between">
                       <div>
-                        <CardTitle className="text-base font-semibold text-slate-900 dark:text-white flex items-center gap-1.5">
+                        <CardTitle className="font-semibold text-foreground flex items-center gap-1.5">
                           <span>{cls.nom}</span>
                         </CardTitle>
                         <CardDescription className="text-xs flex items-center gap-1.5 mt-1">
-                          <Calendar className="w-3.5 h-3.5 text-slate-400" />
+                          <Calendar className="w-3.5 h-3.5 text-muted-foreground" />
                           <span>{t.classDateLabel} {cls.date}</span>
                         </CardDescription>
                       </div>
@@ -1573,17 +1499,17 @@ export const DiagnosticEvaluation: React.FC = () => {
 
                   <CardContent className="space-y-3 pb-4">
                     <div className="grid grid-cols-2 gap-2 text-xs">
-                      <div className="p-2 bg-slate-50 dark:bg-slate-800/50 rounded-lg">
-                        <span className="text-slate-400 block text-[10px] uppercase font-semibold">{t.presentCountLabel}</span>
+                      <div className="p-2 bg-muted/50 rounded-lg">
+                        <span className="text-muted-foreground block text-[10px] uppercase font-semibold">{t.presentCountLabel}</span>
                         <span className="font-semibold text-emerald-600 text-sm">{stat.present_count}</span>
                       </div>
-                      <div className="p-2 bg-slate-50 dark:bg-slate-800/50 rounded-lg">
-                        <span className="text-slate-400 block text-[10px] uppercase font-semibold">{t.absentCountLabel}</span>
+                      <div className="p-2 bg-muted/50 rounded-lg">
+                        <span className="text-muted-foreground block text-[10px] uppercase font-semibold">{t.absentCountLabel}</span>
                         <span className="font-semibold text-rose-500 text-sm">{stat.absent_count}</span>
                       </div>
-                      <div className="col-span-2 p-2 bg-indigo-50/50 dark:bg-indigo-950/20 rounded-lg flex items-center justify-between">
-                        <span className="text-indigo-900 dark:text-indigo-300 text-xs font-medium">{t.averageNoteLabel}</span>
-                        <span className="font-semibold text-indigo-700 dark:text-indigo-300 text-sm">{stat.average_note} / 20</span>
+                      <div className="col-span-2 p-2 bg-primary/5 rounded-lg flex items-center justify-between">
+                        <span className="text-primary text-xs font-medium">{t.averageNoteLabel}</span>
+                        <span className="font-semibold text-primary text-sm">{stat.average_note} / 20</span>
                       </div>
                     </div>
 
@@ -1597,7 +1523,7 @@ export const DiagnosticEvaluation: React.FC = () => {
                             setClassGradingModes(prev => ({ ...prev, [cls.id]: "manual" }));
                             setCurrentTab("notes");
                           })}
-                          className="w-full h-9 px-2 text-xs font-semibold gap-1.5 bg-indigo-600 hover:bg-indigo-700 text-white shadow-xs"
+                          className="w-full h-9 px-2 text-xs font-semibold gap-1.5 bg-primary hover:bg-primary/90 text-primary-foreground shadow-xs"
                         >
                           <Edit3 className="w-3.5 h-3.5 shrink-0" />
                           <span className="truncate">{t.enterNotesBtn}</span>
@@ -1610,7 +1536,7 @@ export const DiagnosticEvaluation: React.FC = () => {
                             setImportTargetClass(cls);
                             fileInputRef.current?.click();
                           }}
-                          className="w-full h-9 px-2 text-xs font-semibold gap-1.5 border-emerald-400 text-emerald-700 hover:bg-emerald-50 dark:border-emerald-700 dark:text-emerald-400 dark:hover:bg-emerald-950/40 shadow-xs"
+                          className="w-full h-9 px-2 text-xs gap-1.5"
                         >
                           <Upload className="w-3.5 h-3.5 shrink-0" />
                           <span className="truncate">{t.importExcelBtn}</span>
@@ -1625,16 +1551,16 @@ export const DiagnosticEvaluation: React.FC = () => {
                           setClassGradingModes(prev => ({ ...prev, [cls.id]: "quiz" }));
                           setCurrentTab("notes");
                         })}
-                        className="w-full h-8 px-2 text-xs font-semibold gap-1.5 border-amber-300 bg-amber-50/50 text-amber-800 hover:bg-amber-100 dark:border-amber-800 dark:bg-amber-950/30 dark:text-amber-300 dark:hover:bg-amber-950/60 shadow-2xs"
+                        className="w-full h-8 px-2 text-xs gap-1.5"
                       >
-                        <Zap className="w-3.5 h-3.5 shrink-0 text-amber-500" />
+                        <Zap className="w-3.5 h-3.5 shrink-0" />
                         <span className="truncate">{t.importFromQuizBtn}</span>
                       </Button>
 
-                      <div className="flex items-center justify-between pt-1 text-slate-400 text-xs">
+                      <div className="flex items-center justify-between pt-1 text-muted-foreground text-xs">
                         <button
                           onClick={() => handleDownloadExcelForClass(cls)}
-                          className="text-emerald-600 hover:text-emerald-700 font-medium flex items-center gap-1 hover:underline"
+                          className="text-muted-foreground hover:text-foreground font-medium flex items-center gap-1 hover:underline"
                           title={tx("Télécharger la liste au format Excel", "تحميل اللائحة بصيغة Excel", "Download the list as Excel")}
                         >
                           <Download className="w-3.5 h-3.5 shrink-0" />
@@ -1643,13 +1569,13 @@ export const DiagnosticEvaluation: React.FC = () => {
                         <div className="flex items-center gap-2 shrink-0">
                           <button
                             onClick={() => setEditingClass(cls)}
-                            className="hover:text-slate-600 dark:hover:text-slate-200 underline text-xs"
+                            className="hover:text-foreground/80 underline text-xs"
                           >
                             {t.editClassBtn}
                           </button>
                           <button
                             onClick={() => handleDeleteClass(cls.id)}
-                            className="text-rose-500 hover:text-rose-700 p-0.5"
+                            className="text-muted-foreground hover:text-destructive p-0.5"
                             title={t.deleteClassBtn}
                           >
                             <Trash2 className="w-3.5 h-3.5" />
@@ -1670,9 +1596,9 @@ export const DiagnosticEvaluation: React.FC = () => {
       {/* ========================================================================= */}
       {currentTab === "notes" && (
         <div className="space-y-6">
-          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-4 shadow-sm flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+          <div className="bg-white border border-border rounded-lg p-4 shadow-sm flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
             <div className="flex items-center gap-2 overflow-x-auto w-full md:w-auto">
-              <span className="text-xs font-semibold uppercase text-slate-400 shrink-0">{t.selectClassLabel}</span>
+              <span className="text-xs font-semibold uppercase text-muted-foreground shrink-0">{t.selectClassLabel}</span>
               {appData.classes.map(c => (
                 <Button
                   key={c.id}
@@ -1696,7 +1622,7 @@ export const DiagnosticEvaluation: React.FC = () => {
                 onClick={() => setIsAddStudentOpen(true)}
                 className="text-xs gap-1.5"
               >
-                <PlusCircle className="w-4 h-4 text-emerald-600" />
+                <PlusCircle className="w-4 h-4" />
                 <span>{t.addStudentBtn}</span>
               </Button>
 
@@ -1705,7 +1631,7 @@ export const DiagnosticEvaluation: React.FC = () => {
                 onClick={() => { void handleSaveNotes(); }}
                 disabled={savingNotes}
                 aria-busy={savingNotes}
-                className="text-xs gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm font-semibold"
+                className="text-xs gap-1.5 shadow-sm font-semibold"
               >
                 {savingNotes ? <Loader2 className="w-4 h-4 animate-spin" /> : <CheckCircle className="w-4 h-4" />}
                 <span>{t.saveNotesBtn}</span>
@@ -1715,17 +1641,17 @@ export const DiagnosticEvaluation: React.FC = () => {
           </div>
 
           {/* SÉLECTION DU MODE D'ATTRIBUTION DES NOTES (MANUEL VS QUIZ) */}
-          <Card className="border-indigo-100 dark:border-indigo-900/60 bg-muted/40 shadow-2xs">
+          <Card className="border-primary/30 bg-muted/40 shadow-2xs">
             <CardContent className="p-3.5 sm:p-4 space-y-3">
               <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
                 {/* Boutons de basculement de mode */}
                 <div className="flex items-center gap-2 flex-wrap">
-                  <span className="text-xs font-semibold uppercase tracking-wider text-slate-700 dark:text-slate-300 flex items-center gap-1.5">
+                  <span className="text-xs font-semibold uppercase tracking-wider text-foreground/80 flex items-center gap-1.5">
                     <Zap className="w-3.5 h-3.5 text-amber-500" />
                     <span>{t.gradingModeLabel}</span>
                   </span>
 
-                  <div className="inline-flex rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-0.5 shadow-2xs">
+                  <div className="inline-flex rounded-lg border border-border bg-card p-0.5 shadow-2xs">
                     <Button
                       type="button"
                       variant={currentGradingMode === "manual" ? "default" : "ghost"}
@@ -1760,13 +1686,13 @@ export const DiagnosticEvaluation: React.FC = () => {
                             setClassSelectedQuiz(prev => ({ ...prev, [activeClassId]: val }));
                           }}
                         >
-                          <SelectTrigger className="w-[200px] sm:w-[240px] md:w-[280px] h-8 text-xs bg-white dark:bg-slate-900 border-indigo-200 dark:border-indigo-800 font-medium truncate">
+                          <SelectTrigger className="w-[200px] sm:w-[240px] md:w-[280px] h-8 text-xs bg-white border-primary/30 font-medium truncate">
                             <SelectValue placeholder={t.selectQuizLabel} />
                           </SelectTrigger>
                           <SelectContent className="max-w-md">
                             {availableQuizzes.direct.length > 0 && (
                               <>
-                                <div className="px-2 py-1 text-[10px] font-semibold uppercase text-indigo-600 bg-indigo-50/50 dark:bg-indigo-950/40">
+                                <div className="px-2 py-1 text-[10px] font-semibold uppercase text-primary bg-primary/5">
                                   {tx(`Quiz de cette classe (${currentClass?.nom})`, `اختبارات هذا الفصل (${currentClass?.nom})`, `Quizzes of this class (${currentClass?.nom})`)}
                                 </div>
                                 {availableQuizzes.direct.map(q => (
@@ -1781,7 +1707,7 @@ export const DiagnosticEvaluation: React.FC = () => {
                             )}
                             {availableQuizzes.other.length > 0 && (
                               <>
-                                <div className="px-2 py-1 text-[10px] font-semibold uppercase text-slate-500 bg-muted/40 mt-1">
+                                <div className="px-2 py-1 text-[10px] font-semibold uppercase text-muted-foreground bg-muted/40 mt-1">
                                   {tx("Quiz d'autres cours", "اختبارات المقررات الأخرى", "Quizzes from other courses")}
                                 </div>
                                 {availableQuizzes.other.map(q => (
@@ -1824,7 +1750,7 @@ export const DiagnosticEvaluation: React.FC = () => {
                   <span>{t.quizModeDesc}</span>
                 </div>
               ) : (
-                <div className="flex items-center justify-between text-[11px] text-slate-500 pt-0.5">
+                <div className="flex items-center justify-between text-[11px] text-muted-foreground pt-0.5">
                   <span>
                     {lang === "ar" 
                       ? "مسك يدوي: يمكنك تعديل النقط مباشرة في خانات الجدول (0 إلى 20)، أو تعيين ABS للغائبين، أو استيراد ملف إكسيل."
@@ -1840,21 +1766,21 @@ export const DiagnosticEvaluation: React.FC = () => {
               const currentStat = calculateClassStats(currentClass);
               return (
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                  <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-4">
-                    <span className="text-xs text-slate-400 uppercase font-semibold">{t.totalStudentsLabel}</span>
-                    <p className="text-2xl font-semibold text-slate-900 dark:text-white mt-1">{currentStat.total_students}</p>
+                  <div className="bg-white border border-border rounded-lg p-4">
+                    <span className="text-xs text-muted-foreground uppercase font-semibold">{t.totalStudentsLabel}</span>
+                    <p className="text-2xl font-semibold text-foreground mt-1">{currentStat.total_students}</p>
                   </div>
-                  <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-4">
-                    <span className="text-xs text-slate-400 uppercase font-semibold">{t.presentCountLabel}</span>
-                    <p className="text-2xl font-semibold text-emerald-600 mt-1">{currentStat.present_count}</p>
+                  <div className="bg-white border border-border rounded-lg p-4">
+                    <span className="text-xs text-muted-foreground uppercase font-semibold">{t.presentCountLabel}</span>
+                    <p className="text-2xl font-semibold mt-1 tabular-nums">{currentStat.present_count}</p>
                   </div>
-                  <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-4">
-                    <span className="text-xs text-slate-400 uppercase font-semibold">{t.absentCountLabel}</span>
-                    <p className="text-2xl font-semibold text-slate-500 mt-1">{currentStat.absent_count}</p>
+                  <div className="bg-white border border-border rounded-lg p-4">
+                    <span className="text-xs text-muted-foreground uppercase font-semibold">{t.absentCountLabel}</span>
+                    <p className="text-2xl font-semibold text-muted-foreground mt-1">{currentStat.absent_count}</p>
                   </div>
-                  <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-4">
-                    <span className="text-xs text-slate-400 uppercase font-semibold">{t.averageNoteLabel}</span>
-                    <p className="text-2xl font-semibold text-indigo-600 mt-1">{currentStat.average_note} <span className="text-xs text-slate-400">/ 20</span></p>
+                  <div className="bg-white border border-border rounded-lg p-4">
+                    <span className="text-xs text-muted-foreground uppercase font-semibold">{t.averageNoteLabel}</span>
+                    <p className="text-2xl font-semibold text-primary mt-1">{currentStat.average_note} <span className="text-xs text-muted-foreground">/ 20</span></p>
                   </div>
                 </div>
               );
@@ -1862,10 +1788,10 @@ export const DiagnosticEvaluation: React.FC = () => {
           )}
 
           {currentClass && currentClass.students.length > 0 ? (
-            <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden shadow-sm">
+            <div className="bg-white border border-border rounded-lg overflow-hidden shadow-sm">
               <div className="overflow-x-auto">
                 <table className="w-full text-left rtl:text-right text-xs sm:text-sm">
-                  <thead className="bg-slate-50 dark:bg-slate-800/60 text-slate-500 font-semibold border-b border-slate-200 dark:border-slate-800">
+                  <thead className="bg-muted/50 text-muted-foreground font-semibold border-b border-border">
                     <tr>
                       <th className="py-3 px-4 w-12 text-center">{t.numCol}</th>
                       <th className="py-3 px-4 w-36">{t.massarCol}</th>
@@ -1875,7 +1801,7 @@ export const DiagnosticEvaluation: React.FC = () => {
                       <th className="py-3 px-4 w-28 text-center">{t.actionsCol}</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                  <tbody className="divide-y divide-border">
                     {currentClass.students.map((student) => {
                       const noteVal = notesDraft[String(student.id)] ?? (student.note !== null ? String(student.note) : "");
                       const parsedNum = parseFloat(noteVal.replace(",", "."));
@@ -1884,11 +1810,11 @@ export const DiagnosticEvaluation: React.FC = () => {
                       const isInvalid = !isValidNoteInput(noteVal);
 
                       let badgeText = t.notGradedBadge;
-                      let badgeClass = "bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-400";
+                      let badgeClass = "bg-muted text-foreground/80";
 
                       if (isAbs) {
                         badgeText = t.absentBadge;
-                        badgeClass = "bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-slate-300";
+                        badgeClass = "bg-muted text-foreground/80";
                       } else if (isValidNum) {
                         if (parsedNum <= 8.0) {
                           badgeText = t.tranche1Name;
@@ -1898,7 +1824,7 @@ export const DiagnosticEvaluation: React.FC = () => {
                           badgeClass = "bg-amber-100 text-amber-700 dark:bg-amber-950 dark:text-amber-300";
                         } else if (parsedNum <= 14.0) {
                           badgeText = t.tranche3Name;
-                          badgeClass = "bg-blue-100 text-blue-700 dark:bg-blue-950 dark:text-blue-300";
+                          badgeClass = "bg-primary/10 text-primary";
                         } else {
                           badgeText = t.tranche4Name;
                           badgeClass = "bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300";
@@ -1906,14 +1832,14 @@ export const DiagnosticEvaluation: React.FC = () => {
                       }
 
                       return (
-                        <tr key={student.id} className="hover:bg-slate-50/50 dark:hover:bg-slate-800/30 transition">
-                          <td className="py-2.5 px-4 text-center font-mono font-medium text-slate-500">
+                        <tr key={student.id} className="hover:bg-muted/50 transition">
+                          <td className="py-2.5 px-4 text-center font-mono font-medium text-muted-foreground">
                             {student.num}
                           </td>
-                          <td className="py-2.5 px-4 font-mono text-slate-600 dark:text-slate-300 font-medium">
+                          <td className="py-2.5 px-4 font-mono text-foreground/80 font-medium">
                             {student.massar}
                           </td>
-                          <td className="py-2.5 px-4 font-semibold text-slate-800 dark:text-slate-200">
+                          <td className="py-2.5 px-4 font-semibold text-foreground">
                             {student.name}
                           </td>
                           <td className="py-2.5 px-4 text-center">
@@ -1944,7 +1870,7 @@ export const DiagnosticEvaluation: React.FC = () => {
                                 variant="ghost"
                                 size="sm"
                                 onClick={() => handleNoteChange(student.id, "ABS")}
-                                className="h-8 min-w-[32px] px-2 text-[11px] text-slate-500 hover:text-slate-700"
+                                className="h-8 min-w-[32px] px-2 text-[11px] text-muted-foreground hover:text-foreground/80"
                                 aria-label={tx(`Marquer ${student.name} absent`, `تسجيل ${student.name} غائباً`, `Mark ${student.name} absent`)}
                               >
                                 {t.setAbsBtn}
@@ -1953,7 +1879,7 @@ export const DiagnosticEvaluation: React.FC = () => {
                                 variant="ghost"
                                 size="sm"
                                 onClick={() => handleDeleteStudent(student.id, student.name)}
-                                className="h-8 w-8 p-0 text-rose-500 hover:text-rose-700 hover:bg-rose-50"
+                                className="h-8 w-8 p-0 text-muted-foreground hover:text-destructive"
                                 aria-label={tx(`Retirer ${student.name}`, `حذف ${student.name}`, `Remove ${student.name}`)}
                                 title={tx("Retirer l'élève", "حذف التلميذ", "Remove student")}
                               >
@@ -1969,9 +1895,9 @@ export const DiagnosticEvaluation: React.FC = () => {
               </div>
             </div>
           ) : (
-            <div className="text-center py-12 bg-white dark:bg-slate-900 rounded-xl border border-dashed border-slate-300 dark:border-slate-800 p-8">
-              <Users className="w-12 h-12 text-slate-300 dark:text-slate-700 mx-auto mb-3" />
-              <h3 className="font-semibold text-slate-700 dark:text-slate-300">{t.noStudentsMessage}</h3>
+            <div className="text-center py-12 bg-white rounded-lg border border-dashed border-border p-8">
+              <Users className="w-12 h-12 text-muted-foreground mx-auto mb-3" />
+              <h3 className="font-semibold text-foreground/80">{t.noStudentsMessage}</h3>
             </div>
           )}
         </div>
@@ -1989,9 +1915,9 @@ export const DiagnosticEvaluation: React.FC = () => {
             <Card>
               <CardHeader className="pb-2">
                 <CardDescription className="text-xs uppercase font-semibold">{t.statsKpiTotalPresents}</CardDescription>
-                <CardTitle className="text-3xl font-semibold text-indigo-600">{reportStats.total_presents}</CardTitle>
+                <CardTitle className="text-2xl font-semibold tabular-nums">{reportStats.total_presents}</CardTitle>
               </CardHeader>
-              <CardContent className="text-xs text-slate-500">
+              <CardContent className="text-xs text-muted-foreground">
                 Sur {classesForReport.reduce((acc, s) => acc + s.students.length, 0)} {t.totalStudentsLabel}
               </CardContent>
             </Card>
@@ -1999,9 +1925,9 @@ export const DiagnosticEvaluation: React.FC = () => {
             <Card>
               <CardHeader className="pb-2">
                 <CardDescription className="text-xs uppercase font-semibold">{t.statsKpiStrugglingRate}</CardDescription>
-                <CardTitle className="text-3xl font-semibold text-rose-500">{reportStats.pct_struggling} %</CardTitle>
+                <CardTitle className="text-2xl font-semibold tabular-nums">{reportStats.pct_struggling} %</CardTitle>
               </CardHeader>
-              <CardContent className="text-xs text-slate-500">
+              <CardContent className="text-xs text-muted-foreground">
                 {t.tranche1Name}
               </CardContent>
             </Card>
@@ -2009,11 +1935,11 @@ export const DiagnosticEvaluation: React.FC = () => {
             <Card>
               <CardHeader className="pb-2">
                 <CardDescription className="text-xs uppercase font-semibold">{t.statsKpiAppreciation}</CardDescription>
-                <CardTitle className="text-base font-semibold text-slate-900 dark:text-white capitalize">
+                <CardTitle className="font-semibold text-foreground capitalize">
                   {reportStats.default_appreciation}
                 </CardTitle>
               </CardHeader>
-              <CardContent className="text-xs text-slate-500">
+              <CardContent className="text-xs text-muted-foreground">
                 {t.globalAppreciationTitle}
               </CardContent>
             </Card>
@@ -2021,9 +1947,9 @@ export const DiagnosticEvaluation: React.FC = () => {
             <Card>
               <CardHeader className="pb-2">
                 <CardDescription className="text-xs uppercase font-semibold">{t.statsKpiClassesCount}</CardDescription>
-                <CardTitle className="text-3xl font-semibold text-emerald-600">{classesForReport.length}</CardTitle>
+                <CardTitle className="text-2xl font-semibold tabular-nums">{classesForReport.length}</CardTitle>
               </CardHeader>
-              <CardContent className="text-xs text-slate-500">
+              <CardContent className="text-xs text-muted-foreground">
                 {reportClassesNames.join(", ")}
               </CardContent>
             </Card>
@@ -2033,7 +1959,7 @@ export const DiagnosticEvaluation: React.FC = () => {
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
             <Card className="lg:col-span-2">
               <CardHeader>
-                <CardTitle className="text-base font-semibold">{t.chartDistributionTitle}</CardTitle>
+                <CardTitle className="font-semibold">{t.chartDistributionTitle}</CardTitle>
                 <CardDescription className="text-xs">
                   {t.chartDistributionSubtitle}
                 </CardDescription>
@@ -2061,7 +1987,7 @@ export const DiagnosticEvaluation: React.FC = () => {
 
             <Card>
               <CardHeader>
-                <CardTitle className="text-base font-semibold">{t.chartPieTitle}</CardTitle>
+                <CardTitle className="font-semibold">{t.chartPieTitle}</CardTitle>
                 <CardDescription className="text-xs">
                   {t.statsKpiTotalPresents} : {reportStats.total_presents}
                 </CardDescription>
@@ -2098,26 +2024,26 @@ export const DiagnosticEvaluation: React.FC = () => {
           {/* Tableau Officiel Section II */}
           <Card>
             <CardHeader>
-              <CardTitle className="text-base font-semibold">{t.officialTableTitle}</CardTitle>
+              <CardTitle className="font-semibold">{t.officialTableTitle}</CardTitle>
               <CardDescription className="text-xs">{t.officialTableSubtitle}</CardDescription>
             </CardHeader>
             <CardContent>
               <div className="overflow-x-auto">
-                <table className="w-full text-center border-collapse border border-slate-300 dark:border-slate-700 text-xs sm:text-sm">
+                <table className="w-full text-center border-collapse border border-border text-xs sm:text-sm">
                   <thead>
-                    <tr className="bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200">
-                      <th rowSpan={2} className="border border-slate-300 dark:border-slate-700 p-2 italic w-1/4">{t.reportTable1ClassCol}</th>
-                      <th rowSpan={2} className="border border-slate-300 dark:border-slate-700 p-2 w-24">{t.indicatorCol}</th>
-                      <th className="border border-slate-300 dark:border-slate-700 p-2 font-semibold text-rose-600">
+                    <tr className="bg-muted text-foreground">
+                      <th rowSpan={2} className="border border-border p-2 italic w-1/4">{t.reportTable1ClassCol}</th>
+                      <th rowSpan={2} className="border border-border p-2 w-24">{t.indicatorCol}</th>
+                      <th className="border border-border p-2 font-semibold text-rose-600">
                         {t.tranche1Name}
                       </th>
-                      <th className="border border-slate-300 dark:border-slate-700 p-2 font-semibold text-amber-600">
+                      <th className="border border-border p-2 font-semibold text-amber-600">
                         {t.tranche2Name}
                       </th>
-                      <th className="border border-slate-300 dark:border-slate-700 p-2 font-semibold text-blue-600">
+                      <th className="border border-border p-2 font-semibold text-primary">
                         {t.tranche3Name}
                       </th>
-                      <th className="border border-slate-300 dark:border-slate-700 p-2 font-semibold text-emerald-600">
+                      <th className="border border-border p-2 font-semibold text-emerald-600">
                         {t.tranche4Name}
                       </th>
                     </tr>
@@ -2125,40 +2051,40 @@ export const DiagnosticEvaluation: React.FC = () => {
                   <tbody>
                     {reportStats.classes_stats.map((stat, idx) => (
                       <React.Fragment key={idx}>
-                        <tr className="hover:bg-slate-50 dark:hover:bg-slate-800/40">
-                          <td rowSpan={2} className="border border-slate-300 dark:border-slate-700 p-2 font-semibold italic text-left rtl:text-right pl-4 rtl:pl-2 rtl:pr-4">
+                        <tr className="hover:bg-muted/50">
+                          <td rowSpan={2} className="border border-border p-2 font-semibold italic text-left rtl:text-right pl-4 rtl:pl-2 rtl:pr-4">
                             {stat.nom}
                           </td>
-                          <td className="border border-slate-300 dark:border-slate-700 p-2 font-semibold bg-slate-50 dark:bg-slate-800/20">
+                          <td className="border border-border p-2 font-semibold bg-muted/50">
                             {t.countRow}
                           </td>
-                          <td className="border border-slate-300 dark:border-slate-700 p-2 font-semibold text-purple-700 dark:text-purple-400">
+                          <td className="border border-border p-2 font-semibold text-primary">
                             {stat.t1_count}
                           </td>
-                          <td className="border border-slate-300 dark:border-slate-700 p-2 font-semibold text-purple-700 dark:text-purple-400">
+                          <td className="border border-border p-2 font-semibold text-primary">
                             {stat.t2_count}
                           </td>
-                          <td className="border border-slate-300 dark:border-slate-700 p-2 font-semibold text-purple-700 dark:text-purple-400">
+                          <td className="border border-border p-2 font-semibold text-primary">
                             {stat.t3_count}
                           </td>
-                          <td className="border border-slate-300 dark:border-slate-700 p-2 font-semibold text-purple-700 dark:text-purple-400">
+                          <td className="border border-border p-2 font-semibold text-primary">
                             {stat.t4_count}
                           </td>
                         </tr>
-                        <tr className="hover:bg-slate-50 dark:hover:bg-slate-800/40">
-                          <td className="border border-slate-300 dark:border-slate-700 p-2 font-semibold italic bg-slate-50 dark:bg-slate-800/20">
+                        <tr className="hover:bg-muted/50">
+                          <td className="border border-border p-2 font-semibold italic bg-muted/50">
                             {t.percentageRow}
                           </td>
-                          <td className="border border-slate-300 dark:border-slate-700 p-2 font-semibold text-purple-700 dark:text-purple-400">
+                          <td className="border border-border p-2 font-semibold text-primary">
                             {stat.t1_pct} %
                           </td>
-                          <td className="border border-slate-300 dark:border-slate-700 p-2 font-semibold text-purple-700 dark:text-purple-400">
+                          <td className="border border-border p-2 font-semibold text-primary">
                             {stat.t2_pct} %
                           </td>
-                          <td className="border border-slate-300 dark:border-slate-700 p-2 font-semibold text-purple-700 dark:text-purple-400">
+                          <td className="border border-border p-2 font-semibold text-primary">
                             {stat.t3_pct} %
                           </td>
-                          <td className="border border-slate-300 dark:border-slate-700 p-2 font-semibold text-purple-700 dark:text-purple-400">
+                          <td className="border border-border p-2 font-semibold text-primary">
                             {stat.t4_pct} %
                           </td>
                         </tr>
@@ -2178,21 +2104,21 @@ export const DiagnosticEvaluation: React.FC = () => {
       {currentTab === "observations" && (
         <div className="space-y-6">
           {canAccess("ai.diagnostic") && (
-            <div className="flex flex-col gap-2 rounded-xl border border-violet-200 bg-violet-50/60 p-3 text-xs text-violet-900 sm:flex-row sm:items-center sm:justify-between dark:border-violet-900 dark:bg-violet-950/20 dark:text-violet-200">
+            <div className="flex flex-col gap-2 rounded-lg border border-primary/30 bg-primary/5 p-3 text-xs text-primary sm:flex-row sm:items-center sm:justify-between">
               <span className="flex items-start gap-1.5"><Sparkles className="mt-0.5 h-3.5 w-3.5 shrink-0" />{tx("L'IA peut rédiger l'appréciation, les observations pédagogiques et les propositions à partir des notes des classes choisies. Vous pourrez tout modifier ensuite.", "يمكن للذكاء الاصطناعي تحرير التقدير العام والملاحظات البيداغوجية والمقترحات انطلاقا من نقط الأقسام المختارة. يمكنك تعديل كل شيء بعد ذلك.", "The AI can write the overall level, the findings and the proposals from the marks of the selected classes. You can edit everything afterwards.")}</span>
-              <Button size="sm" disabled={quickAiBusy} onClick={() => void quickGenerateTexts()} className="h-8 shrink-0 gap-1 bg-violet-600 text-xs text-white hover:bg-violet-700">
+              <Button size="sm" disabled={quickAiBusy} onClick={() => void quickGenerateTexts()} className="h-8 shrink-0 gap-1 bg-primary text-xs text-primary-foreground hover:bg-primary/90">
                 {quickAiBusy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Sparkles className="h-3.5 w-3.5" />}
                 {quickAiBusy ? tx("Rédaction…", "جارٍ التحرير…", "Writing…") : tx("Générer avec l'IA", "التوليد بالذكاء الاصطناعي", "Generate with AI")}
               </Button>
             </div>
           )}
           {/* Barre d'action supérieure */}
-          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 bg-white dark:bg-slate-900 p-4 rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm">
+          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 bg-card p-4 rounded-lg border border-border shadow-sm">
             <div>
-              <h3 className="font-semibold text-slate-900 dark:text-white text-sm">
+              <h3 className="font-semibold text-foreground text-sm">
                 {t.tabObservations}
               </h3>
-              <p className="text-xs text-slate-500 mt-0.5">
+              <p className="text-xs text-muted-foreground mt-0.5">
                 {lang === "ar"
                   ? "تعديل الملاحظات البيداغوجية، مكونات الرائز التشخيصي، ومقترحات الدعم والمعالجة."
                   : lang === "en"
@@ -2206,9 +2132,9 @@ export const DiagnosticEvaluation: React.FC = () => {
                 variant="outline"
                 size="sm"
                 onClick={() => handleLoadDefaultTemplatesForLang(lang)}
-                className="text-xs gap-1.5 border-slate-200 dark:border-slate-800"
+                className="text-xs gap-1.5 border-border"
               >
-                <Sparkles className="w-3.5 h-3.5 text-amber-600" />
+                <Sparkles className="w-3.5 h-3.5" />
                 <span>
                   {lang === "ar"
                     ? "استيراد النماذج الافتراضية بالعربية"
@@ -2221,7 +2147,7 @@ export const DiagnosticEvaluation: React.FC = () => {
               <Button
                 size="sm"
                 onClick={handleSaveConfig}
-                className="text-xs gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold shadow-xs"
+                className="text-xs gap-1.5 font-semibold shadow-xs"
               >
                 <CheckCircle className="w-3.5 h-3.5" />
                 <span>{lang === "ar" ? "حفظ التغييرات" : lang === "en" ? "Save Changes" : "Enregistrer les modifications"}</span>
@@ -2231,7 +2157,7 @@ export const DiagnosticEvaluation: React.FC = () => {
 
           <Card>
             <CardHeader>
-              <CardTitle className="text-base font-semibold">{t.globalAppreciationTitle}</CardTitle>
+              <CardTitle className="font-semibold">{t.globalAppreciationTitle}</CardTitle>
               <CardDescription className="text-xs">{t.globalAppreciationSubtitle}</CardDescription>
             </CardHeader>
             <CardContent className="space-y-3">
@@ -2249,7 +2175,7 @@ export const DiagnosticEvaluation: React.FC = () => {
                   onClick={() => updateLangContent(() => ({ appreciation_globale: translateAppreciation(reportStats.default_appreciation, lang) }))}
                   className="text-xs gap-1.5"
                 >
-                  <Sparkles className="w-3.5 h-3.5 text-indigo-600" />
+                  <Sparkles className="w-3.5 h-3.5 text-primary" />
                   <span>{t.useCalculatedAppreciationBtn} ({translateAppreciation(reportStats.default_appreciation, lang)})</span>
                 </Button>
               </div>
@@ -2259,11 +2185,11 @@ export const DiagnosticEvaluation: React.FC = () => {
           <Card>
             <CardHeader className="flex flex-row items-center justify-between">
               <div>
-                <CardTitle className="text-base font-semibold">{t.testCompositionTitle}</CardTitle>
+                <CardTitle className="font-semibold">{t.testCompositionTitle}</CardTitle>
                 <CardDescription className="text-xs">{t.testCompositionSubtitle}</CardDescription>
               </div>
               <Button size="sm" variant="outline" onClick={handleAddExercise} className="gap-1.5 text-xs">
-                <PlusCircle className="w-4 h-4 text-emerald-600" />
+                <PlusCircle className="w-4 h-4" />
                 <span>{t.addExerciseBtn}</span>
               </Button>
             </CardHeader>
@@ -2280,7 +2206,7 @@ export const DiagnosticEvaluation: React.FC = () => {
               </div>
 
               {langContent.exercices.map((ex, idx) => (
-                <div key={idx} className="flex items-start gap-2 p-3 bg-slate-50 dark:bg-slate-800/40 rounded-xl border border-slate-200 dark:border-slate-800">
+                <div key={idx} className="flex items-start gap-2 p-3 bg-muted/50 rounded-lg border border-border">
                   <Input
                     value={ex.titre}
                     onChange={(e) => handleUpdateExercise(idx, "titre", e.target.value)}
@@ -2299,7 +2225,7 @@ export const DiagnosticEvaluation: React.FC = () => {
                     variant="ghost"
                     size="sm"
                     onClick={() => handleDeleteExercise(idx)}
-                    className="h-9 w-9 p-0 text-rose-500 hover:text-rose-700 hover:bg-rose-50"
+                    className="h-9 w-9 p-0 text-muted-foreground hover:text-destructive"
                   >
                     <Trash2 className="w-4 h-4" />
                   </Button>
@@ -2311,18 +2237,18 @@ export const DiagnosticEvaluation: React.FC = () => {
           <Card>
             <CardHeader className="flex flex-row items-center justify-between">
               <div>
-                <CardTitle className="text-base font-semibold">{t.observationsTitle}</CardTitle>
+                <CardTitle className="font-semibold">{t.observationsTitle}</CardTitle>
                 <CardDescription className="text-xs">{t.observationsSubtitle}</CardDescription>
               </div>
               <Button size="sm" variant="outline" onClick={handleAddObservation} className="gap-1.5 text-xs">
-                <PlusCircle className="w-4 h-4 text-emerald-600" />
+                <PlusCircle className="w-4 h-4" />
                 <span>{t.addObservationBtn}</span>
               </Button>
             </CardHeader>
             <CardContent className="space-y-2">
               {langContent.observations.map((obs, idx) => (
                 <div key={idx} className="flex items-start gap-2">
-                  <span className="font-semibold text-slate-400 mt-2 text-sm">➢</span>
+                  <span className="font-semibold text-muted-foreground mt-2 text-sm">➢</span>
                   <Textarea
                     value={obs}
                     onChange={(e) => handleUpdateObservation(idx, e.target.value)}
@@ -2335,7 +2261,7 @@ export const DiagnosticEvaluation: React.FC = () => {
                     variant="ghost"
                     size="sm"
                     onClick={() => handleDeleteObservation(idx)}
-                    className="h-8 w-8 p-0 text-rose-500 hover:text-rose-700 hover:bg-rose-50 mt-1"
+                    className="h-8 w-8 p-0 text-muted-foreground hover:text-destructive mt-1"
                   >
                     <Trash2 className="w-4 h-4" />
                   </Button>
@@ -2347,18 +2273,18 @@ export const DiagnosticEvaluation: React.FC = () => {
           <Card>
             <CardHeader className="flex flex-row items-center justify-between">
               <div>
-                <CardTitle className="text-base font-semibold">{t.propositionsTitle}</CardTitle>
+                <CardTitle className="font-semibold">{t.propositionsTitle}</CardTitle>
                 <CardDescription className="text-xs">{t.propositionsSubtitle}</CardDescription>
               </div>
               <Button size="sm" variant="outline" onClick={handleAddProposition} className="gap-1.5 text-xs">
-                <PlusCircle className="w-4 h-4 text-emerald-600" />
+                <PlusCircle className="w-4 h-4" />
                 <span>{t.addPropositionBtn}</span>
               </Button>
             </CardHeader>
             <CardContent className="space-y-2">
               {langContent.propositions.map((prop, idx) => (
                 <div key={idx} className="flex items-start gap-2">
-                  <span className="font-semibold text-slate-400 mt-2 text-sm">➢</span>
+                  <span className="font-semibold text-muted-foreground mt-2 text-sm">➢</span>
                   <Textarea
                     value={prop}
                     onChange={(e) => handleUpdateProposition(idx, e.target.value)}
@@ -2371,7 +2297,7 @@ export const DiagnosticEvaluation: React.FC = () => {
                     variant="ghost"
                     size="sm"
                     onClick={() => handleDeleteProposition(idx)}
-                    className="h-8 w-8 p-0 text-rose-500 hover:text-rose-700 hover:bg-rose-50 mt-1"
+                    className="h-8 w-8 p-0 text-muted-foreground hover:text-destructive mt-1"
                   >
                     <Trash2 className="w-4 h-4" />
                   </Button>
@@ -2385,7 +2311,7 @@ export const DiagnosticEvaluation: React.FC = () => {
             <Button
               size="sm"
               onClick={handleSaveConfig}
-              className="text-xs gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold shadow-xs"
+              className="text-xs gap-1.5 font-semibold shadow-xs"
             >
               <CheckCircle className="w-3.5 h-3.5" />
               <span>{lang === "ar" ? "حفظ التغييرات" : lang === "en" ? "Save Changes" : "Enregistrer les modifications"}</span>
@@ -2401,9 +2327,9 @@ export const DiagnosticEvaluation: React.FC = () => {
         <div className="space-y-6">
           <Card>
             <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2 space-y-0">
-              <CardTitle className="text-base font-semibold">{t.adminConfigTitle}</CardTitle>
+              <CardTitle className="font-semibold">{t.adminConfigTitle}</CardTitle>
               <Button variant="outline" size="sm" onClick={() => { fillFromData(true); toast.success(tx("Paramètres remplis depuis vos données.", "تم ملء الإعدادات من معطياتك.", "Settings filled from your data.")); }} className="gap-1.5 text-xs">
-                <Database className="h-3.5 w-3.5 text-indigo-600" />{tx("Remplir depuis les données", "ملء من المعطيات", "Fill from data")}
+                <Database className="h-3.5 w-3.5 text-primary" />{tx("Remplir depuis les données", "ملء من المعطيات", "Fill from data")}
               </Button>
             </CardHeader>
             <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -2459,7 +2385,7 @@ export const DiagnosticEvaluation: React.FC = () => {
 
           <Card>
             <CardHeader>
-              <CardTitle className="text-base font-semibold">{t.pedagogicalConfigTitle}</CardTitle>
+              <CardTitle className="font-semibold">{t.pedagogicalConfigTitle}</CardTitle>
             </CardHeader>
             <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="space-y-1.5">
@@ -2508,7 +2434,7 @@ export const DiagnosticEvaluation: React.FC = () => {
               variant="outline"
               size="sm"
               onClick={() => setIsResetDefaultsOpen(true)}
-              className="text-xs gap-1.5 text-rose-600 border-rose-200 hover:bg-rose-50"
+              className="text-xs gap-1.5 hover:text-destructive"
             >
               <RotateCcw className="w-3.5 h-3.5" />
               <span>{t.resetDefaultsBtn}</span>
@@ -2517,7 +2443,7 @@ export const DiagnosticEvaluation: React.FC = () => {
             <Button
               size="sm"
               onClick={handleSaveConfig}
-              className="text-xs gap-1.5 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold"
+              className="text-xs gap-1.5 bg-primary hover:bg-primary/90 text-primary-foreground font-semibold"
             >
               <CheckCircle className="w-3.5 h-3.5" />
               <span>{t.saveConfigBtn}</span>
@@ -2533,8 +2459,8 @@ export const DiagnosticEvaluation: React.FC = () => {
         const L = (ar: string, fr: string, en: string) => (lang === "ar" ? ar : lang === "en" ? en : fr);
         const sectionTitle = (n: number, label: string) => (
           <div className="flex items-center gap-2 mb-2.5">
-            <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-indigo-600 text-[11px] font-semibold text-white">{n}</span>
-            <span className="text-xs font-semibold uppercase tracking-wide text-slate-700 dark:text-slate-200">{label}</span>
+            <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-primary text-[11px] font-semibold text-primary-foreground">{n}</span>
+            <span className="text-xs font-semibold uppercase tracking-wide text-foreground/80">{label}</span>
           </div>
         );
         const actionButtons = (
@@ -2542,7 +2468,7 @@ export const DiagnosticEvaluation: React.FC = () => {
             <Button
               onClick={handleDownloadPdf}
               disabled={isExportingPdf || classesForReport.length === 0}
-              className="h-10 gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs sm:text-sm"
+              className="h-10 gap-1.5 font-semibold text-xs sm:text-sm"
             >
               {isExportingPdf ? <RefreshCw className="w-4 h-4 animate-spin" /> : <Download className="w-4 h-4" />}
               <span className="truncate">{isExportingPdf ? L("جارٍ التحميل…", "Génération…", "Generating…") : L("تحميل PDF", "Télécharger PDF", "Download PDF")}</span>
@@ -2570,10 +2496,10 @@ export const DiagnosticEvaluation: React.FC = () => {
             {/* ---------------- Panneau de gestion du rapport ---------------- */}
             <aside className="space-y-3 no-print print:hidden lg:sticky lg:top-2">
               {/* Résumé + actions */}
-              <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 shadow-sm space-y-3">
+              <div className="rounded-lg border border-border bg-card p-4 shadow-sm space-y-3">
                 <div>
-                  <h3 className="text-sm font-semibold text-slate-900 dark:text-white">{L("التقرير الرسمي", "Rapport officiel", "Official report")}</h3>
-                  <p className="mt-0.5 text-xs text-slate-500">
+                  <h3 className="text-sm font-semibold text-foreground">{L("التقرير الرسمي", "Rapport officiel", "Official report")}</h3>
+                  <p className="mt-0.5 text-xs text-muted-foreground">
                     {classesForReport.length} {t.selectedClassesCount} • {reportStats.total_presents} {t.presentCountLabel}
                   </p>
                 </div>
@@ -2581,13 +2507,13 @@ export const DiagnosticEvaluation: React.FC = () => {
               </div>
 
               {/* 1. Modèle */}
-              <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 shadow-sm">
+              <div className="rounded-lg border border-border bg-card p-4 shadow-sm">
                 {sectionTitle(1, L("نموذج التقرير", "Modèle", "Template"))}
                 <div className="grid grid-cols-2 gap-2">
                   {([
                     { id: "t1" as const, title: L("النموذج 1", "Modèle 1", "Template 1"), desc: L("تقرير مفصل مع الفئات والملاحظات", "Rapport détaillé : tranches, observations, propositions", "Detailed: levels, observations, proposals") },
                     { id: "t2" as const, title: L("النموذج 2", "Modèle 2", "Template 2"), desc: L("تقرير حسب الأقسام", "Rapport par classes (<5, 5-10, 10-15, 15-20)", "By class (<5, 5-10, 10-15, 15-20)") },
-                    { id: "t3" as const, title: L("النموذج 3 ✨", "Modèle 3 ✨", "Template 3 ✨"), desc: L("تحليل التحكم في الموارد وخطة الدعم (بالذكاء الاصطناعي)", "Maîtrise par ressource, besoins des groupes, plan de remédiation (IA)", "Mastery per resource, group needs, remediation plan (AI)") },
+                    { id: "t3" as const, title: L("النموذج 3", "Modèle 3", "Template 3"), desc: L("تحليل التحكم في الموارد وخطة الدعم (بالذكاء الاصطناعي)", "Maîtrise par ressource, besoins des groupes, plan de remédiation (IA)", "Mastery per resource, group needs, remediation plan (AI)") },
                     { id: "t4" as const, title: L("النموذج 4", "Modèle 4", "Template 4"), desc: L("لوائح فئات الدعم بأسماء المتعلمين", "Groupes de besoin : listes nominatives par catégorie", "Need-based groups: named lists") },
                   ]).map(opt => (
                     <button
@@ -2596,24 +2522,24 @@ export const DiagnosticEvaluation: React.FC = () => {
                       onClick={() => setReportTemplate(opt.id)}
                       className={`text-start rounded-lg border-2 p-2.5 transition-colors ${
                         reportTemplate === opt.id
-                          ? "border-indigo-600 bg-indigo-50 dark:bg-indigo-950/40"
-                          : "border-slate-200 dark:border-slate-800 hover:border-indigo-300"
+                          ? "border-primary bg-primary/5"
+                          : "border-border hover:border-primary/30"
                       }`}
                     >
-                      <div className="flex items-center gap-1.5 text-xs font-semibold text-slate-900 dark:text-white">
-                        <span className={`h-3.5 w-3.5 shrink-0 rounded-full border-2 ${reportTemplate === opt.id ? "border-indigo-600 bg-indigo-600" : "border-slate-300"}`} />
+                      <div className="flex items-center gap-1.5 text-xs font-semibold text-foreground">
+                        <span className={`h-3.5 w-3.5 shrink-0 rounded-full border-2 ${reportTemplate === opt.id ? "border-primary bg-primary" : "border-border"}`} />
                         {opt.title}
                       </div>
-                      <p className="mt-1 text-[11px] leading-snug text-slate-500 dark:text-slate-400">{opt.desc}</p>
+                      <p className="mt-1 text-[11px] leading-snug text-muted-foreground">{opt.desc}</p>
                     </button>
                   ))}
                 </div>
               </div>
 
               {/* 2. Classes */}
-              <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 shadow-sm">
+              <div className="rounded-lg border border-border bg-card p-4 shadow-sm">
                 {sectionTitle(2, L("الأقسام المعنية", "Classes du rapport", "Classes"))}
-                <div className="grid grid-cols-3 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/50 p-0.5">
+                <div className="grid grid-cols-3 rounded-lg border border-border bg-muted/50 p-0.5">
                   {([
                     { id: "all" as const, label: t.scopeAllClasses },
                     { id: "single" as const, label: t.scopeSingleClass },
@@ -2624,7 +2550,7 @@ export const DiagnosticEvaluation: React.FC = () => {
                       type="button"
                       onClick={() => setReportScope(o.id)}
                       className={`rounded-md px-1.5 py-1.5 text-[11px] font-semibold leading-tight transition-colors ${
-                        reportScope === o.id ? "bg-indigo-600 text-white shadow-sm" : "text-slate-600 dark:text-slate-300 hover:bg-white dark:hover:bg-slate-800"
+                        reportScope === o.id ? "bg-primary text-primary-foreground shadow-sm" : "text-foreground/80 hover:bg-white"
                       }`}
                     >
                       {o.label}
@@ -2633,9 +2559,9 @@ export const DiagnosticEvaluation: React.FC = () => {
                 </div>
 
                 {appData.classes.length === 0 ? (
-                  <p className="mt-3 text-xs text-slate-500">{t.noClassesMessage}</p>
+                  <p className="mt-3 text-xs text-muted-foreground">{t.noClassesMessage}</p>
                 ) : reportScope === "all" ? (
-                  <p className="mt-3 text-xs text-slate-500 leading-relaxed">{reportClassesNames.join(" • ")}</p>
+                  <p className="mt-3 text-xs text-muted-foreground leading-relaxed">{reportClassesNames.join(" • ")}</p>
                 ) : (
                   <div className="mt-3 flex flex-wrap gap-1.5">
                     {appData.classes.map(c => {
@@ -2650,8 +2576,8 @@ export const DiagnosticEvaluation: React.FC = () => {
                           }}
                           className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-xs font-medium transition-colors ${
                             checked
-                              ? "border-indigo-400 bg-indigo-50 text-indigo-900 dark:border-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-200"
-                              : "border-slate-200 bg-white text-slate-600 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300"
+                              ? "border-primary bg-primary/5 text-primary"
+                              : "border-border bg-white text-foreground/80"
                           }`}
                         >
                           {checked && <Check className="h-3 w-3" />}
@@ -2662,8 +2588,8 @@ export const DiagnosticEvaluation: React.FC = () => {
                     })}
                     {reportScope === "custom" && (
                       <div className="flex w-full gap-1 pt-1">
-                        <Button variant="ghost" size="sm" onClick={() => setSelectedClassIds(appData.classes.map(c => c.id))} className="h-7 px-2 text-[11px] text-indigo-600">{t.selectAllBtn}</Button>
-                        <Button variant="ghost" size="sm" onClick={() => setSelectedClassIds([])} className="h-7 px-2 text-[11px] text-slate-500">{t.deselectAllBtn}</Button>
+                        <Button variant="ghost" size="sm" onClick={() => setSelectedClassIds(appData.classes.map(c => c.id))} className="h-7 px-2 text-[11px] text-primary">{t.selectAllBtn}</Button>
+                        <Button variant="ghost" size="sm" onClick={() => setSelectedClassIds([])} className="h-7 px-2 text-[11px] text-muted-foreground">{t.deselectAllBtn}</Button>
                       </div>
                     )}
                   </div>
@@ -2671,7 +2597,7 @@ export const DiagnosticEvaluation: React.FC = () => {
               </div>
 
               {/* 3. Contenu */}
-              <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 shadow-sm space-y-3">
+              <div className="rounded-lg border border-border bg-card p-4 shadow-sm space-y-3">
                 {sectionTitle(3, L("المحتوى", "Contenu", "Content"))}
                 <DiagnosticAiPanel
                     config={appData.config}
@@ -2711,7 +2637,7 @@ export const DiagnosticEvaluation: React.FC = () => {
                       onChartBg={setChartBgTheme}
                     />
                     <Button variant="outline" size="sm" onClick={() => guardLeave(() => setCurrentTab("observations"))} className="w-full justify-start gap-1.5 text-xs">
-                      <Edit3 className="w-3.5 h-3.5 text-indigo-600" />
+                      <Edit3 className="w-3.5 h-3.5 text-primary" />
                       {L("تعديل الملاحظات والمقترحات (4)", "Modifier observations & propositions (onglet 4)", "Edit observations & proposals (tab 4)")}
                     </Button>
                   </>
@@ -2729,12 +2655,12 @@ export const DiagnosticEvaluation: React.FC = () => {
                       classNames={classesForReport.map(c => c.nom)}
                     />
                     <Button variant="outline" size="sm" onClick={() => setShowTemplate2Texts(v => !v)} className="w-full justify-start gap-1.5 text-xs">
-                      <Edit3 className="w-3.5 h-3.5 text-indigo-600" />
+                      <Edit3 className="w-3.5 h-3.5 text-primary" />
                       {L("تخصيص نصوص النموذج 2", "Personnaliser les textes du modèle 2", "Customise template 2 texts")}
                     </Button>
                     {showTemplate2Texts && (
                       <div className="space-y-3">
-                        <p className="text-[11px] text-slate-500">
+                        <p className="text-[11px] text-muted-foreground">
                           {L(
                             "اترك الحقل فارغا لاستعمال النص التلقائي.",
                             "Laissez un champ vide pour utiliser le texte automatique.",
@@ -2774,13 +2700,13 @@ export const DiagnosticEvaluation: React.FC = () => {
               </div>
 
               {/* 4. Informations */}
-              <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 shadow-sm">
+              <div className="rounded-lg border border-border bg-card p-4 shadow-sm">
                 {sectionTitle(4, L("معلومات التقرير", "Informations", "Information"))}
                 <dl className="space-y-1.5 text-xs">
                   {infoRows.map(r => (
                     <div key={r.label} className="flex items-start justify-between gap-3">
-                      <dt className="shrink-0 text-slate-500">{r.label}</dt>
-                      <dd className={`text-end font-medium break-words min-w-0 ${r.value ? "text-slate-900 dark:text-slate-100" : "text-amber-600"}`}>
+                      <dt className="shrink-0 text-muted-foreground">{r.label}</dt>
+                      <dd className={`text-end font-medium break-words min-w-0 ${r.value ? "text-foreground" : "text-amber-600"}`}>
                         {r.value || L("غير محدد", "À compléter", "Missing")}
                       </dd>
                     </div>
@@ -2809,14 +2735,14 @@ export const DiagnosticEvaluation: React.FC = () => {
 
             {/* ---------------- Aperçu A4 ---------------- */}
             <section className="min-w-0 space-y-2">
-              <div className="flex items-center justify-between gap-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-3 py-2 shadow-sm no-print print:hidden">
+              <div className="flex items-center justify-between gap-2 rounded-lg border border-border bg-white px-3 py-2 shadow-sm no-print print:hidden">
                 <div className="flex items-center gap-2 min-w-0">
-                  <Eye className="w-4 h-4 shrink-0 text-indigo-600" />
-                  <span className="truncate text-xs font-semibold text-slate-700 dark:text-slate-200">
+                  <Eye className="w-4 h-4 shrink-0 text-primary" />
+                  <span className="truncate text-xs font-semibold text-foreground/80">
                     {L("معاينة (A4)", "Aperçu (A4)", "Preview (A4)")} — {L("النموذج", "Modèle", "Template")} {reportTemplate.slice(1)}
                   </span>
                 </div>
-                <div className="inline-flex shrink-0 rounded-md bg-slate-100 dark:bg-slate-800 p-0.5">
+                <div className="inline-flex shrink-0 rounded-md bg-muted p-0.5">
                   {([
                     { v: true, label: L("ملاءمة", "Ajuster", "Fit") },
                     { v: false, label: "100%" },
@@ -2825,7 +2751,7 @@ export const DiagnosticEvaluation: React.FC = () => {
                       key={String(o.v)}
                       type="button"
                       onClick={() => setPreviewFit(o.v)}
-                      className={`rounded px-2.5 py-1 text-[11px] font-semibold ${previewFit === o.v ? "bg-white dark:bg-slate-900 shadow-sm text-slate-900 dark:text-white" : "text-slate-500"}`}
+                      className={`rounded px-2.5 py-1 text-[11px] font-semibold ${previewFit === o.v ? "bg-white shadow-sm text-foreground" : "text-muted-foreground"}`}
                     >
                       {o.label}
                     </button>
@@ -2834,11 +2760,11 @@ export const DiagnosticEvaluation: React.FC = () => {
               </div>
 
               {classesForReport.length === 0 ? (
-                <div className="rounded-xl border border-dashed border-slate-300 dark:border-slate-700 p-10 text-center text-sm text-slate-500">
+                <div className="rounded-lg border border-dashed border-border p-10 text-center text-sm text-muted-foreground">
                   {L("أضف قسماً أو اختر الأقسام لعرض التقرير.", "Ajoutez ou sélectionnez des classes pour afficher le rapport.", "Add or select classes to display the report.")}
                 </div>
               ) : (
-                <div className="overflow-hidden rounded-xl border border-slate-200 dark:border-slate-800">
+                <div className="overflow-hidden rounded-lg border border-border">
                   <ReportScaler fit={previewFit} disabled={isExportingPdf}>
                     {reportTemplate === "t3" ? (
                       <DiagnosticReportTemplate3 config={appData.config} classes={classesForReport} lang={lang} includeGraphs={includeGraphsInReport} />
@@ -2906,7 +2832,7 @@ export const DiagnosticEvaluation: React.FC = () => {
 
           <DialogFooter>
             <Button variant="outline" size="sm" onClick={() => setIsAddClassOpen(false)}>Annuler</Button>
-            <Button size="sm" onClick={handleAddClass} className="bg-indigo-600 text-white hover:bg-indigo-700">{t.addClassBtn}</Button>
+            <Button size="sm" onClick={handleAddClass} className="bg-primary text-primary-foreground hover:bg-primary/90">{t.addClassBtn}</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
@@ -2939,7 +2865,7 @@ export const DiagnosticEvaluation: React.FC = () => {
           )}
           <DialogFooter>
             <Button variant="outline" size="sm" onClick={() => setEditingClass(null)}>Annuler</Button>
-            <Button size="sm" onClick={handleUpdateClass} className="bg-indigo-600 text-white">{t.editClassBtn}</Button>
+            <Button size="sm" onClick={handleUpdateClass} className="bg-primary text-primary-foreground">{t.editClassBtn}</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
@@ -2983,7 +2909,7 @@ export const DiagnosticEvaluation: React.FC = () => {
 
           <DialogFooter>
             <Button variant="outline" size="sm" onClick={() => setIsAddStudentOpen(false)}>Annuler</Button>
-            <Button size="sm" onClick={handleAddStudent} className="bg-indigo-600 text-white">{t.addStudentBtn}</Button>
+            <Button size="sm" onClick={handleAddStudent} className="bg-primary text-primary-foreground">{t.addStudentBtn}</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
@@ -3156,8 +3082,8 @@ export const DiagnosticEvaluation: React.FC = () => {
       <Dialog open={isQuickEditConfigOpen} onOpenChange={setIsQuickEditConfigOpen}>
         <DialogContent className="w-[95vw] max-w-xl max-h-[90vh] overflow-y-auto" dir={getDirection()}>
           <DialogHeader>
-            <DialogTitle className="flex items-center gap-2 text-base font-semibold text-indigo-700 dark:text-indigo-400">
-              <Edit3 className="w-5 h-5 text-indigo-600" />
+            <DialogTitle className="flex items-center gap-2 text-base font-semibold text-primary">
+              <Edit3 className="w-5 h-5 text-primary" />
               {lang === "ar" ? "تعديل فترة ومعلومات التقرير الرسمي" : "Modifier la période & informations du rapport"}
             </DialogTitle>
             <DialogDescription className="text-xs">
@@ -3169,13 +3095,13 @@ export const DiagnosticEvaluation: React.FC = () => {
 
           {editConfigDraft && (
             <div className="space-y-4 py-2">
-              <div className="space-y-1.5 p-3 bg-indigo-50/60 dark:bg-indigo-950/30 border border-indigo-200 dark:border-indigo-800 rounded-xl">
+              <div className="space-y-1.5 p-3 bg-primary/5 border border-primary/30 rounded-lg">
                 <div className="flex items-center justify-between">
-                  <Label className="text-xs font-semibold text-indigo-900 dark:text-indigo-300 flex items-center gap-1.5">
-                    <Calendar className="w-3.5 h-3.5 text-indigo-600" />
+                  <Label className="text-xs font-semibold text-primary flex items-center gap-1.5">
+                    <Calendar className="w-3.5 h-3.5 text-primary" />
                     {lang === "ar" ? "فترة التقويم التشخيصي (المادة 08) :" : "Période du diagnostic (Article 08) :"}
                   </Label>
-                  <Badge variant="outline" className="text-[10px] border-indigo-300 text-indigo-700">
+                  <Badge variant="outline" className="text-[10px] border-primary/30 text-primary">
                     {lang === "ar" ? "المادة 08" : "Article 08"}
                   </Badge>
                 </div>
@@ -3183,7 +3109,7 @@ export const DiagnosticEvaluation: React.FC = () => {
                   value={editConfigDraft.periode_diagnostic || ""}
                   onChange={(e) => setEditConfigDraft({ ...editConfigDraft, periode_diagnostic: e.target.value })}
                   placeholder="ex: 01 au 09 octobre 2026 ou 15 au 25 septembre 2026"
-                  className="text-xs bg-white dark:bg-slate-900 font-semibold"
+                  className="text-xs bg-white font-semibold"
                 />
                 {/* Raccourcis rapides */}
                 <div className="flex items-center gap-1.5 pt-1 flex-wrap">
@@ -3200,7 +3126,7 @@ export const DiagnosticEvaluation: React.FC = () => {
                       variant="ghost"
                       size="sm"
                       onClick={() => setEditConfigDraft({ ...editConfigDraft, periode_diagnostic: p })}
-                      className="h-5 px-2 text-[10px] text-indigo-700 bg-white/80 dark:bg-indigo-900/40 hover:bg-indigo-100 border border-indigo-200 dark:border-indigo-700 rounded-md"
+                      className="h-5 px-2 text-[10px] text-primary bg-white/80 hover:bg-primary/10 border border-primary/30 rounded-md"
                     >
                       {p}
                     </Button>
@@ -3271,7 +3197,7 @@ export const DiagnosticEvaluation: React.FC = () => {
                   ));
                 }
               }}
-              className="bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-xs"
+              className="bg-primary hover:bg-primary/90 text-primary-foreground font-semibold text-xs"
             >
               {tx("Enregistrer et actualiser le rapport", "حفظ وتحديث التقرير", "Save and update the report")}
             </Button>
@@ -3324,7 +3250,7 @@ export const DiagnosticEvaluation: React.FC = () => {
                 setPendingLeave(null);
                 if (ok) action?.();
               }}
-              className="bg-emerald-600 hover:bg-emerald-700 text-white"
+              className=""
             >
               {savingNotes && <Loader2 className="h-4 w-4 animate-spin" />}
               {tx("Enregistrer", "حفظ", "Save")}

@@ -229,7 +229,7 @@ export function Section({
   empty?: string;
 }) {
   return (
-    <section id={id} className="scroll-mt-20 overflow-hidden rounded-xl border bg-card">
+    <section id={id} className="scroll-mt-20 overflow-hidden rounded-lg border bg-card">
       <header className="flex items-center gap-2 border-b px-4 py-3 sm:px-5">
         <Icon className="h-4 w-4 text-muted-foreground" />
         <h2 className="text-sm font-semibold">{title}</h2>
@@ -285,7 +285,7 @@ export function StudentCourseCards({ items, tr }: { items: CourseCardData[]; tr:
   return (
     <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
       {items.map((c) => (
-        <article key={c.id} className="group relative flex flex-col overflow-hidden rounded-xl border bg-card transition-colors hover:border-foreground/20">
+        <article key={c.id} className="group relative flex flex-col overflow-hidden rounded-lg border bg-card transition-colors hover:border-foreground/20">
           <div className="pointer-events-none">{c.cover}</div>
           <div className="flex flex-1 flex-col p-4">
             <div className="flex items-center justify-between gap-2">

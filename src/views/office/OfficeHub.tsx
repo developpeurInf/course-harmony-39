@@ -27,21 +27,21 @@ export default function OfficeHub() {
   return (
     <div className="mx-auto w-full max-w-6xl space-y-8 p-4 sm:p-8">
       <div>
-        <h1 className="text-2xl font-semibold">{L("Outils Office", "أدوات أوفيس", "Office tools")}</h1>
-        <p className="mt-1 text-sm text-muted-foreground">{L("Créez et modifiez vos documents directement dans le navigateur, sans rien installer.", "أنشئ وثائقك وعدّلها مباشرة في المتصفح دون تثبيت أي شيء.", "Create and edit your documents right in the browser, nothing to install.")}</p>
+        <h1 className="text-xl font-semibold tracking-tight text-foreground">{L("Outils Office", "أدوات أوفيس", "Office tools")}</h1>
+        <p className="mt-1 max-w-2xl text-sm text-muted-foreground">{L("Créez et modifiez vos documents directement dans le navigateur, sans rien installer.", "أنشئ وثائقك وعدّلها مباشرة في المتصفح دون تثبيت أي شيء.", "Create and edit your documents right in the browser, nothing to install.")}</p>
       </div>
       <div className="grid gap-4 md:grid-cols-3">
         {apps.map(({ app, title, desc }) => {
           const Icon = APP_ICON[app];
           const m = OFFICE_ACCENT[app];
           return (
-            <Link key={app} to={ROUTE[app]} {...warmProps(app)} className="group flex flex-col rounded-xl border bg-card p-5 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md">
-              <span className="flex h-12 w-12 items-center justify-center rounded-xl text-white shadow" style={{ background: m.accent }}>
-                <Icon className="h-6 w-6" strokeWidth={1.6} />
+            <Link key={app} to={ROUTE[app]} {...warmProps(app)} className="group flex flex-col rounded-lg border bg-card p-4 transition-colors hover:border-foreground/20">
+              <span className="flex h-9 w-9 items-center justify-center rounded-md border bg-muted/60" style={{ color: m.accent }}>
+                <Icon className="h-5 w-5" strokeWidth={1.6} />
               </span>
-              <span className="mt-4 text-lg font-semibold">{title}</span>
+              <span className="mt-3 text-sm font-semibold">{title}</span>
               <span className="mt-1 flex-1 text-sm text-muted-foreground">{desc}</span>
-              <span className="mt-4 inline-flex items-center gap-1 text-sm font-medium" style={{ color: m.accent }}>
+              <span className="mt-3 inline-flex items-center gap-1 text-sm font-medium text-primary">
                 {L("Ouvrir", "فتح", "Open")} <ArrowRight className="h-4 w-4 transition group-hover:translate-x-0.5 rtl:rotate-180" />
               </span>
             </Link>
@@ -50,8 +50,8 @@ export default function OfficeHub() {
       </div>
       {recent.length > 0 && (
         <section>
-          <h2 className="mb-3 flex items-center gap-2 text-sm font-semibold text-muted-foreground"><Clock className="h-4 w-4" /> {L("Récents", "الملفات الأخيرة", "Recent")}</h2>
-          <div className="divide-y rounded-xl border bg-card">
+          <h2 className="mb-3 flex items-center gap-2 text-sm font-semibold text-muted-foreground">{L("Récents", "الملفات الأخيرة", "Recent")}</h2>
+          <div className="divide-y rounded-lg border bg-card">
             {recent.map((r) => {
               const Icon = APP_ICON[r.app];
               return (

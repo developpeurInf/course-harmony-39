@@ -66,7 +66,7 @@ export function TodayCard() {
   const nothing = !d.copies && !d.short_answers && !d.closing.length && !d.attendance.length && !d.inactive.length && !d.low.length;
 
   return (
-    <section className="rounded-xl border bg-card p-4">
+    <section className="rounded-lg border bg-card p-4">
       <div className="mb-3 flex items-center justify-between gap-2">
         <h2 className="text-sm font-semibold">{tr("À faire aujourd'hui", "مهام اليوم", "To do today")}</h2>
         <Popover>
@@ -95,12 +95,12 @@ export function TodayCard() {
             <div className="space-y-1.5 rounded-lg border p-3">
               {d.copies > 0 && (
                 <Link to="/exercises" className="flex items-center gap-2 text-sm hover:underline">
-                  <FileCheck2 className="h-4 w-4 text-primary" />{tr(`${d.copies} copie(s) d'exercice à corriger`, `${d.copies} ورقة تمرين للتصحيح`, `${d.copies} exercise cop(ies) to grade`)}
+                  <FileCheck2 className="h-4 w-4 text-muted-foreground" />{tr(`${d.copies} copie(s) d'exercice à corriger`, `${d.copies} ورقة تمرين للتصحيح`, `${d.copies} exercise cop(ies) to grade`)}
                 </Link>
               )}
               {d.short_answers > 0 && (
                 <Link to="/exams" className="flex items-center gap-2 text-sm hover:underline">
-                  <ClipboardList className="h-4 w-4 text-primary" />{tr(`${d.short_answers} réponse(s) courte(s) à corriger`, `${d.short_answers} إجابة قصيرة للتصحيح`, `${d.short_answers} short answer(s) to grade`)}
+                  <ClipboardList className="h-4 w-4 text-muted-foreground" />{tr(`${d.short_answers} réponse(s) courte(s) à corriger`, `${d.short_answers} إجابة قصيرة للتصحيح`, `${d.short_answers} short answer(s) to grade`)}
                 </Link>
               )}
             </div>

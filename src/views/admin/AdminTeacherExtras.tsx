@@ -40,7 +40,7 @@ export function ActivityTab({ teacherId }: { teacherId: string }) {
   if (error) {
     return <p className="rounded-lg border border-dashed p-4 text-sm text-muted-foreground">{L("Activité indisponible : appliquez la migration « outils d'administration ».", "النشاط غير متاح: طبّق ترحيل « أدوات الإدارة ».", "Activity unavailable: apply the “admin tools” migration.")} ({error})</p>;
   }
-  if (!act) return <div className="h-40 animate-pulse rounded-xl bg-muted" />;
+  if (!act) return <div className="h-40 animate-pulse rounded-lg bg-muted" />;
 
   const tiles = [
     { icon: Layers, label: L("Classes", "الأقسام", "Classes"), value: act.classes },
@@ -56,19 +56,19 @@ export function ActivityTab({ teacherId }: { teacherId: string }) {
     <div className="space-y-4">
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
         {tiles.map(t => (
-          <div key={t.label} className="rounded-xl border bg-card p-3">
+          <div key={t.label} className="rounded-lg border bg-card p-3">
             <t.icon className="mb-1 h-4 w-4 text-muted-foreground" />
             <p className="text-lg font-semibold tabular-nums">{t.value}</p>
             <p className="text-xs text-muted-foreground">{t.label}</p>
           </div>
         ))}
-        <div className="rounded-xl border bg-card p-3">
+        <div className="rounded-lg border bg-card p-3">
           <p className="text-xs text-muted-foreground">{L("Dernier cours créé", "آخر درس", "Last course created")}</p>
           <p className="mt-1 text-sm font-semibold">{act.last_course_at ? fmtDate(act.last_course_at, lang) : "—"}</p>
         </div>
       </div>
 
-      <section className="rounded-xl border bg-card">
+      <section className="rounded-lg border bg-card">
         <h2 className="border-b px-4 py-2.5 text-sm font-semibold">{L("Ses classes", "أقسامه", "Their classes")}</h2>
         {(act.rooms || []).length === 0 ? (
           <p className="px-4 py-3 text-sm text-muted-foreground">{L("Aucune classe.", "لا توجد أقسام.", "No class.")}</p>
@@ -84,7 +84,7 @@ export function ActivityTab({ teacherId }: { teacherId: string }) {
         )}
       </section>
 
-      <section className="rounded-xl border bg-card">
+      <section className="rounded-lg border bg-card">
         <h2 className="border-b px-4 py-2.5 text-sm font-semibold">{L("Ce que voit ce professeur", "ما يراه هذا الأستاذ", "What this teacher sees")}</h2>
         <p className="px-4 pt-3 text-xs text-muted-foreground">
           {L("Aperçu du menu selon son offre et ses exceptions (les modules désactivés pour toute l'application restent masqués).", "معاينة القائمة حسب عرضه واستثناءاته (الوحدات المعطلة في التطبيق كله تبقى مخفية).", "Menu preview from their plan and exceptions (modules disabled app-wide stay hidden).")}
@@ -175,7 +175,7 @@ export function NotesTab({ teacherId, ask }: { teacherId: string; ask: (o: Confi
 
   return (
     <div className="space-y-3">
-      <div className="rounded-xl border bg-card p-3">
+      <div className="rounded-lg border bg-card p-3">
         <Textarea rows={3} value={text} onChange={e => setText(e.target.value)} maxLength={2000}
           placeholder={L("Appel du 12/10 : souhaite passer à l'offre annuelle en janvier…", "مكالمة 12/10: يرغب في الانتقال إلى العرض السنوي في يناير…", "Call on 12/10: wants the yearly plan in January…")}
           aria-label={L("Nouvelle note", "ملاحظة جديدة", "New note")} />
@@ -184,13 +184,13 @@ export function NotesTab({ teacherId, ask }: { teacherId: string; ask: (o: Confi
         </div>
       </div>
       {notes === null ? (
-        <div className="h-20 animate-pulse rounded-xl bg-muted" />
+        <div className="h-20 animate-pulse rounded-lg bg-muted" />
       ) : notes.length === 0 ? (
         <p className="text-sm text-muted-foreground">{L("Aucune note. Les notes ne sont visibles que par l'administration.", "لا توجد ملاحظات. الملاحظات مرئية للإدارة فقط.", "No note. Notes are only visible to admins.")}</p>
       ) : (
         <ul className="space-y-2">
           {notes.map(n => (
-            <li key={n.id} className={`rounded-xl border p-3 text-sm ${n.pinned ? "border-amber-300 bg-amber-50 dark:border-amber-900 dark:bg-amber-950/30" : "bg-card"}`}>
+            <li key={n.id} className={`rounded-lg border p-3 text-sm ${n.pinned ? "border-amber-300 bg-amber-50 dark:border-amber-900 dark:bg-amber-950/30" : "bg-card"}`}>
               <p className="whitespace-pre-line">{n.body}</p>
               <div className="mt-2 flex items-center justify-between gap-2 text-xs text-muted-foreground">
                 <span>{fmtDate(n.created_at, lang)}{n.created_by && names[n.created_by] ? ` · ${names[n.created_by]}` : ""}</span>

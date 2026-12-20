@@ -39,9 +39,9 @@ export function ParentMessagesCard() {
   };
 
   return (
-    <section className="rounded-xl border bg-card p-4">
+    <section className="rounded-lg border bg-card p-4">
       <div className="mb-2 flex items-center justify-between gap-2">
-        <h2 className="flex items-center gap-2 text-sm font-semibold"><MessageSquare className="h-4 w-4 text-primary" />{tr("Messages des parents", "رسائل الآباء", "Messages from parents")}</h2>
+        <h2 className="flex items-center gap-2 text-sm font-semibold">{tr("Messages des parents", "رسائل الآباء", "Messages from parents")}</h2>
         <Button variant="ghost" size="sm" className="h-7 text-xs" onClick={() => setAll(v => !v)}>{all ? tr("Non lus seulement", "غير المقروءة فقط", "Unread only") : tr("Tout afficher", "عرض الكل", "Show all")}</Button>
       </div>
       {rows.length === 0 ? <p className="text-sm text-muted-foreground">{tr("Aucun message.", "لا توجد رسائل.", "No message.")}</p> : (

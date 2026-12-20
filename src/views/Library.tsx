@@ -73,12 +73,12 @@ export default function Library() {
   const statusLabel = (s: string) => s === "approved" ? tr("Publié", "منشور", "Published") : s === "rejected" ? tr("Refusé", "مرفوض", "Rejected") : tr("En validation", "قيد المصادقة", "Under review");
 
   return (
-    <div className="space-y-5 animate-fade-in">
+    <div className="space-y-5">
       <div>
-        <h1 className="flex items-center gap-2 text-2xl font-semibold tracking-tight"><LibraryBig className="h-6 w-6 text-muted-foreground" />{tr("Bibliothèque partagée", "المكتبة المشتركة", "Shared library")}</h1>
-        <p className="mt-1 text-sm text-muted-foreground">{tr("Cours, quiz et fiches partagés par d'autres professeurs et validés par l'administration. Partagez les vôtres avec le bouton « Partager ».", "دروس واختبارات وجذاذات يشاركها أساتذة آخرون وتصادق عليها الإدارة. شارك محتواك بزر « مشاركة ».", "Courses, quizzes and plans shared by other teachers and reviewed by the administration. Share yours with the “Share” button.")}</p>
+        <h1 className="text-xl font-semibold tracking-tight text-foreground">{tr("Bibliothèque partagée", "المكتبة المشتركة", "Shared library")}</h1>
+        <p className="mt-1 max-w-2xl text-sm text-muted-foreground">{tr("Cours, quiz et fiches partagés par d'autres professeurs et validés par l'administration. Partagez les vôtres avec le bouton « Partager ».", "دروس واختبارات وجذاذات يشاركها أساتذة آخرون وتصادق عليها الإدارة. شارك محتواك بزر « مشاركة ».", "Courses, quizzes and plans shared by other teachers and reviewed by the administration. Share yours with the “Share” button.")}</p>
       </div>
-      {error && <p className="rounded-xl border border-dashed p-4 text-sm text-muted-foreground">{tr("Disponible après la mise à jour de la base de données (migration 20261107090000).", "متاحة بعد تحديث قاعدة البيانات.", "Available after the database update.")}</p>}
+      {error && <p className="rounded-lg border border-dashed p-4 text-sm text-muted-foreground">{tr("Disponible après la mise à jour de la base de données (migration 20261107090000).", "متاحة بعد تحديث قاعدة البيانات.", "Available after the database update.")}</p>}
 
       <div className="flex flex-wrap gap-2">
         <div className="inline-flex rounded-lg border p-0.5">
@@ -101,11 +101,11 @@ export default function Library() {
       </div>
 
       {items === null ? <div className="flex justify-center py-10"><Loader2 className="h-6 w-6 animate-spin" /></div> : shown.length === 0 ? (
-        <p className="rounded-xl border border-dashed p-8 text-center text-sm text-muted-foreground">{tab === "mine" ? tr("Vous n'avez rien partagé. Utilisez « Partager » sur un cours, un quiz ou une fiche.", "لم تشارك شيئا بعد. استعمل « مشاركة » على درس أو اختبار أو جذاذة.", "You haven't shared anything. Use “Share” on a course, quiz or plan.") : tr("Aucun contenu pour l'instant.", "لا يوجد محتوى حاليا.", "No content yet.")}</p>
+        <p className="rounded-lg border border-dashed p-8 text-center text-sm text-muted-foreground">{tab === "mine" ? tr("Vous n'avez rien partagé. Utilisez « Partager » sur un cours, un quiz ou une fiche.", "لم تشارك شيئا بعد. استعمل « مشاركة » على درس أو اختبار أو جذاذة.", "You haven't shared anything. Use “Share” on a course, quiz or plan.") : tr("Aucun contenu pour l'instant.", "لا يوجد محتوى حاليا.", "No content yet.")}</p>
       ) : (
         <ul className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
           {shown.map(i => (
-            <li key={i.id} className="flex flex-col rounded-xl border bg-card p-4">
+            <li key={i.id} className="flex flex-col rounded-lg border bg-card p-4">
               <div className="mb-1 flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
                 <span className="rounded bg-muted px-1.5 py-0.5 font-semibold">{kindLabel(i.kind, tr)}</span>
                 {i.level && <span>{i.level}</span>}

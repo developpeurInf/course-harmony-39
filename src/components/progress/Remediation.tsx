@@ -41,20 +41,20 @@ export function RemediationButton({ submissionId, language, tr, size = "sm" }: {
   if (!sf?.remediation) return null;
   return (
     <>
-      <Button size={size} variant="outline" className="gap-1.5" onClick={run}><Sparkles className="h-4 w-4 text-violet-600" />{tr("M'entraîner sur mes erreurs", "التدرب على أخطائي", "Practise my mistakes")}</Button>
+      <Button size={size} variant="outline" className="gap-1.5" onClick={run}><Sparkles className="h-4 w-4 text-muted-foreground" />{tr("M'entraîner sur mes erreurs", "التدرب على أخطائي", "Practise my mistakes")}</Button>
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="max-h-[90vh] max-w-2xl overflow-y-auto">
           <DialogHeader>
-            <DialogTitle className="flex items-center gap-2"><Sparkles className="h-5 w-5 text-violet-600" />{tr("Exercices pour progresser", "تمارين للتقدم", "Exercises to improve")}</DialogTitle>
+            <DialogTitle className="flex items-center gap-2"><Sparkles className="h-5 w-5 text-primary" />{tr("Exercices pour progresser", "تمارين للتقدم", "Exercises to improve")}</DialogTitle>
             <DialogDescription>{tr("Préparés par l'IA à partir de tes erreurs. Essaie d'abord seul, puis regarde l'indice et la correction.", "أعدها الذكاء الاصطناعي انطلاقا من أخطائك. حاول أولا وحدك ثم انظر إلى التلميح والتصحيح.", "Prepared by AI from your mistakes. Try alone first, then look at the hint and the answer.")}</DialogDescription>
           </DialogHeader>
           {busy || !data ? (
             <div className="flex flex-col items-center gap-2 py-10 text-sm text-muted-foreground"><Loader2 className="h-6 w-6 animate-spin" />{tr("Préparation des exercices…", "جارٍ إعداد التمارين…", "Preparing exercises…")}</div>
           ) : (
             <div className="space-y-3">
-              <p className="rounded-lg bg-violet-50 p-3 text-sm dark:bg-violet-950/30"><MathText text={data.summary} /></p>
+              <p className="rounded-lg bg-primary/5 p-3 text-sm"><MathText text={data.summary} /></p>
               {data.exercises.map((x, i) => (
-                <div key={i} className="rounded-xl border p-3">
+                <div key={i} className="rounded-lg border p-3">
                   <p className="text-xs font-semibold text-muted-foreground">{i + 1}. {x.skill}</p>
                   <MathText text={x.statement} className="mt-1 block text-sm" />
                   <div className="mt-2 flex flex-wrap gap-2">

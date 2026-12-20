@@ -194,8 +194,7 @@ const QuizResults = ({ examId, onClose }: QuizResultsProps) => {
     return (
       <Card>
         <CardContent className="py-8 text-center">
-          <Trophy className="h-12 w-12 mx-auto text-muted-foreground mb-4" />
-          <h3 className="text-lg font-semibold mb-2">{tr("Aucun résultat pour l'instant", "لا توجد نتائج بعد", "No Results Yet")}</h3>
+          <h3 className="mb-1 text-sm font-medium">{tr("Aucun résultat pour l'instant", "لا توجد نتائج بعد", "No Results Yet")}</h3>
           <p className="text-muted-foreground mb-4">
             {isProfessor
               ? tr("Aucun élève n'a encore terminé ce quiz.", "لم يُنهِ أي تلميذ هذا الاختبار بعد.", "No students have completed this quiz yet.")
@@ -222,7 +221,6 @@ const QuizResults = ({ examId, onClose }: QuizResultsProps) => {
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
-              <Target className="h-5 w-5" />
               {tr("Statistiques de la classe", "إحصائيات القسم", "Class Statistics")}
             </CardTitle>
           </CardHeader>

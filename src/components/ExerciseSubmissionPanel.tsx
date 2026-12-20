@@ -221,10 +221,9 @@ const ExerciseSubmissionPanel = ({ exercise }: { exercise: Exercise }) => {
   if (!user || user.role !== "student" || !available) return null;
 
   return (
-    <section className="mt-6 rounded-xl border-2 border-primary/20 bg-card p-4 sm:p-5" aria-label={tr("Ma copie", "ورقتي", "My work")}>
+    <section className="mt-6 rounded-lg border-2 border-primary/20 bg-card p-4 sm:p-5" aria-label={tr("Ma copie", "ورقتي", "My work")}>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 className="flex items-center gap-2 text-base font-semibold">
-          <Upload className="h-4 w-4 text-primary" />
           {tr("Ma copie", "ورقتي", "My work")}
         </h3>
         {submission && (

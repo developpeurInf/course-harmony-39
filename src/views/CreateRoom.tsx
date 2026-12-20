@@ -77,7 +77,7 @@ const CreateRoom = () => {
   };
 
   return (
-    <div className="space-y-6 animate-fade-in max-w-2xl mx-auto">
+    <div className="space-y-6 max-w-2xl mx-auto">
       <div className="flex items-center gap-4">
         <Button
           variant="ghost"
@@ -90,10 +90,10 @@ const CreateRoom = () => {
           <ArrowLeft className="h-4 w-4 rtl:rotate-180" />
         </Button>
         <div>
-          <h1 className="text-2xl font-semibold">
+          <h1 className="text-xl font-semibold tracking-tight text-foreground">
             {language === "ar" ? "إنشاء قسم جديد" : t("Create New Class")}
           </h1>
-          <p className="text-muted-foreground mt-1">
+          <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
             {language === "ar" 
               ? "إعداد قسم جديد لتنظيم دروسك وتلاميذك" 
               : t("Set up a new class to organize your courses and students")}

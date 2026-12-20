@@ -562,11 +562,11 @@ const QuizBuilder: React.FC<QuizBuilderProps> = ({ examId, isOpen = true, onClos
 
   return (
     <Dialog open={isOpen} onOpenChange={(open) => { if (!open) requestClose(); }}>
-      <DialogContent className="h-full max-h-full w-screen max-w-none rounded-none sm:h-auto sm:max-h-[92vh] sm:w-[95vw] sm:max-w-5xl sm:rounded-xl overflow-hidden flex flex-col p-0 gap-0 border shadow-2xl bg-card">
+      <DialogContent className="h-full max-h-full w-screen max-w-none rounded-none sm:h-auto sm:max-h-[92vh] sm:w-[95vw] sm:max-w-5xl sm:rounded-lg overflow-hidden flex flex-col p-0 gap-0 border shadow-2xl bg-card">
         {/* Header */}
         <div className="p-3 pr-12 rtl:pr-3 rtl:pl-12 sm:p-5 sm:pr-14 sm:rtl:pr-5 sm:rtl:pl-14 border-b bg-muted/20 flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-3">
-            <div className="p-2.5 rounded-xl bg-primary/10 text-primary">
+            <div className="p-2.5 rounded-lg bg-primary/10 text-primary">
               <Sparkles className="h-5 w-5" />
             </div>
             <div>
@@ -632,7 +632,7 @@ const QuizBuilder: React.FC<QuizBuilderProps> = ({ examId, isOpen = true, onClos
                   variant="outline"
                   size="sm"
                   onClick={() => setAiOpen(true)}
-                  className="text-xs gap-1.5 font-medium border-violet-300 text-violet-700 hover:bg-violet-50 dark:text-violet-300"
+                  className="text-xs gap-1.5 font-medium border-primary/30 text-primary hover:bg-primary/5"
                   title={tr("Générer des questions avec l'IA à partir du cours", "توليد أسئلة بالذكاء الاصطناعي من الدرس", "Generate questions from the course with AI")}
                 >
                   <Sparkles className="h-3.5 w-3.5" />
@@ -672,10 +672,10 @@ const QuizBuilder: React.FC<QuizBuilderProps> = ({ examId, isOpen = true, onClos
             {/* Questions Tab: 2-Column Split View */}
             <TabsContent value="questions" className="flex-1 overflow-y-auto lg:overflow-hidden m-0 grid grid-cols-1 content-start lg:content-stretch lg:grid-cols-12 gap-4">
               {/* Left Column: Questions List */}
-              <div className="lg:col-span-5 flex flex-col lg:overflow-hidden border rounded-xl bg-muted/10">
+              <div className="lg:col-span-5 flex flex-col lg:overflow-hidden border rounded-lg bg-muted/10">
                 <div className="p-3 border-b bg-muted/30 flex items-center justify-between">
                   <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
-                    <ListOrdered className="h-4 w-4 text-primary" />
+                    <ListOrdered className="h-4 w-4 text-muted-foreground" />
                     {language === "ar" ? "لائحة الأسئلة" : language === "fr" ? "Liste des questions" : "Questions List"} ({questions.length})
                   </span>
                 </div>
@@ -686,7 +686,7 @@ const QuizBuilder: React.FC<QuizBuilderProps> = ({ examId, isOpen = true, onClos
                       {language === "ar" ? "جاري تحميل الأسئلة..." : language === "fr" ? "Chargement des questions..." : "Loading questions..."}
                     </div>
                   ) : questions.length === 0 ? (
-                    <div className="text-center py-12 px-4 border border-dashed rounded-xl bg-card">
+                    <div className="text-center py-12 px-4 border border-dashed rounded-lg bg-card">
                       <HelpCircle className="h-8 w-8 mx-auto text-muted-foreground/60 mb-2" />
                       <p className="font-semibold text-sm">
                         {language === "ar" ? "لا توجد أسئلة بعد" : language === "fr" ? "Aucune question ajoutée" : "No questions added yet"}
@@ -751,7 +751,7 @@ const QuizBuilder: React.FC<QuizBuilderProps> = ({ examId, isOpen = true, onClos
                                   {qOpts.map((opt, oIdx) => (
                                     <div key={opt.id} className="text-[11px] flex items-center gap-1.5">
                                       <span className={`w-4 h-4 rounded flex items-center justify-center text-[9px] font-semibold shrink-0 ${
-                                        opt.is_correct ? 'bg-emerald-600 text-white font-semibold' : 'bg-muted text-muted-foreground'
+                                        opt.is_correct ? ' font-semibold' : 'bg-muted text-muted-foreground'
                                       }`}>
                                         {String.fromCharCode(65 + oIdx)}
                                       </span>
@@ -826,7 +826,7 @@ const QuizBuilder: React.FC<QuizBuilderProps> = ({ examId, isOpen = true, onClos
                               <Button
                                 size="icon"
                                 variant="ghost"
-                                className="h-9 w-9 text-rose-500 hover:text-rose-700 hover:bg-rose-50"
+                                className="h-9 w-9 text-muted-foreground hover:text-destructive"
                                 onClick={() => setQuestionToDelete(q)}
                                 aria-label={tr(`Supprimer la question ${idx + 1}`, `حذف السؤال ${idx + 1}`, `Delete question ${idx + 1}`)}
                                 title={tr("Supprimer", "حذف", "Delete")}
@@ -843,17 +843,17 @@ const QuizBuilder: React.FC<QuizBuilderProps> = ({ examId, isOpen = true, onClos
               </div>
 
               {/* Right Column: Question Editor Form */}
-              <div className="lg:col-span-7 flex flex-col lg:overflow-y-auto border rounded-xl p-4 bg-card shadow-xs space-y-4">
+              <div className="lg:col-span-7 flex flex-col lg:overflow-y-auto border rounded-lg p-4 bg-card shadow-xs space-y-4">
                 <div className="flex items-center justify-between pb-2 border-b">
                   <h3 className="text-sm font-semibold flex items-center gap-2">
                     {editingQuestionId ? (
                       <>
-                        <Edit2 className="h-4 w-4 text-primary" />
+                        <Edit2 className="h-4 w-4 text-muted-foreground" />
                         <span>{language === "ar" ? "تعديل السؤال" : language === "fr" ? "Modifier la question" : "Edit Question"}</span>
                       </>
                     ) : (
                       <>
-                        <Plus className="h-4 w-4 text-primary" />
+                        <Plus className="h-4 w-4 text-muted-foreground" />
                         <span>{language === "ar" ? "إضافة سؤال جديد" : language === "fr" ? "Ajouter une question" : "Add New Question"}</span>
                       </>
                     )}
@@ -908,7 +908,7 @@ const QuizBuilder: React.FC<QuizBuilderProps> = ({ examId, isOpen = true, onClos
 
                 {/* Per-question timing (shown only in sequential mode) */}
                 {isSequentialMode && (
-                  <div className="p-3 rounded-xl border border-amber-200 bg-amber-50/60 dark:bg-amber-950/20 dark:border-amber-800 space-y-2">
+                  <div className="p-3 rounded-lg border border-amber-200 bg-amber-50/60 dark:bg-amber-950/20 dark:border-amber-800 space-y-2">
                     <div className="flex items-center gap-2">
                       <Timer className="h-3.5 w-3.5 text-muted-foreground" />
                       <Label className="text-xs font-semibold text-amber-700 dark:text-amber-400">
@@ -999,7 +999,7 @@ const QuizBuilder: React.FC<QuizBuilderProps> = ({ examId, isOpen = true, onClos
                           }`}
                         >
                           <span className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-semibold shrink-0 ${
-                            opt.is_correct ? 'bg-emerald-600 text-white' : 'bg-muted text-muted-foreground'
+                            opt.is_correct ? '' : 'bg-muted text-muted-foreground'
                           }`}>
                             {String.fromCharCode(65 + idx)}
                           </span>
@@ -1022,7 +1022,7 @@ const QuizBuilder: React.FC<QuizBuilderProps> = ({ examId, isOpen = true, onClos
                                 variant="outline"
                                 size="sm"
                                 onClick={() => setMathOptionIdx(idx)}
-                                className="h-8 w-9 shrink-0 p-0 font-serif italic text-primary border-primary/30 hover:bg-accent  "
+                                className="h-8 w-9 shrink-0 p-0 font-serif italic text-primary border-primary/30 hover:bg-accent"
                                 title={language === "ar" ? "إدراج صيغة رياضية" : language === "fr" ? "Insérer une formule" : "Insert a formula"}
                               >
                                 fx

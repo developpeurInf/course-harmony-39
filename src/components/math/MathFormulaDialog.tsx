@@ -357,7 +357,7 @@ export default function MathFormulaDialog({ open, onOpenChange, onInsert, initia
               type="button"
               onClick={() => setGroup(g.id)}
               aria-pressed={group === g.id}
-              className={`shrink-0 min-h-[36px] rounded-full border px-3 py-1 text-xs font-semibold transition-colors ${
+              className={`shrink-0 min-h-[36px] rounded-md border px-3 py-1 text-xs font-semibold transition-colors ${
                 group === g.id ? "border-indigo-600 bg-indigo-600 text-white" : "bg-background hover:bg-muted"
               }`}
             >

@@ -178,7 +178,7 @@ export default function PayPlanSection({ userId, plans, currentPlanId, requests,
     ) : null;
 
   return (
-    <section className="rounded-xl border bg-card p-5">
+    <section className="rounded-lg border bg-card p-5">
       <h2 className="text-sm font-semibold">{L("Payer mon abonnement", "أداء اشتراكي", "Pay my subscription")}</h2>
 
       {last && last.status === "rejected" && !pending && (

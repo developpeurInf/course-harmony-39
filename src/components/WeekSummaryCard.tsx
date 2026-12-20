@@ -43,7 +43,7 @@ export function WeekSummaryCard({ refreshKey }: { refreshKey?: number }) {
   if (items.every((i) => !i.n)) return null;
 
   return (
-    <section className="rounded-xl border bg-card p-4">
+    <section className="rounded-lg border bg-card p-4">
       <h2 className="mb-3 text-sm font-semibold">{tr("Cette semaine", "هذا الأسبوع", "This week")}</h2>
       <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
         {items.map((i) => (

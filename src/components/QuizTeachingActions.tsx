@@ -83,11 +83,11 @@ export function QuizTeachingActions({ examId, roomId, passPct, hasResults, hasQu
 
   return (
     <>
-      <Button variant="outline" size="sm" onClick={startLive} disabled={!roomId || !hasQuestions || starting} className="gap-1.5 rounded-xl"
+      <Button variant="outline" size="sm" onClick={startLive} disabled={!roomId || !hasQuestions || starting} className="gap-1.5 rounded-lg"
         title={tr("Projeter le quiz en classe, les élèves répondent sur leur téléphone", "اعرض الاختبار في القسم ويجيب التلاميذ من هواتفهم", "Project the quiz in class, students answer on their phones")}>
         {starting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Radio className="h-4 w-4" />}{tr("En direct", "مباشر", "Live")}
       </Button>
-      <Button variant="outline" size="sm" onClick={() => setOpen(true)} disabled={!hasResults} className="gap-1.5 rounded-xl"
+      <Button variant="outline" size="sm" onClick={() => setOpen(true)} disabled={!hasResults} className="gap-1.5 rounded-lg"
         title={tr("Nouveau quiz avec les questions les moins réussies", "اختبار جديد بالأسئلة الأقل نجاحاً", "New quiz with the least successful questions")}>
         <Stethoscope className="h-4 w-4" />{tr("Remédiation", "الدعم", "Remediation")}
       </Button>

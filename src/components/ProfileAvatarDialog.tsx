@@ -203,7 +203,7 @@ export const ProfileAvatarDialog: React.FC<ProfileAvatarDialogProps> = ({
     <>
       <Dialog open={isOpen} onOpenChange={onOpenChange}>
         <DialogContent 
-          className="sm:max-w-md p-0 overflow-hidden bg-background/95 backdrop-blur-md border border-border shadow-2xl rounded-xl animate-scale-in"
+          className="sm:max-w-md p-0 overflow-hidden bg-background/95 backdrop-blur-md border border-border shadow-2xl rounded-lg animate-scale-in"
           onDragOver={(e) => {
             if (canEdit) {
               e.preventDefault();
@@ -229,12 +229,12 @@ export const ProfileAvatarDialog: React.FC<ProfileAvatarDialogProps> = ({
               >
                 {user.role === "professor" ? (
                   <>
-                    <ShieldCheck className="h-3.5 w-3.5 text-primary" />
+                    <ShieldCheck className="h-3.5 w-3.5 text-muted-foreground" />
                     {language === "ar" ? "أستاذ" : language === "fr" ? "Professeur" : "Professor"}
                   </>
                 ) : (
                   <>
-                    <GraduationCap className="h-3.5 w-3.5 text-primary" />
+                    <GraduationCap className="h-3.5 w-3.5 text-muted-foreground" />
                     {language === "ar" ? "تلميذ" : language === "fr" ? "Élève" : "Student"}
                   </>
                 )}
@@ -252,7 +252,7 @@ export const ProfileAvatarDialog: React.FC<ProfileAvatarDialogProps> = ({
                   : "bg-muted-foreground/20"
               } ${isDragging ? "ring-4 ring-primary scale-105" : ""}`}>
                 <div className="relative rounded-full overflow-hidden bg-background p-1">
-                  <Avatar className="h-32 w-32 md:h-36 md:w-36 rounded-full cursor-pointer select-none transition-transform duration-300 group-hover:scale-[1.02]">
+                  <Avatar className="h-32 w-32 md:h-36 md:w-36 rounded-full cursor-pointer select-none transition-transform duration-300]">
                     <AvatarImage 
                       src={currentAvatarUrl} 
                       alt={user?.name} 
@@ -265,7 +265,7 @@ export const ProfileAvatarDialog: React.FC<ProfileAvatarDialogProps> = ({
 
                   {/* Loading Overlay */}
                   {loading && (
-                    <div className="absolute top-0 left-0 h-full w-full bg-background/80 backdrop-blur-xs flex flex-col items-center justify-center rounded-full z-20 animate-fade-in">
+                    <div className="absolute top-0 left-0 h-full w-full bg-background/80 backdrop-blur-xs flex flex-col items-center justify-center rounded-full z-20">
                       <Loader2 className="h-8 w-8 animate-spin text-primary" />
                       <span className="text-[10px] font-medium text-muted-foreground mt-1">
                         {language === "ar" ? "جارٍ التحميل..." : language === "fr" ? "Traitement..." : "Processing..."}

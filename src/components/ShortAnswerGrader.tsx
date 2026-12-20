@@ -128,10 +128,10 @@ const ShortAnswerGrader = ({ maxPoints, answers, studentOf, onGraded }: Props) =
   if (total === 0) return null;
 
   return (
-    <div className="mt-4 rounded-xl border bg-muted/20 p-3 sm:p-4">
+    <div className="mt-4 rounded-lg border bg-muted/20 p-3 sm:p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2 text-sm font-semibold">
-          <PenLine className="h-4 w-4 text-primary" />
+          <PenLine className="h-4 w-4 text-muted-foreground" />
           {tr("Correction des réponses rédigées", "تصحيح الإجابات المكتوبة", "Grade written answers")}
         </div>
         <div className="flex items-center gap-2 text-xs">

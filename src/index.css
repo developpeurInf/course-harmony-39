@@ -174,8 +174,7 @@
     transition: border-color 0.15s ease, box-shadow 0.15s ease;
   }
   .card-hover:hover {
-    border-color: hsl(var(--foreground) / 0.18);
-    box-shadow: var(--shadow-md);
+    border-color: hsl(var(--foreground) / 0.2);
   }
 
   .gradient-primary {
@@ -203,7 +202,7 @@
     @apply mb-6 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between;
   }
   .page-title {
-    @apply text-xl font-semibold tracking-tight text-foreground sm:text-2xl;
+    @apply text-xl font-semibold tracking-tight text-foreground;
   }
   .page-description {
     @apply mt-1 text-sm text-muted-foreground;
@@ -308,7 +307,6 @@
   border: 1px solid hsl(var(--border));
   border-radius: calc(var(--radius) + 2px);
   background: hsl(var(--card));
-  box-shadow: var(--shadow-sm);
 }
 .app-table {
   width: 100%;
@@ -322,8 +320,10 @@
   height: auto;
   padding: 0.625rem 1rem;
   white-space: nowrap;
-  font-size: 0.75rem;
-  font-weight: 500;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
   color: hsl(var(--muted-foreground));
   background: hsl(var(--muted) / 0.6);
   border-bottom: 1px solid hsl(var(--border));

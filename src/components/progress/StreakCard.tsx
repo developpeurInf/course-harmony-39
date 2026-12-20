@@ -34,7 +34,7 @@ export function StreakCard() {
   const next = badges.find((b) => !b.earned);
 
   return (
-    <Link to="/progress" className="flex flex-wrap items-center gap-4 rounded-xl border bg-card p-4 transition-colors hover:border-foreground/20">
+    <Link to="/progress" className="flex flex-wrap items-center gap-4 rounded-lg border bg-card p-4 transition-colors hover:border-foreground/20">
       <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-orange-100 text-orange-600 dark:bg-orange-950/50">
         <Flame className="h-5 w-5" />
       </span>

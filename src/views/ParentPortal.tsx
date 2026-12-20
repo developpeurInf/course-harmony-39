@@ -62,8 +62,8 @@ export default function ParentPortal() {
   };
 
   const Section = ({ icon: Icon, title, children }: { icon: any; title: string; children: React.ReactNode }) => (
-    <section className="rounded-xl border bg-card p-4 print:break-inside-avoid">
-      <h2 className="mb-2 flex items-center gap-2 text-sm font-semibold"><Icon className="h-4 w-4 text-primary" />{title}</h2>
+    <section className="rounded-lg border bg-card p-4 print:break-inside-avoid">
+      <h2 className="mb-2 flex items-center gap-2 text-sm font-semibold">{title}</h2>
       {children}
     </section>
   );
@@ -83,7 +83,7 @@ export default function ParentPortal() {
       </header>
       <main className="mx-auto max-w-3xl space-y-4 px-4 py-6">
         {error ? (
-          <div className="rounded-xl border bg-card p-6 text-center text-sm text-muted-foreground">
+          <div className="rounded-lg border bg-card p-6 text-center text-sm text-muted-foreground">
             {error === "disabled"
               ? tr("Le portail parents est désactivé pour le moment.", "فضاء الآباء معطل حاليا.", "The parent portal is disabled for now.")
               : tr("Ce lien n'est plus valide. Demandez un nouveau lien au professeur.", "هذا الرابط لم يعد صالحا. اطلب رابطا جديدا من الأستاذ.", "This link is no longer valid. Ask the teacher for a new one.")}
@@ -93,14 +93,14 @@ export default function ParentPortal() {
         ) : (
           <>
             <div>
-              <h1 className="text-2xl font-semibold">{data.student}</h1>
-              <p className="text-sm text-muted-foreground">{[data.room, data.teacher ? tr(`Professeur : ${data.teacher}`, `الأستاذ: ${data.teacher}`, `Teacher: ${data.teacher}`) : ""].filter(Boolean).join(" · ")}</p>
+              <h1 className="text-xl font-semibold tracking-tight text-foreground">{data.student}</h1>
+              <p className="mt-1 max-w-2xl text-sm text-muted-foreground">{[data.room, data.teacher ? tr(`Professeur : ${data.teacher}`, `الأستاذ: ${data.teacher}`, `Teacher: ${data.teacher}`) : ""].filter(Boolean).join(" · ")}</p>
             </div>
 
             <div className="grid grid-cols-3 gap-2">
-              <div className="rounded-xl border bg-card p-3 text-center"><p className="text-xl font-semibold tabular-nums">{data.attendance?.absent ?? 0}</p><p className="text-xs text-muted-foreground">{tr("absences", "غيابات", "absences")}</p></div>
-              <div className="rounded-xl border bg-card p-3 text-center"><p className="text-xl font-semibold tabular-nums">{data.attendance?.late ?? 0}</p><p className="text-xs text-muted-foreground">{tr("retards", "تأخرات", "lates")}</p></div>
-              <div className="rounded-xl border bg-card p-3 text-center"><p className="text-xl font-semibold tabular-nums">{data.attendance?.excused ?? 0}</p><p className="text-xs text-muted-foreground">{tr("justifiées", "مبررة", "excused")}</p></div>
+              <div className="rounded-lg border bg-card p-3 text-center"><p className="text-xl font-semibold tabular-nums">{data.attendance?.absent ?? 0}</p><p className="text-xs text-muted-foreground">{tr("absences", "غيابات", "absences")}</p></div>
+              <div className="rounded-lg border bg-card p-3 text-center"><p className="text-xl font-semibold tabular-nums">{data.attendance?.late ?? 0}</p><p className="text-xs text-muted-foreground">{tr("retards", "تأخرات", "lates")}</p></div>
+              <div className="rounded-lg border bg-card p-3 text-center"><p className="text-xl font-semibold tabular-nums">{data.attendance?.excused ?? 0}</p><p className="text-xs text-muted-foreground">{tr("justifiées", "مبررة", "excused")}</p></div>
             </div>
 
             <Section icon={GraduationCap} title={tr("Carnet de notes", "دفتر النقط", "Gradebook")}>
@@ -173,8 +173,8 @@ export default function ParentPortal() {
               </Section>
             )}
 
-            {canMessage && <section className="space-y-2 rounded-xl border bg-card p-4 print:hidden">
-              <h2 className="flex items-center gap-2 text-sm font-semibold"><Send className="h-4 w-4 text-primary" />{tr("Écrire au professeur", "مراسلة الأستاذ", "Write to the teacher")}</h2>
+            {canMessage && <section className="space-y-2 rounded-lg border bg-card p-4 print:hidden">
+              <h2 className="flex items-center gap-2 text-sm font-semibold">{tr("Écrire au professeur", "مراسلة الأستاذ", "Write to the teacher")}</h2>
               <Input value={name} onChange={e => setName(e.target.value)} maxLength={120} placeholder={tr("Votre nom (ex. mère de l'élève)", "اسمك (مثال: أم التلميذ)", "Your name (e.g. student's mother)")} aria-label={tr("Votre nom", "اسمك", "Your name")} />
               <Textarea rows={3} value={msg} onChange={e => setMsg(e.target.value)} maxLength={2000} placeholder={tr("Votre message", "رسالتك", "Your message")} aria-label={tr("Votre message", "رسالتك", "Your message")} />
               <div className="flex justify-end"><Button onClick={send} disabled={sending || !msg.trim()} className="gap-1.5">{sending && <Loader2 className="h-4 w-4 animate-spin" />}{tr("Envoyer", "إرسال", "Send")}</Button></div>

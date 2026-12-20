@@ -73,7 +73,7 @@ export function WbToolbar(props: {
   return (
     <div
       className={cn(
-        "pointer-events-auto flex items-center gap-1 rounded-2xl bg-[#151b27]/95 p-1.5 text-white shadow-2xl ring-1 ring-white/10 backdrop-blur",
+        "pointer-events-auto flex items-center gap-1 rounded-lg bg-[#151b27]/95 p-1.5 text-white shadow-2xl ring-1 ring-white/10 backdrop-blur",
         vertical ? "flex-col" : "max-w-full flex-row overflow-x-auto",
         "meet-scroll",
         props.className,
@@ -97,7 +97,7 @@ export function WbToolbar(props: {
             aria-label={`${it.label} (${it.key})`}
             title={`${it.label} (${it.key})`}
             className={cn(
-              "relative flex h-10 w-10 shrink-0 items-center justify-center rounded-xl transition",
+              "relative flex h-10 w-10 shrink-0 items-center justify-center rounded-lg transition",
               on ? "bg-primary text-primary-foreground shadow-lg shadow-primary/25" : "text-white/75 hover:bg-white/10 hover:text-white",
             )}
           >
@@ -120,7 +120,7 @@ export function WbToolbar(props: {
           onClick={props.onImage}
           aria-label={tr("Insérer une image (0)", "إدراج صورة (0)", "Insert image (0)")}
           title={tr("Insérer une image (0)", "إدراج صورة (0)", "Insert image (0)")}
-          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-white/75 transition hover:bg-white/10 hover:text-white"
+          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-white/75 transition hover:bg-white/10 hover:text-white"
         >
           <ImagePlus className="h-[18px] w-[18px]" />
         </button>
@@ -133,7 +133,7 @@ export function WbToolbar(props: {
             disabled={!showStyle}
             aria-label={tr("Couleur et épaisseur", "اللون والسمك", "Color and size")}
             title={tr("Couleur et épaisseur", "اللون والسمك", "Color and size")}
-            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl transition hover:bg-white/10 disabled:opacity-35"
+            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg transition hover:bg-white/10 disabled:opacity-35"
           >
             <span
               className="block rounded-full ring-2 ring-white/70"
@@ -150,7 +150,7 @@ export function WbToolbar(props: {
           side={vertical ? "right" : "bottom"}
           align="center"
           sideOffset={10}
-          className="w-[268px] rounded-2xl border-white/10 bg-[#151b27] p-3 text-white shadow-2xl"
+          className="w-[268px] rounded-lg border-white/10 bg-[#151b27] p-3 text-white shadow-2xl"
           onOpenAutoFocus={e => e.preventDefault()}
         >
           <StylePanel tools={tools} setTools={setTools} tr={tr} fg={fg} />
@@ -231,7 +231,7 @@ function StylePanel({ tools, setTools, tr, fg }: { tools: ToolState; setTools: (
       </Section>
       {t !== "text" && (
         <Section title={tr("Épaisseur", "السمك", "Thickness")}>
-          <div className="flex items-center justify-between rounded-xl bg-white/5 p-1">
+          <div className="flex items-center justify-between rounded-lg bg-white/5 p-1">
             {sizes.map(s => (
               <button
                 key={s}
@@ -259,7 +259,7 @@ function StylePanel({ tools, setTools, tr, fg }: { tools: ToolState; setTools: (
           <Toggle
             on={tools.ephemeral}
             onClick={() => setTools({ ephemeral: !tools.ephemeral })}
-            icon={<Timer className="h-4 w-4 text-sky-300" />}
+            icon={<Timer className="h-4 w-4 text-muted-foreground" />}
             title={tr("Encre éphémère", "حبر مؤقت", "Vanishing ink")}
             text={tr("Le trait s'efface tout seul après 4 secondes.", "يختفي الخط تلقائيا بعد 4 ثوان.", "Strokes fade away after 4 seconds.")}
           />
@@ -286,7 +286,7 @@ function Swatch({ color, on, onClick, square }: { color: string; on: boolean; on
       aria-pressed={on}
       aria-label={color}
       className={cn(
-        "flex h-8 w-8 items-center justify-center transition hover:scale-110",
+        "flex h-8 w-8 items-center justify-center transition",
         square ? "rounded-md" : "rounded-full",
         on ? "ring-2 ring-white ring-offset-2 ring-offset-[#151b27]" : "ring-1 ring-white/30",
       )}
@@ -310,7 +310,7 @@ function Chip({ on, onClick, children }: { on: boolean; onClick: () => void; chi
 
 function Toggle({ on, onClick, icon, title, text }: { on: boolean; onClick: () => void; icon: React.ReactNode; title: string; text: string }) {
   return (
-    <button type="button" onClick={onClick} aria-pressed={on} className={cn("flex w-full items-start gap-2.5 rounded-xl p-2 text-start transition", on ? "bg-white/10 ring-1 ring-white/15" : "hover:bg-white/5")}>
+    <button type="button" onClick={onClick} aria-pressed={on} className={cn("flex w-full items-start gap-2.5 rounded-lg p-2 text-start transition", on ? "bg-white/10 ring-1 ring-white/15" : "hover:bg-white/5")}>
       <span className="mt-0.5">{icon}</span>
       <span className="min-w-0 flex-1">
         <span className="block text-sm font-medium">{title}</span>

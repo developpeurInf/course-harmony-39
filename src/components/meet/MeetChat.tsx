@@ -120,9 +120,6 @@ export function MeetChat(props: {
           </div>
         ) : visible.length === 0 ? (
           <div className="flex h-full flex-col items-center justify-center gap-2 px-6 text-center text-sm text-white/50">
-            <span className="text-3xl" aria-hidden="true">
-              💬
-            </span>
             <p className="font-medium text-white/70">{tr("Aucun message pour l'instant", "لا توجد رسائل بعد", "No messages yet")}</p>
             <p className="text-xs">
               {tr(
@@ -194,7 +191,7 @@ export function MeetChat(props: {
 
       <div className="border-t border-white/10 p-3">
         {canWrite ? (
-          <div className="flex items-end gap-2 rounded-2xl bg-white/5 p-1.5 ring-1 ring-white/10 focus-within:ring-primary/60">
+          <div className="flex items-end gap-2 rounded-lg bg-white/5 p-1.5 ring-1 ring-white/10 focus-within:ring-primary/60">
             <textarea
               ref={inputRef}
               dir="auto"
@@ -215,14 +212,14 @@ export function MeetChat(props: {
               type="button"
               onClick={() => void send()}
               disabled={!text.trim()}
-              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary text-primary-foreground transition disabled:opacity-30"
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground transition disabled:opacity-30"
               aria-label={tr("Envoyer", "إرسال", "Send")}
             >
               <SendHorizontal className="h-4 w-4 rtl:rotate-180" />
             </button>
           </div>
         ) : (
-          <p className="flex items-center justify-center gap-2 rounded-xl bg-white/5 px-3 py-2.5 text-xs text-white/60">
+          <p className="flex items-center justify-center gap-2 rounded-lg bg-white/5 px-3 py-2.5 text-xs text-white/60">
             <MessageSquareOff className="h-4 w-4" />
             {tr("Le professeur a fermé le chat.", "أغلق الأستاذ الدردشة.", "The teacher turned off chat.")}
           </p>

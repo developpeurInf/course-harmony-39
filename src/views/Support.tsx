@@ -71,16 +71,16 @@ export default function Support() {
   const ticket = tickets?.find(t => t.id === current) || null;
 
   return (
-    <div className="space-y-5 animate-fade-in">
-      <div className="flex flex-wrap items-end justify-between gap-3">
+    <div className="space-y-5">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div>
-          <h1 className="flex items-center gap-2 text-2xl font-semibold tracking-tight"><LifeBuoy className="h-6 w-6 text-muted-foreground" />{tr("Aide et support", "المساعدة والدعم", "Help & support")}</h1>
-          <p className="mt-1 text-sm text-muted-foreground">{tr("Posez votre question à l'équipe : la réponse arrive ici et dans vos notifications.", "اطرح سؤالك على الفريق: يصلك الرد هنا وفي إشعاراتك.", "Ask the team: the answer arrives here and in your notifications.")}</p>
+          <h1 className="text-xl font-semibold tracking-tight text-foreground">{tr("Aide et support", "المساعدة والدعم", "Help & support")}</h1>
+          <p className="mt-1 max-w-2xl text-sm text-muted-foreground">{tr("Posez votre question à l'équipe : la réponse arrive ici et dans vos notifications.", "اطرح سؤالك على الفريق: يصلك الرد هنا وفي إشعاراتك.", "Ask the team: the answer arrives here and in your notifications.")}</p>
         </div>
         <Button className="gap-1.5" onClick={() => { setCreating(true); setCurrent(null); }} disabled={missing}><Plus className="h-4 w-4" />{tr("Nouvelle demande", "طلب جديد", "New request")}</Button>
       </div>
 
-      {missing && <p className="rounded-xl border border-dashed p-4 text-sm text-muted-foreground">{tr("Le support sera disponible après la mise à jour de la base de données (migration 20261108090000_support_desk).", "سيتوفر الدعم بعد تحديث قاعدة البيانات.", "Support will be available after the database update.")}</p>}
+      {missing && <p className="rounded-lg border border-dashed p-4 text-sm text-muted-foreground">{tr("Le support sera disponible après la mise à jour de la base de données (migration 20261108090000_support_desk).", "سيتوفر الدعم بعد تحديث قاعدة البيانات.", "Support will be available after the database update.")}</p>}
 
       <div className="grid gap-4 lg:grid-cols-[18rem_1fr]">
         <aside className="space-y-2">
@@ -106,7 +106,7 @@ export default function Support() {
           </ul>
         </aside>
 
-        <div className={cn("rounded-xl border bg-card p-4", ticket && !creating && "flex flex-col lg:h-[calc(100dvh-13rem)] lg:min-h-[32rem]")}>
+        <div className={cn("rounded-lg border bg-card p-4", ticket && !creating && "flex flex-col lg:h-[calc(100dvh-13rem)] lg:min-h-[32rem]")}>
           {creating ? (
             <div className="space-y-3">
               <div className="grid gap-3 sm:grid-cols-[1fr_12rem]">

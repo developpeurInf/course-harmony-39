@@ -304,8 +304,8 @@ const AuthForm = () => {
       <div className="w-full">
         <BrandHeader language={language} />
         <div className="mt-10 space-y-1.5">
-          <h1 className="text-2xl font-semibold tracking-tight">{loginTitle}</h1>
-          <p className="whitespace-pre-line text-sm text-muted-foreground">{loginSubtitle}</p>
+          <h1 className="text-xl font-semibold tracking-tight text-foreground">{loginTitle}</h1>
+          <p className="mt-1 max-w-2xl text-sm text-muted-foreground">{loginSubtitle}</p>
         </div>
         <div className="mt-6 flex flex-col gap-2.5">
           {professorFirst ? [professorBtn, studentBtn] : [studentBtn, professorBtn]}
@@ -350,8 +350,8 @@ const AuthForm = () => {
             {!isOtpMode && userType && (
               <p className="eyebrow">{userType === "student" ? t("Student") : t("Professor")}</p>
             )}
-            <h1 className="text-2xl font-semibold tracking-tight">{getTitle()}</h1>
-            <p className="text-sm text-muted-foreground">{getDescription()}</p>
+            <h1 className="text-xl font-semibold tracking-tight text-foreground">{getTitle()}</h1>
+            <p className="mt-1 max-w-2xl text-sm text-muted-foreground">{getDescription()}</p>
           </div>
         </div>
         <div>
@@ -574,7 +574,7 @@ const AuthForm = () => {
                   <div className="space-y-2">
                     <Label htmlFor="role">{t("Role")}</Label>
                     <div className="flex items-center gap-2 px-3 py-2 border rounded-md bg-muted/60 text-sm font-medium text-primary">
-                      <GraduationCap className="h-4 w-4 text-primary" />
+                      <GraduationCap className="h-4 w-4 text-muted-foreground" />
                       <span>{t("Professor")}</span>
                     </div>
                   </div>

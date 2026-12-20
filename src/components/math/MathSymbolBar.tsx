@@ -89,7 +89,7 @@ export default function MathSymbolBar({ onInsert, disabled }: { onInsert: (text:
   }, [open]);
 
   return (
-    <div className="rounded-xl border bg-muted/30">
+    <div className="rounded-lg border bg-muted/30">
       <button
         type="button"
         disabled={disabled}

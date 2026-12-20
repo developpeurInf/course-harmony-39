@@ -116,9 +116,8 @@ const StudentCourse = () => {
           <p className="text-sm text-muted-foreground">{tr("Chargement…", "جارٍ التحميل…", "Loading…")}</p>
         ) : (
           <>
-            <BookOpen className="mx-auto mb-3 h-10 w-10 text-muted-foreground/50" />
-            <h1 className="text-lg font-semibold">{tr("Cours introuvable", "الدرس غير موجود", "Course not found")}</h1>
-            <p className="mt-1 text-sm text-muted-foreground">{tr("Ce cours n'existe pas ou n'est plus visible.", "هذا الدرس غير موجود أو لم يعد مرئياً.", "This course doesn't exist or is no longer visible.")}</p>
+            <h1 className="text-xl font-semibold tracking-tight text-foreground">{tr("Cours introuvable", "الدرس غير موجود", "Course not found")}</h1>
+            <p className="mt-1 max-w-2xl text-sm text-muted-foreground">{tr("Ce cours n'existe pas ou n'est plus visible.", "هذا الدرس غير موجود أو لم يعد مرئياً.", "This course doesn't exist or is no longer visible.")}</p>
             <Link to="/courses" className="mt-4 inline-block text-sm font-medium text-primary hover:underline">{tr("Retour aux cours", "العودة إلى الدروس", "Back to courses")}</Link>
           </>
         )}
@@ -138,7 +137,7 @@ const StudentCourse = () => {
   ];
 
   return (
-    <div className="mx-auto max-w-5xl space-y-6 animate-fade-in">
+    <div className="mx-auto max-w-5xl space-y-6">
       {/* Fil d'Ariane */}
       <nav aria-label={tr("Fil d'Ariane", "مسار التنقل", "Breadcrumb")} className="flex items-center gap-1.5 text-sm text-muted-foreground">
         <Link to="/courses" className="hover:text-foreground">{tr("Cours", "الدروس", "Courses")}</Link>
@@ -154,8 +153,8 @@ const StudentCourse = () => {
             {roomName}
           </p>
         )}
-        <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">{course.title}</h1>
-        {course.description && <p className="max-w-3xl whitespace-pre-line text-muted-foreground">{course.description}</p>}
+        <h1 className="text-xl font-semibold tracking-tight text-foreground">{course.title}</h1>
+        {course.description && <p className="mt-1 max-w-2xl text-sm text-muted-foreground">{course.description}</p>}
         <div className="flex flex-wrap items-center gap-3">
           <p className="text-xs text-muted-foreground">{tr("Mis à jour le", "آخر تحديث", "Updated")} {formatDate(course.updated_at || course.created_at, language)}</p>
           {!isProfessor && user && (
@@ -170,7 +169,7 @@ const StudentCourse = () => {
       {/* Résumé : accès direct aux sections */}
       <div className="grid grid-cols-3 gap-2 sm:gap-3">
         {summary.map(({ href, icon: Icon, value, label, note, warn }) => (
-          <a key={href} href={href} className="flex items-center gap-3 rounded-xl border bg-card px-3 py-3 transition-colors hover:border-foreground/20 sm:px-4">
+          <a key={href} href={href} className="flex items-center gap-3 rounded-lg border bg-card px-3 py-3 transition-colors hover:border-foreground/20 sm:px-4">
             <span className="hidden h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-muted sm:flex">
               <Icon className="h-4 w-4 text-muted-foreground" />
             </span>

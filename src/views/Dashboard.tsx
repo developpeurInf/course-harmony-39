@@ -13,6 +13,7 @@ import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { StatCard } from "@/components/ui/stat-card";
+import { EmptyState, PageHeader, Tag } from "@/components/page/PageKit";
 import {
   BookOpen, FileText, Users, Building, Clock, CheckCircle2,
   RefreshCw, ArrowRight, GraduationCap, Target, Trophy, EyeOff, ClipboardList, Play, Timer, AlertTriangle
@@ -52,10 +53,10 @@ const pctOf = (score: number | null, total: number | null) =>
 /** Couleurs du badge de note selon le pourcentage */
 const scoreTone = (pct: number, pass = 50) =>
   pct >= Math.max(70, pass + 10)
-    ? { pill: "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 ring-emerald-500/30", ring: "#059669" }
+    ? { pill: "bg-emerald-50 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300", ring: "#059669" }
     : pct >= pass
-    ? { pill: "bg-amber-500/10 text-amber-700 dark:text-amber-300 ring-amber-500/30", ring: "#d97706" }
-    : { pill: "bg-rose-500/10 text-rose-700 dark:text-rose-300 ring-rose-500/30", ring: "#e11d48" };
+    ? { pill: "bg-amber-50 text-amber-700 dark:bg-amber-950/50 dark:text-amber-300", ring: "#d97706" }
+    : { pill: "bg-rose-50 text-rose-700 dark:bg-rose-950/50 dark:text-rose-300", ring: "#e11d48" };
 
 /** Pourcentages retenus par (élève, quiz) selon la règle de tentative choisie dans les paramètres. */
 function retainedPcts(
@@ -418,33 +419,28 @@ const Dashboard = () => {
     .map(d => `${d.label} : ${d.activeStudents} ${tr("actifs", "نشطون", "active")}, ${d.submissions} ${tr("copies", "أوراق", "submissions")}`)
     .join(" ; ");
   const firstLoad = (loading && !metricsLoaded) || (dataLoading && courses.length === 0);
-  const Pulse = ({ className }: { className: string }) => <div className={`rounded-xl bg-muted motion-safe:animate-pulse ${className}`} />;
+  const Pulse = ({ className }: { className: string }) => <div className={`rounded-lg bg-muted motion-safe:animate-pulse ${className}`} />;
 
   /* ═══════════════════════════════ RENDU ═══════════════════════════════ */
 
   return (
-    <div className="space-y-6 pb-8" dir={isRtl ? "rtl" : "ltr"}>
+    <div className="space-y-5 pb-8" dir={isRtl ? "rtl" : "ltr"}>
       {/* ── En-tête simple ── */}
-      <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
-        <div>
-          <p className="text-xs font-medium text-muted-foreground first-letter:uppercase">{today}</p>
-          <h1 className="mt-1 text-2xl font-semibold tracking-tight">
-            {t("dashboard.welcome")}, {user?.name}
-          </h1>
-          {dashboardWelcome && (
-            <p className="mt-1.5 max-w-2xl whitespace-pre-line text-sm font-medium text-foreground/80">{dashboardWelcome}</p>
-          )}
-          <p className="mt-1 max-w-xl text-sm text-muted-foreground">
+      <PageHeader
+        title={<>{t("dashboard.welcome")}, {user?.name}</>}
+        description={
+          <>
+            {dashboardWelcome && <span className="mb-1 block whitespace-pre-line text-foreground/80">{dashboardWelcome}</span>}
             {isProfessor
               ? tr("Voici l'essentiel de vos classes : résultats, activité et échéances.", "إليك أهم مستجدات أقسامك: النتائج والنشاط والمواعيد.", "Here is the essentials of your classes: results, activity and deadlines.")
               : tr("Suivez vos cours, vos résultats et vos prochaines échéances.", "تابع دروسك ونتائجك ومواعيدك القادمة.", "Track your courses, results and upcoming deadlines.")}
-          </p>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
+          </>
+        }
+        meta={<span className="first-letter:uppercase">{today}</span>}
+        actions={<>
           {isProfessor && professorRooms.length > 0 && (
             <Select value={selectedRoomId} onValueChange={setSelectedRoomId}>
-              <SelectTrigger className="w-[200px]">
-                <Building className="h-4 w-4 me-2 text-muted-foreground" />
+              <SelectTrigger className="h-9 w-[200px]">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -453,20 +449,20 @@ const Dashboard = () => {
               </SelectContent>
             </Select>
           )}
-          <Button variant="outline" onClick={handleRefresh} disabled={loading} className="gap-2">
+          <Button variant="outline" size="sm" onClick={handleRefresh} disabled={loading} className="h-9 gap-2">
             <RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} />
             <span className="hidden sm:inline">{tr("Actualiser", "تحديث", "Refresh")}</span>
           </Button>
-        </div>
-      </div>
+        </>}
+      />
 
       {metricsError && (
-        <div role="alert" className="flex flex-col gap-3 rounded-xl border border-rose-300 bg-rose-50 p-4 text-sm text-rose-800 dark:border-rose-900 dark:bg-rose-950/40 dark:text-rose-200 sm:flex-row sm:items-center sm:justify-between">
+        <div role="alert" className="flex flex-col gap-3 rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive sm:flex-row sm:items-center sm:justify-between">
           <span className="flex items-center gap-2">
             <AlertTriangle className="h-4 w-4 shrink-0" />
             {tr("Impossible de charger les résultats. Vérifie ta connexion.", "تعذر تحميل النتائج. تحقق من الاتصال.", "Unable to load results. Check your connection.")}
           </span>
-          <Button variant="outline" onClick={handleRefresh} disabled={loading} className="h-10 gap-2 bg-background">
+          <Button variant="outline" size="sm" onClick={handleRefresh} disabled={loading} className="gap-2 bg-background">
             <RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} />
             {tr("Réessayer", "إعادة المحاولة", "Try again")}
           </Button>
@@ -480,29 +476,20 @@ const Dashboard = () => {
 
       {/* ── Aucune classe ── */}
       {isProfessor && professorRooms.length === 0 && !firstLoad && (
-        <Card className="border-dashed">
-          <CardContent className="flex flex-col items-center py-12 text-center">
-            <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-xl bg-primary/10 text-primary"><Building className="h-8 w-8" /></div>
-            <CardTitle className="text-base">{t("dashboard.welcome.platform")}</CardTitle>
-            <CardDescription className="mt-2 max-w-md text-base">
-              {tr("Commencez par créer une classe pour organiser vos élèves, cours et évaluations.", "ابدأ بإنشاء قسم لتنظيم التلاميذ والدروس والتقويمات.", "Start by creating a class to organise students, courses and assessments.")}
-            </CardDescription>
-            <Button onClick={() => navigate("/class-management")} size="lg" className="mt-5 gap-2">
-              <Building className="h-4 w-4" />
-              {tr("Créer ma première classe", "إنشاء قسمي الأول", "Create my first class")}
-            </Button>
-          </CardContent>
-        </Card>
+        <EmptyState
+          title={t("dashboard.welcome.platform")}
+          description={tr("Commencez par créer une classe pour organiser vos élèves, cours et évaluations.", "ابدأ بإنشاء قسم لتنظيم التلاميذ والدروس والتقويمات.", "Start by creating a class to organise students, courses and assessments.")}
+          action={<Button onClick={() => navigate("/class-management")} size="sm">{tr("Créer ma première classe", "إنشاء قسمي الأول", "Create my first class")}</Button>}
+        />
       )}
 
       {/* ── Élève : à faire maintenant ── */}
       {!isProfessor && hasExams && quizzesToDo.length > 0 && (
-        <Card className="overflow-hidden border-emerald-300 dark:border-emerald-800">
-          <CardHeader className="bg-emerald-500/10 pb-3">
-            <CardTitle className="flex items-center gap-2 text-base text-emerald-800 dark:text-emerald-300">
-              <Play className="h-5 w-5" />
+        <Card className="overflow-hidden border-primary/40">
+          <CardHeader className="border-b">
+            <CardTitle className="flex items-center gap-2">
               {tr("À faire maintenant", "مطلوب الآن", "To do now")}
-              <span className="rounded-full bg-emerald-600 px-2 py-0.5 text-xs font-semibold text-white">{quizzesToDo.length}</span>
+              <Tag tone="primary">{quizzesToDo.length}</Tag>
             </CardTitle>
             <CardDescription>{tr("Ces quiz sont ouverts : passez-les avant la fermeture.", "هذه الاختبارات مفتوحة الآن: اجتزها قبل إغلاقها.", "These quizzes are open: take them before they close.")}</CardDescription>
           </CardHeader>
@@ -512,21 +499,21 @@ const Dashboard = () => {
               return (
                 <div key={ex.id} className="flex flex-col gap-2 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
                   <div className="min-w-0">
-                    <p className="truncate font-semibold">{ex.title}</p>
+                    <p className="truncate text-sm font-medium">{ex.title}</p>
                     <p className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
                       <span>{courses.find(c => c.id === ex.course_id)?.title}</span>
                       {ex.duration_minutes ? (
                         <span className="inline-flex items-center gap-1"><Clock className="h-3.5 w-3.5" />{ex.duration_minutes} {tr("min", "دقيقة", "min")}</span>
                       ) : null}
                       {until && (
-                        <span className="inline-flex items-center gap-1 text-rose-600 dark:text-rose-400">
+                        <span className="inline-flex items-center gap-1 text-destructive">
                           <Timer className="h-3.5 w-3.5" />
                           {tr("jusqu'au", "إلى غاية", "until")} {until.toLocaleString(locale, { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" })}
                         </span>
                       )}
                     </p>
                   </div>
-                  <Button asChild className="h-10 shrink-0 gap-2 bg-emerald-600 font-semibold text-white hover:bg-emerald-700">
+                  <Button asChild size="sm" className="shrink-0 gap-2">
                     <Link to={`/exams?quiz=${ex.id}`}>
                       <Play className="h-4 w-4" />
                       {tr("Commencer", "ابدأ", "Start")}
@@ -566,7 +553,7 @@ const Dashboard = () => {
           <Card className={hasExams ? "lg:col-span-3" : "lg:col-span-5"}>
             <CardHeader className="flex-row items-start justify-between space-y-0 pb-2">
               <div>
-                <CardTitle className="text-base">{tr("Activité des 7 derniers jours", "نشاط آخر 7 أيام", "Last 7 days activity")}</CardTitle>
+                <CardTitle>{tr("Activité des 7 derniers jours", "نشاط آخر 7 أيام", "Last 7 days activity")}</CardTitle>
                 <CardDescription className="mt-1.5">{tr("Élèves actifs et copies de quiz rendues chaque jour. Cliquez sur un jour pour voir qui s'est connecté.", "التلاميذ النشطون والأوراق المسلمة يومياً. انقر على يوم لمعرفة من اتصل.", "Active students and quiz submissions per day. Click a day to see who was online.")}</CardDescription>
               </div>
               {feature("reports") && <Button asChild variant="ghost" size="sm" className="gap-1 text-xs"><Link to="/reports">{tr("Rapports", "التقارير", "Reports")}<ArrowRight className={`h-3.5 w-3.5 ${isRtl ? "rotate-180" : ""}`} /></Link></Button>}
@@ -617,7 +604,7 @@ const Dashboard = () => {
         <Card className={isProfessor ? "lg:col-span-2" : "lg:col-span-5"}>
           <CardHeader className="flex-row items-start justify-between space-y-0 pb-3">
             <div>
-              <CardTitle className="text-base">{isProfessor ? tr("Dernières copies de quiz", "آخر أوراق الاختبارات", "Latest quiz submissions") : tr("Mes derniers résultats", "آخر نتائجي", "My latest results")}</CardTitle>
+              <CardTitle>{isProfessor ? tr("Dernières copies de quiz", "آخر أوراق الاختبارات", "Latest quiz submissions") : tr("Mes derniers résultats", "آخر نتائجي", "My latest results")}</CardTitle>
               <CardDescription className="mt-1.5">{tr("Note obtenue sur le total de points du quiz", "النقطة المحصل عليها من مجموع نقط الاختبار", "Score out of the quiz total points")}</CardDescription>
             </div>
             {isProfessor && professorRooms.length > 0 && feature("studentActivities") && (
@@ -633,7 +620,7 @@ const Dashboard = () => {
                 <Link
                   key={sub.id}
                   to={isProfessor ? `/exams` : `/exams?quiz=${sub.exam_id}`}
-                  className="group flex items-center gap-3 rounded-lg border p-3 transition-colors hover:bg-muted/50 focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  className="group flex items-center gap-3 rounded-md border p-2.5 transition-colors hover:bg-muted/50 focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
                   {isProfessor ? (
                     <Avatar className="h-10 w-10 shrink-0">
@@ -644,11 +631,11 @@ const Dashboard = () => {
                     <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md border bg-background text-muted-foreground"><Trophy className="h-4 w-4" /></div>
                   )}
                   <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm font-semibold">{isProfessor ? sub.student_name : sub.exam_title}</p>
+                    <p className="truncate text-sm font-medium">{isProfessor ? sub.student_name : sub.exam_title}</p>
                     <p className="truncate text-[11px] text-muted-foreground">{isProfessor ? `${sub.exam_title} · ` : ""}{relative(sub.submitted_at)}</p>
                   </div>
                   <div className="shrink-0 text-end">
-                    <span dir="ltr" className={`inline-flex items-baseline gap-0.5 rounded-xl px-2.5 py-1 text-sm font-semibold tabular-nums ring-1 ${tone.pill}`}>
+                    <span dir="ltr" className={`inline-flex items-baseline gap-0.5 rounded px-2 py-0.5 text-sm font-semibold tabular-nums ${tone.pill}`}>
                       {formatDecimal(sub.score, language, 2)}<span className="text-[11px] font-semibold opacity-70">/{sub.total_points}</span>
                     </span>
                     <p dir="ltr" className="mt-1 text-[11px] font-medium text-muted-foreground tabular-nums">{Math.round(sub.pct)} % · {fmtNote20(sub.pct)}/20</p>
@@ -657,7 +644,6 @@ const Dashboard = () => {
               );
             }) : (
               <div className="col-span-full flex flex-col items-center justify-center py-10 text-center text-muted-foreground">
-                <CheckCircle2 className="mb-3 h-5 w-5 opacity-60" />
                 <p className="text-sm">{tr("Aucune copie pour l'instant", "لا توجد أوراق بعد", "No submissions yet")}</p>
               </div>
             )}
@@ -668,27 +654,26 @@ const Dashboard = () => {
 
       {/* ── Élève : exercices en retard (14 derniers jours) ── */}
       {!isProfessor && hasExercises && overdueExercises.length > 0 && (
-        <Card className="border-rose-300 dark:border-rose-900">
+        <Card>
           <CardHeader className="pb-3">
-            <CardTitle className="flex items-center gap-2 text-base text-rose-700 dark:text-rose-300">
-              <AlertTriangle className="h-5 w-5" />
+            <CardTitle className="flex items-center gap-2">
               {tr("En retard", "متأخر", "Overdue")}
-              <span className="rounded-full bg-rose-600 px-2 py-0.5 text-xs font-semibold text-white">{overdueExercises.length}</span>
+              <Tag tone="danger">{overdueExercises.length}</Tag>
             </CardTitle>
             <CardDescription>{tr("Exercices dont la date limite est passée (14 derniers jours).", "تمارين تجاوزت موعد التسليم (آخر 14 يوماً).", "Exercises past their due date (last 14 days).")}</CardDescription>
           </CardHeader>
           <CardContent>
-            <ul className="space-y-2">
+            <ul className="-my-2 divide-y">
               {overdueExercises.slice(0, 5).map(ex => (
                 <li key={ex.id}>
-                  <Link to={`/exercises?course=${ex.course_id}`} className="flex items-center gap-3 rounded-lg border p-2.5 transition-colors hover:bg-muted/50 focus:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                  <Link to={`/exercises?course=${ex.course_id}`} className="-mx-4 flex items-center gap-3 px-4 py-2.5 transition-colors hover:bg-muted/50 focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
                     <div className="min-w-0 flex-1">
-                      <p className="truncate text-sm font-semibold">{ex.title}</p>
+                      <p className="truncate text-sm font-medium">{ex.title}</p>
                       <p className="truncate text-[11px] text-muted-foreground">{courses.find(c => c.id === ex.course_id)?.title}</p>
                     </div>
-                    <span className="shrink-0 rounded-full bg-rose-500/10 px-2.5 py-1 text-[11px] font-semibold text-rose-700 dark:text-rose-300">
+                    <Tag tone="danger" className="shrink-0">
                       {new Date(ex.due_date).toLocaleDateString(locale, { day: "numeric", month: "short" })}
-                    </span>
+                    </Tag>
                   </Link>
                 </li>
               ))}
@@ -722,17 +707,17 @@ const Dashboard = () => {
           <Card key={block.key}>
             <CardHeader className="flex-row items-start justify-between space-y-0 pb-3">
               <div>
-                <CardTitle className="text-base">{block.title}</CardTitle>
+                <CardTitle>{block.title}</CardTitle>
                 <CardDescription className="mt-1.5">{block.desc}</CardDescription>
               </div>
               
             </CardHeader>
             <CardContent>
               {block.items.length > 0 ? (
-                <ul className="space-y-2">
+                <ul className="-my-2 divide-y">
                   {block.items.map(it => (
                     <li key={it.id}>
-                    <Link to={it.to} className="flex items-center gap-3 rounded-lg border p-2.5 transition-colors hover:bg-muted/50 focus:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                    <Link to={it.to} className="-mx-4 flex items-center gap-3 px-4 py-2.5 transition-colors hover:bg-muted/50 focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
                       <DateTile iso={it.date} tone={block.tone} />
                       <div className="min-w-0 flex-1">
                         <p className="flex items-center gap-1.5 truncate text-sm font-semibold">
@@ -750,7 +735,6 @@ const Dashboard = () => {
                 </ul>
               ) : (
                 <div className="flex flex-col items-center py-8 text-center text-sm text-muted-foreground">
-                  <CheckCircle2 className="mb-2 h-5 w-5 text-muted-foreground/60" />
                   {block.empty}
                 </div>
               )}
@@ -764,7 +748,7 @@ const Dashboard = () => {
       <Card>
         <CardHeader className="flex-row items-start justify-between space-y-0 pb-3">
           <div>
-            <CardTitle className="text-base">{t("dashboard.your.courses")}</CardTitle>
+            <CardTitle>{t("dashboard.your.courses")}</CardTitle>
             <CardDescription className="mt-1.5">
               {isProfessor ? tr("Vos cours actifs, leurs élèves et leurs évaluations", "دروسك النشطة وتلاميذها وتقويماتها", "Your active courses, students and assessments") : t("dashboard.your.courses.student")}
             </CardDescription>
@@ -790,19 +774,14 @@ const Dashboard = () => {
                     to={isProfessor && course.room_id ? `/rooms/${course.room_id}/courses` : "/courses"}
                     className="block rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                   >
-                  <Card className="card-hover h-full overflow-hidden">
+                  <div className="card-hover h-full overflow-hidden rounded-lg border bg-card">
                     <CardContent className="p-4">
                       <div className="flex items-start gap-3">
-                        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md border bg-background text-muted-foreground">
-                          <BookOpen className="h-4 w-4" />
-                        </div>
                         <div className="min-w-0 flex-1">
                           <div className="flex items-start justify-between gap-2">
-                            <p className="truncate font-semibold" title={course.title}>{course.title}</p>
+                            <p className="truncate text-sm font-semibold" title={course.title}>{course.title}</p>
                             {!course.is_visible && (
-                              <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-amber-500/10 px-2 py-0.5 text-[11px] font-semibold text-amber-700 dark:text-amber-300">
-                                <EyeOff className="h-3 w-3" />{t("dashboard.hidden")}
-                              </span>
+                              <Tag tone="warning" className="shrink-0 gap-1"><EyeOff className="h-3 w-3" />{t("dashboard.hidden")}</Tag>
                             )}
                           </div>
                           <p className="mt-0.5 line-clamp-2 min-h-[32px] text-xs text-muted-foreground">
@@ -816,14 +795,13 @@ const Dashboard = () => {
                         {hasExams && <span className="inline-flex items-center gap-1 rounded-md border px-1.5 py-0.5 text-muted-foreground"><Target className="h-3 w-3" />{nExams} {tr("évaluations", "تقويمات", "assessments")}</span>}
                       </div>
                     </CardContent>
-                  </Card>
+                  </div>
                   </Link>
                 );
               })}
             </div>
           ) : (
             <div className="flex flex-col items-center py-10 text-center text-sm text-muted-foreground">
-              <BookOpen className="mb-3 h-5 w-5 opacity-60" />
               {user?.role === "student" ? t("dashboard.no.courses.student") : t("dashboard.no.courses.professor")}
             </div>
           )}

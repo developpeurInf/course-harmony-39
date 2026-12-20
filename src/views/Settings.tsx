@@ -24,10 +24,9 @@ type SectionId = "general" | "display" | "notifications" | "evaluation" | "quiz"
 
 /* ───────────── petits composants de mise en page ───────────── */
 
-const Row = ({ icon, title, desc, children }: { icon?: ReactNode; title: ReactNode; desc?: ReactNode; children: ReactNode }) => (
+const Row = ({ title, desc, children }: { icon?: ReactNode; title: ReactNode; desc?: ReactNode; children: ReactNode }) => (
   <div className="flex flex-col gap-3 py-4 first:pt-0 last:pb-0 sm:flex-row sm:items-center sm:justify-between">
     <div className="flex items-start gap-3 min-w-0">
-      {icon && <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-muted text-muted-foreground">{icon}</span>}
       <div className="min-w-0">
         <p className="text-sm font-semibold">{title}</p>
         {desc && <p className="mt-0.5 text-xs text-muted-foreground leading-relaxed">{desc}</p>}
@@ -39,7 +38,7 @@ const Row = ({ icon, title, desc, children }: { icon?: ReactNode; title: ReactNo
 
 function Segmented<T extends string>({ value, onChange, options, groupLabel, buttonClassName = "py-1.5" }: { value: T; onChange: (v: T) => void; options: { value: T; label: ReactNode; icon?: ReactNode; ariaLabel?: string }[]; groupLabel?: string; buttonClassName?: string }) {
   return (
-    <div className="inline-flex rounded-xl bg-muted p-1" role="group" aria-label={groupLabel}>
+    <div className="inline-flex rounded-lg bg-muted p-1" role="group" aria-label={groupLabel}>
       {options.map(o => (
         <button
           key={o.value}
@@ -62,7 +61,7 @@ function Segmented<T extends string>({ value, onChange, options, groupLabel, but
 
 /** Réglage imposé par l'administration (Personnalisation → Pédagogie). */
 const LockedNote = ({ text }: { text: string }) => (
-  <span className="mt-2 inline-flex items-center gap-1.5 rounded-lg bg-amber-500/10 px-2.5 py-1 text-[11px] font-semibold text-amber-700 dark:text-amber-300">
+  <span className="mt-2 inline-flex items-center gap-1.5 rounded bg-amber-50 px-1.5 py-0.5 text-[11px] font-medium text-amber-700 dark:bg-amber-950/50 dark:text-amber-300">
     <Lock className="h-3 w-3 shrink-0" aria-hidden="true" />
     {text}
   </span>
@@ -72,9 +71,9 @@ const SectionCard = ({ id, icon, title, desc, onReset, resetLabel, children }: {
   <Card id={`settings-${id}`} className="scroll-mt-24">
     <CardHeader className="flex-row items-start justify-between gap-3 space-y-0">
       <div className="flex items-start gap-3">
-        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">{icon}</span>
+        <span className="mt-0.5 flex shrink-0 text-muted-foreground [&_svg]:h-4 [&_svg]:w-4">{icon}</span>
         <div>
-          <CardTitle className="text-base">{title}</CardTitle>
+          <CardTitle>{title}</CardTitle>
           <CardDescription className="mt-1">{desc}</CardDescription>
         </div>
       </div>
@@ -348,7 +347,7 @@ const Settings = () => {
   return (
     <div className="mx-auto w-full max-w-6xl space-y-6 py-6" dir={isRtl ? "rtl" : "ltr"}>
       {!canEditSettings && isProfessor && (
-        <p className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-200">
+        <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-200">
           {tr(
             "La modification des paramètres pédagogiques n'est pas incluse dans votre offre.",
             "تعديل الإعدادات البيداغوجية غير مدرج في عرضك.",
@@ -358,10 +357,10 @@ const Settings = () => {
       )}
       <div className="space-y-6">
       {/* En-tête simple */}
-      <div className="flex flex-col gap-3 border-b pb-5 sm:flex-row sm:items-end sm:justify-between">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight">{tr("Paramètres", "الإعدادات", "Settings")}</h1>
-          <p className="mt-1 text-sm text-muted-foreground">{tr("Personnalisez l'application. Les changements sont appliqués et enregistrés automatiquement.", "خصص التطبيق. يتم تطبيق التغييرات وحفظها تلقائياً.", "Customise the app. Changes are applied and saved automatically.")}</p>
+          <h1 className="text-xl font-semibold tracking-tight text-foreground">{tr("Paramètres", "الإعدادات", "Settings")}</h1>
+          <p className="mt-1 max-w-2xl text-sm text-muted-foreground">{tr("Personnalisez l'application. Les changements sont appliqués et enregistrés automatiquement.", "خصص التطبيق. يتم تطبيق التغييرات وحفظها تلقائياً.", "Customise the app. Changes are applied and saved automatically.")}</p>
         </div>
         {renderSyncBadge()}
       </div>
@@ -415,7 +414,7 @@ const Settings = () => {
             </Row>
             <div className="py-4 last:pb-0">
               <div className="flex items-start gap-3">
-                <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-muted text-muted-foreground"><Palette className="h-4 w-4" /></span>
+                <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground"><Palette className="h-4 w-4" /></span>
                 <div className="min-w-0 flex-1">
                   <p className="text-sm font-semibold">{tr("Couleur de l'application", "لون التطبيق", "App colour")}</p>
                   <p className="mt-0.5 text-xs text-muted-foreground leading-relaxed">
@@ -436,7 +435,7 @@ const Settings = () => {
                           onClick={() => update({ accentColor: key })}
                           title={language === "ar" ? c.ar : language === "fr" ? c.fr : c.en}
                           aria-pressed={selected}
-                          className={`group flex flex-col items-center gap-1.5 rounded-xl border-2 px-3 py-2.5 transition-all ${selected ? "border-foreground/70 bg-muted/60" : "border-transparent hover:bg-muted/50"}`}
+                          className={`group flex flex-col items-center gap-1.5 rounded-lg border-2 px-3 py-2.5 transition-all ${selected ? "border-foreground/70 bg-muted/60" : "border-transparent hover:bg-muted/50"}`}
                         >
                           <span
                             className="flex h-9 w-9 items-center justify-center rounded-full shadow-sm ring-2 ring-background transition-transform"
@@ -452,12 +451,12 @@ const Settings = () => {
                     })}
                   </div>
                   {/* Aperçu en direct */}
-                  <div className="mt-4 flex flex-wrap items-center gap-2 rounded-xl border bg-muted/30 p-3">
+                  <div className="mt-4 flex flex-wrap items-center gap-2 rounded-lg border bg-muted/30 p-3">
                     <span className="text-[11px] font-semibold text-muted-foreground me-1">{tr("Aperçu :", "معاينة:", "Preview:")}</span>
                     <Button size="sm">{tr("Bouton principal", "زر رئيسي", "Primary button")}</Button>
                     <Button size="sm" variant="outline" className="text-primary border-primary/40">{tr("Lien", "رابط", "Link")}</Button>
                     <span className="rounded-full bg-primary/10 px-2.5 py-1 text-xs font-semibold text-primary">{tr("Badge", "شارة", "Badge")}</span>
-                    <Button size="sm" className="bg-emerald-600 hover:bg-emerald-700 text-white">{tr("Enregistrer", "حفظ", "Save")}</Button>
+                    <Button size="sm" className="">{tr("Enregistrer", "حفظ", "Save")}</Button>
                     <Button size="sm" variant="destructive">{tr("Supprimer", "حذف", "Delete")}</Button>
                   </div>
                 </div>
@@ -576,7 +575,7 @@ const Settings = () => {
                       key={p.value}
                       type="button"
                       onClick={() => update({ attemptPolicy: p.value })}
-                      className={`rounded-xl border-2 p-3.5 text-start transition-all ${prefs.attemptPolicy === p.value ? "border-primary bg-primary/5 shadow-sm" : "border-border hover:border-primary/40"}`}
+                      className={`rounded-lg border-2 p-3.5 text-start transition-all ${prefs.attemptPolicy === p.value ? "border-primary bg-primary/5 shadow-sm" : "border-border hover:border-primary/40"}`}
                     >
                       <span className="flex items-center justify-between">
                         <span className="text-sm font-semibold">{p.title}</span>
@@ -635,7 +634,7 @@ const Settings = () => {
             {user?.role === "student" && (
               <Row icon={<AlertCircle className="h-4 w-4" />} title={tr("Mot de passe oublié ?", "نسيت كلمة المرور؟", "Forgot your password?")} desc={tr("Votre professeur recevra une demande et pourra réinitialiser votre mot de passe.", "سيتوصل أستاذك بطلب ويمكنه إعادة تعيين كلمة المرور.", "Your teacher will get a request and can reset your password.")}>
                 {resetPending ? (
-                  <span className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-amber-500/10 px-3 text-sm font-semibold text-amber-700 dark:text-amber-300" role="status">
+                  <span className="inline-flex h-10 items-center gap-1.5 rounded-lg bg-amber-500/10 px-3 text-sm font-semibold text-amber-700 dark:text-amber-300" role="status">
                     <Clock className="h-4 w-4" />
                     {tr("Demande en attente", "طلب قيد الانتظار", "Request pending")}
                   </span>

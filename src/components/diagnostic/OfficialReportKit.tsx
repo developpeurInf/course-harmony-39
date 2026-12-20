@@ -122,7 +122,7 @@ export function OfficialPages<B>({
   return (
     <div
       id="diagnostic-official-report"
-      className="diagnostic-print-root text-black bg-slate-100 dark:bg-slate-900 py-6 print:py-0 print:bg-white flex flex-col items-center"
+      className="diagnostic-print-root text-black bg-muted py-6 print:py-0 print:bg-white flex flex-col items-center"
       dir={isRtl ? "rtl" : "ltr"}
     >
       <style>{officialCss(isRtl)}</style>

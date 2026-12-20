@@ -133,12 +133,12 @@ export default function AdminPromos() {
 
       {tab === "promo" ? (
         promos.length === 0 ? (
-          <div className="rounded-xl border border-dashed p-8 text-center text-sm text-muted-foreground">
+          <div className="rounded-lg border border-dashed p-8 text-center text-sm text-muted-foreground">
             <Gift className="mx-auto mb-2 h-6 w-6" />
             {L("Aucun code promo.", "لا توجد رموز تخفيض.", "No promo code.")}
           </div>
         ) : (
-          <div className="overflow-x-auto rounded-xl border bg-card">
+          <div className="overflow-x-auto rounded-lg border bg-card">
             <table className="w-full text-sm">
               <thead className="border-b bg-muted/40 text-xs text-muted-foreground">
                 <tr>
@@ -175,11 +175,11 @@ export default function AdminPromos() {
           </div>
         )
       ) : referrals.length === 0 ? (
-        <p className="rounded-xl border border-dashed p-8 text-center text-sm text-muted-foreground">
+        <p className="rounded-lg border border-dashed p-8 text-center text-sm text-muted-foreground">
           {L("Aucun professeur n'a encore partagé son code de parrainage.", "لم يشارك أي أستاذ رمز الإحالة بعد.", "No teacher has shared a referral code yet.")}
         </p>
       ) : (
-        <div className="overflow-x-auto rounded-xl border bg-card">
+        <div className="overflow-x-auto rounded-lg border bg-card">
           <table className="w-full text-sm">
             <thead className="border-b bg-muted/40 text-xs text-muted-foreground">
               <tr>

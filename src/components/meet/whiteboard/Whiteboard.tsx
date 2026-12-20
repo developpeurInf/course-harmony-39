@@ -227,7 +227,7 @@ export const WhiteboardBoard = memo(function WhiteboardBoard(props: {
 
   return (
     <div
-      className="relative h-full w-full overflow-hidden rounded-2xl ring-1 ring-white/10 sm:rounded-3xl"
+      className="relative h-full w-full overflow-hidden rounded-lg ring-1 ring-white/10 sm:rounded-lg"
       style={{ background: theme.bg }}
       onDragOver={e => canWrite && e.preventDefault()}
       onDrop={e => {
@@ -271,8 +271,8 @@ export const WhiteboardBoard = memo(function WhiteboardBoard(props: {
 
       {/* en-tête : titre et droits */}
       <div className="pointer-events-none absolute inset-x-2 top-2 flex items-start justify-between gap-2 sm:inset-x-3 sm:top-3">
-        <div className={cn("pointer-events-auto flex min-w-0 items-center gap-2 rounded-2xl px-2 py-1.5 shadow-lg ring-1 backdrop-blur", chip)}>
-          <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-xl bg-primary text-primary-foreground">
+        <div className={cn("pointer-events-auto flex min-w-0 items-center gap-2 rounded-lg px-2 py-1.5 shadow-lg ring-1 backdrop-blur", chip)}>
+          <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground">
             <PenLine className="h-4 w-4" />
           </span>
           <div className="min-w-0 pe-1">
@@ -337,7 +337,7 @@ export const WhiteboardBoard = memo(function WhiteboardBoard(props: {
           )}
         </div>
 
-        <div className={cn("pointer-events-auto flex shrink-0 items-center gap-0.5 rounded-2xl p-1 shadow-lg ring-1 backdrop-blur", chip)}>
+        <div className={cn("pointer-events-auto flex shrink-0 items-center gap-0.5 rounded-lg p-1 shadow-lg ring-1 backdrop-blur", chip)}>
           {canWrite && (
             <>
               <IconBtn label={tr("Annuler (Ctrl+Z)", "تراجع (Ctrl+Z)", "Undo (Ctrl+Z)")} disabled={!store.canUndo} onClick={() => store.undo("board")}>
@@ -605,7 +605,7 @@ export const ScreenAnnotator = memo(function ScreenAnnotator(props: {
         <div className="pointer-events-none absolute inset-x-2 top-2 z-10 flex justify-center">
           <div className="pointer-events-auto flex max-w-full items-center gap-1">
             <WbToolbar tools={tools} setTools={setTools} scope="screen" vertical={false} theme="light" tr={tr} />
-            <div className="flex shrink-0 items-center gap-0.5 rounded-2xl bg-[#151b27]/95 p-1.5 text-white shadow-2xl ring-1 ring-white/10">
+            <div className="flex shrink-0 items-center gap-0.5 rounded-lg bg-[#151b27]/95 p-1.5 text-white shadow-2xl ring-1 ring-white/10">
               {!narrow && (
                 <>
                   <IconBtn label={tr("Annuler (Ctrl+Z)", "تراجع (Ctrl+Z)", "Undo (Ctrl+Z)")} disabled={!store.canUndo} onClick={() => store.undo("screen")}>
@@ -626,7 +626,7 @@ export const ScreenAnnotator = memo(function ScreenAnnotator(props: {
               <button
                 type="button"
                 onClick={() => setOn(false)}
-                className="flex h-10 items-center gap-1.5 rounded-xl bg-white/10 px-3 text-xs font-semibold hover:bg-white/15"
+                className="flex h-10 items-center gap-1.5 rounded-lg bg-white/10 px-3 text-xs font-semibold hover:bg-white/15"
                 title={tr("Terminer l'annotation (Échap)", "إنهاء التعليق (Esc)", "Stop annotating (Esc)")}
               >
                 <Check className="h-4 w-4" />

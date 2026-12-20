@@ -20,17 +20,17 @@ const NotFound = () => {
     <div className="min-h-screen flex items-center justify-center bg-background text-foreground p-4">
       <div className="text-center max-w-md">
         <p className="text-6xl font-semibold text-primary mb-2" aria-hidden="true">404</p>
-        <h1 className="text-xl font-semibold mb-2">
+        <h1 className="text-xl font-semibold tracking-tight text-foreground mb-2">
           {tr("Page introuvable", "الصفحة غير موجودة", "Page not found")}
         </h1>
-        <p className="text-muted-foreground mb-6">
+        <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
           {tr(
             "La page que vous cherchez n'existe pas ou a été déplacée.",
             "الصفحة التي تبحث عنها غير موجودة أو تم نقلها.",
             "The page you are looking for doesn't exist or has been moved."
           )}
         </p>
-        <Button asChild className="h-11 px-6 rounded-xl">
+        <Button asChild className="h-11 px-6 rounded-lg">
           <Link to="/dashboard" replace>
             <Home className="h-4 w-4" />
             {tr("Retour à l'accueil", "العودة إلى الرئيسية", "Back to home")}

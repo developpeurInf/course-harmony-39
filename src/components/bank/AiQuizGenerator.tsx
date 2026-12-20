@@ -132,7 +132,7 @@ export default function AiQuizGenerator({
     <Dialog open={open} onOpenChange={(o) => !busy && !adding && onOpenChange(o)}>
       <DialogContent className="max-h-[92vh] w-[95vw] max-w-3xl overflow-y-auto">
         <DialogHeader>
-          <DialogTitle className="flex items-center gap-2"><Sparkles className="h-5 w-5 text-violet-500" />{L("Générer des questions avec l'IA", "توليد أسئلة بالذكاء الاصطناعي", "Generate questions with AI")}</DialogTitle>
+          <DialogTitle className="flex items-center gap-2"><Sparkles className="h-5 w-5 text-primary" />{L("Générer des questions avec l'IA", "توليد أسئلة بالذكاء الاصطناعي", "Generate questions with AI")}</DialogTitle>
           <DialogDescription>
             {L("L'IA lit le document du cours et propose des questions. Relisez-les toujours : vous gardez seulement celles qui vous conviennent.",
               "يقرأ الذكاء الاصطناعي وثيقة الدرس ويقترح أسئلة. راجعها دائماً واحتفظ فقط بما يناسبك.",
@@ -197,7 +197,7 @@ export default function AiQuizGenerator({
 
         {busy && (
           <div className="flex flex-col items-center gap-2 py-8 text-sm text-muted-foreground">
-            <Loader2 className="h-7 w-7 animate-spin text-violet-500" />
+            <Loader2 className="h-7 w-7 animate-spin text-primary" />
             {L("Lecture du cours et rédaction des questions… (jusqu'à une minute)", "قراءة الدرس وكتابة الأسئلة… (قد يستغرق دقيقة)", "Reading the course and writing questions… (up to a minute)")}
           </div>
         )}

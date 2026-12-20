@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { PageTabs } from "@/components/page/PageKit";
 import { Link } from "@/lib/router";
 import { RefreshCw, CalendarPlus, Loader2, BellRing } from "lucide-react";
 import { whatsappLink } from "./AdminTeacherExtras";
@@ -195,18 +196,15 @@ export default function AdminSubscriptions() {
           "Automatic reminders: the teacher is notified 7 days before, the day before, then on the last grace day (daily at 8 am if pg_cron is enabled in Supabase, otherwise with this button)."
         )}
       </p>
-      <div className="mb-3 flex gap-1.5 overflow-x-auto pb-1" style={{ WebkitOverflowScrolling: "touch" } as any}>
-        {filters.map(f => (
-          <button key={f.id} type="button" onClick={() => { setFilter(f.id); setChecked({}); }}
-            aria-pressed={filter === f.id}
-            className={`min-h-[36px] flex-shrink-0 rounded-full border px-3 py-1 text-xs font-semibold ${filter === f.id ? "border-foreground bg-foreground text-background" : "bg-background"}`}>
-            {f.label}
-          </button>
-        ))}
-      </div>
+      <PageTabs
+        className="mb-3"
+        active={filter}
+        onSelect={(k) => { setFilter(k as typeof filter); setChecked({}); }}
+        items={filters.map(f => ({ key: f.id, label: f.label }))}
+      />
 
       {canEdit && selected.length > 0 && (
-        <div className="mb-3 flex flex-wrap items-center gap-2 rounded-xl border border-primary/30 bg-accent p-2.5  ">
+        <div className="mb-3 flex flex-wrap items-center gap-2 rounded-lg border border-primary/30 bg-accent p-2.5  ">
           <span className="text-sm font-semibold">{selected.length} {L("sélectionné(s)", "محدد", "selected")}</span>
           <Button size="sm" className="gap-1.5" disabled={busy} onClick={renew}>
             {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <RefreshCw className="h-3.5 w-3.5" />}{L("Renouveler", "تجديد", "Renew")}
@@ -218,7 +216,7 @@ export default function AdminSubscriptions() {
         </div>
       )}
 
-      <div className="overflow-hidden rounded-xl border bg-card">
+      <div className="overflow-hidden rounded-lg border bg-card">
         {loading ? (
           <div className="h-32 animate-pulse bg-muted/40" />
         ) : rows.length === 0 ? (

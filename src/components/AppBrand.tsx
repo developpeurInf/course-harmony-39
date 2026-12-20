@@ -65,7 +65,7 @@ export function BrandLogo({
 const MARK_SIZES = {
   sm: { box: "h-7 w-7 rounded-md", symbol: "text-base" },
   md: { box: "h-8 w-8 rounded-lg", symbol: "text-lg" },
-  lg: { box: "h-11 w-11 rounded-xl", symbol: "text-2xl" },
+  lg: { box: "h-11 w-11 rounded-lg", symbol: "text-2xl" },
 } as const;
 
 /** Marque carrée unique de l'application (barre latérale, connexion, administration). */

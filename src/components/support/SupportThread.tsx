@@ -68,7 +68,7 @@ export const ticketStatusLabelAuthor = (s: string, tr: Tr) =>
   s === "open" || s === "in_progress" ? tr("En attente du support", "في انتظار الدعم", "Waiting for support") : ticketStatusLabel(s, tr);
 export const ticketStatusTone = (s: string) =>
   s === "open" ? "bg-amber-100 text-amber-800 dark:bg-amber-950/50 dark:text-amber-300"
-    : s === "in_progress" ? "bg-sky-100 text-sky-800 dark:bg-sky-950/50 dark:text-sky-300"
+    : s === "in_progress" ? "bg-primary/10 text-primary"
     : s === "answered" ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300"
     : "bg-muted text-muted-foreground";
 export const categoryLabel = (c: string, tr: Tr) =>
@@ -79,7 +79,7 @@ export const priorityTone = (p: string | undefined) =>
   p === "urgent" ? "bg-rose-100 text-rose-700 dark:bg-rose-950/50 dark:text-rose-300"
     : p === "high" ? "bg-orange-100 text-orange-700 dark:bg-orange-950/50 dark:text-orange-300"
     : p === "low" ? "bg-muted text-muted-foreground"
-    : "bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300";
+    : "bg-muted text-foreground/80";
 
 /** Non lu pour l'équipe : dernier message du professeur après la dernière lecture */
 export const unreadForStaff = (t: Ticket) =>
@@ -320,7 +320,7 @@ export function SupportThread({ ticket, staff, tr, locale, onChanged, authorName
 
       {/* Fil de discussion */}
       <div
-        className={cn("relative min-h-[16rem] flex-1 overflow-y-auto rounded-xl border bg-primary/[0.035] p-3 sm:p-4 dark:bg-primary/[0.06]", dragging && "ring-2 ring-primary")}
+        className={cn("relative min-h-[16rem] flex-1 overflow-y-auto rounded-lg border bg-primary/[0.035] p-3 sm:p-4 dark:bg-primary/[0.06]", dragging && "ring-2 ring-primary")}
         style={CHAT_BG}
         onDragOver={e => { e.preventDefault(); if (!closed || staff) setDragging(true); }}
         onDragLeave={() => setDragging(false)}
@@ -341,7 +341,7 @@ export function SupportThread({ ticket, staff, tr, locale, onChanged, authorName
               return (
                 <div key={m.id} className={cn("flex", mine ? "justify-end" : "justify-start")}>
                   <div className={cn(
-                    "max-w-[85%] rounded-2xl px-3 py-2 text-sm shadow-sm sm:max-w-[75%]",
+                    "max-w-[85%] rounded-lg px-3 py-2 text-sm shadow-sm sm:max-w-[75%]",
                     m.internal
                       ? "border border-dashed border-amber-400 bg-amber-50 text-amber-950 dark:border-amber-700 dark:bg-amber-950/40 dark:text-amber-100"
                       : mine
@@ -371,7 +371,7 @@ export function SupportThread({ ticket, staff, tr, locale, onChanged, authorName
           </div>
         ))}
         {dragging && (
-          <div className="pointer-events-none absolute inset-0 flex items-center justify-center rounded-xl bg-primary/10 text-sm font-medium text-primary">
+          <div className="pointer-events-none absolute inset-0 flex items-center justify-center rounded-lg bg-primary/10 text-sm font-medium text-primary">
             {tr("Déposez vos fichiers ici", "أفلت ملفاتك هنا", "Drop your files here")}
           </div>
         )}
@@ -400,7 +400,7 @@ export function SupportThread({ ticket, staff, tr, locale, onChanged, authorName
 
       {/* Zone de saisie */}
       {(!closed || staff) && (
-        <div className={cn("rounded-xl border bg-card p-2", internal && "border-amber-400 bg-amber-50/60 dark:bg-amber-950/20")}>
+        <div className={cn("rounded-lg border bg-card p-2", internal && "border-amber-400 bg-amber-50/60 dark:bg-amber-950/20")}>
           {staff && (
             <div className="mb-2 flex flex-wrap items-center gap-1">
               <button type="button" onClick={() => setInternal(false)} className={cn("rounded-md px-2.5 py-1 text-xs font-medium", !internal ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted")}>

@@ -75,7 +75,7 @@ export default function AdminLibrary() {
             </li>
           ))}
         </ul>
-        <div className="space-y-3 rounded-xl border bg-card p-4">
+        <div className="space-y-3 rounded-lg border bg-card p-4">
           {current ? (
             <>
               <div>

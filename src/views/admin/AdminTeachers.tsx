@@ -116,7 +116,7 @@ export default function AdminTeachers() {
   // Actions d'une ligne : voir, modifier, suspendre / réactiver, supprimer
   const RowActions = ({ r, labels }: { r: any; labels?: boolean }) => {
     const suspended = r.account_status === "suspended";
-    const btn = `inline-flex h-9 items-center justify-center gap-1 rounded-md border bg-background text-xs font-medium hover:bg-muted ${labels ? "px-2.5" : "w-9"}`;
+    const btn = `inline-flex items-center justify-center gap-1 rounded-md text-xs font-medium transition-colors ${labels ? "h-9 border bg-background px-2.5 hover:bg-muted" : "h-8 w-8 text-muted-foreground hover:bg-muted hover:text-foreground"}`;
     const lView = L("Voir la fiche", "عرض البطاقة", "View");
     const lEdit = L("Modifier", "تعديل", "Edit");
     const lToggle = suspended ? L("Réactiver", "إعادة التفعيل", "Reactivate") : L("Suspendre", "توقيف", "Suspend");
@@ -134,7 +134,7 @@ export default function AdminTeachers() {
             </button>
             <button
               type="button"
-              className={`${btn} ${suspended ? "text-emerald-700 dark:text-emerald-400" : "text-amber-700 dark:text-amber-400"}`}
+              className={btn}
               onClick={() => ask(suspensionConfirm(r, L, () => void load()))}
               title={lToggle}
               aria-label={labels ? undefined : lToggle + who}
@@ -142,7 +142,7 @@ export default function AdminTeachers() {
               {suspended ? <PlayCircle className="h-3.5 w-3.5" aria-hidden="true" /> : <Ban className="h-3.5 w-3.5" aria-hidden="true" />}
               {labels && lToggle}
             </button>
-            <button type="button" className={`${btn} text-red-600`} onClick={() => setDeleting(r)} title={lDel} aria-label={labels ? undefined : lDel + who}>
+            <button type="button" className={`${btn} hover:text-destructive`} onClick={() => setDeleting(r)} title={lDel} aria-label={labels ? undefined : lDel + who}>
               <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />{labels && lDel}
             </button>
           </>
@@ -198,7 +198,7 @@ export default function AdminTeachers() {
       </div>
 
       {canManage && selected.length > 0 && (
-        <div className="mb-3 flex flex-wrap items-center gap-2 rounded-xl border border-primary/30 bg-accent p-2.5">
+        <div className="mb-3 flex flex-wrap items-center gap-2 rounded-lg border border-primary/30 bg-accent p-2.5">
           <span className="text-sm font-semibold">{selected.length} {L("sélectionné(s)", "محدد", "selected")}</span>
           <Button size="sm" variant="outline" disabled={bulkBusy} onClick={() => exportCsv(selected)} className="gap-1.5"><Download className="h-3.5 w-3.5" />CSV</Button>
           <Button size="sm" variant="outline" disabled={bulkBusy} onClick={() => bulkSuspend(true)} className="gap-1.5 text-amber-700">
@@ -209,7 +209,7 @@ export default function AdminTeachers() {
         </div>
       )}
 
-      <div className="overflow-hidden rounded-xl border bg-card">
+      <div className="overflow-hidden rounded-lg border bg-card">
         {loading ? (
           <div className="h-32 animate-pulse bg-muted/40" />
         ) : filtered.length === 0 ? (
@@ -443,7 +443,7 @@ export function CreateTeacherDialog({ open, onOpenChange, onCreated }: { open: b
             </fieldset>
 
             {adminCan("admin.subscriptions.manage") && (
-              <fieldset className="space-y-3 rounded-xl border p-3">
+              <fieldset className="space-y-3 rounded-lg border p-3">
                 <legend className="px-1 text-sm font-semibold">{L("Abonnement", "الاشتراك", "Subscription")}</legend>
                 <div className="grid gap-3 sm:grid-cols-2">
                   <div className="space-y-1.5">

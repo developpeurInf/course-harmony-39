@@ -34,7 +34,7 @@ export interface StatCardProps {
 }
 
 /** Carte d'indicateur (KPI) : libellé, valeur en chiffres tabulaires, jauge optionnelle. */
-export function StatCard({ icon, label, value, hint, tone = "blue", progress, aside, onClick, className }: StatCardProps) {
+export function StatCard({ label, value, hint, tone = "blue", progress, aside, onClick, className }: StatCardProps) {
   return (
     <div
       onClick={onClick}
@@ -42,19 +42,15 @@ export function StatCard({ icon, label, value, hint, tone = "blue", progress, as
       tabIndex={onClick ? 0 : undefined}
       onKeyDown={onClick ? (e) => (e.key === "Enter" || e.key === " ") && onClick() : undefined}
       className={cn(
-        "group relative rounded-xl border bg-card p-4 shadow-sm sm:p-5",
+        "group relative rounded-lg border bg-card p-4",
         onClick && "card-hover cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-ring/40",
         className
       )}
     >
-      <div className="flex items-center justify-between gap-3">
-        <p className="text-[13px] font-medium leading-tight text-muted-foreground">{label}</p>
-        <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md border bg-background text-muted-foreground [&_svg]:h-3.5 [&_svg]:w-3.5">
-          {icon}
-        </span>
-      </div>
+      {/* l'icône reste dans l'API mais n'est plus affichée : le libellé suffit */}
+      <p className="text-xs font-medium leading-tight text-muted-foreground">{label}</p>
       <div className="mt-3 flex items-end justify-between gap-2">
-        <div className="text-2xl font-semibold leading-none tracking-tight tabular-nums">{value}</div>
+        <div className="text-xl font-semibold leading-none tracking-tight tabular-nums">{value}</div>
         {aside}
       </div>
       {hint && <p className="mt-2 text-xs leading-snug text-muted-foreground">{hint}</p>}

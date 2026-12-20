@@ -196,13 +196,13 @@ export default function ActivityDay() {
 
   return (
     <div className="mx-auto w-full max-w-5xl space-y-5">
-      <div className="flex flex-wrap items-start justify-between gap-3">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div className="min-w-0">
           <Button asChild variant="ghost" size="sm" className="-ms-2 mb-1 gap-1 text-xs">
             <Link to="/dashboard"><ArrowLeft className="h-3.5 w-3.5 rtl:rotate-180" />{tr("Tableau de bord", "لوحة التحكم", "Dashboard")}</Link>
           </Button>
-          <h1 className="text-xl font-semibold sm:text-2xl">{tr("Élèves connectés", "التلاميذ المتصلون", "Students online")}</h1>
-          <p className="mt-0.5 text-sm capitalize text-muted-foreground">{dayLabel}</p>
+          <h1 className="text-xl font-semibold tracking-tight text-foreground">{tr("Élèves connectés", "التلاميذ المتصلون", "Students online")}</h1>
+          <p className="mt-1 max-w-2xl text-sm text-muted-foreground">{dayLabel}</p>
         </div>
         <Button variant="outline" size="sm" onClick={load} disabled={loading} className="h-10 gap-2">
           <RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} />{tr("Actualiser", "تحديث", "Refresh")}
@@ -268,7 +268,7 @@ export default function ActivityDay() {
         <Card key={r.id}>
           <CardHeader className="flex-row items-start justify-between gap-3 space-y-0 pb-3">
             <div className="min-w-0">
-              <CardTitle className="truncate text-base">{r.name}</CardTitle>
+              <CardTitle className="truncate">{r.name}</CardTitle>
               <CardDescription className="mt-1" dir="auto">
                 {tr(`${r.active.length} élève(s) connecté(s) sur ${r.total}`, `${r.active.length} من ${r.total} تلميذ متصل`, `${r.active.length} of ${r.total} students online`)}
               </CardDescription>
@@ -279,7 +279,7 @@ export default function ActivityDay() {
           </CardHeader>
           <CardContent className="space-y-3">
             {r.active.length === 0 ? (
-              <p className="rounded-xl bg-muted/40 p-4 text-center text-sm text-muted-foreground">{tr("Aucun élève connecté ce jour-là.", "لم يتصل أي تلميذ في هذا اليوم.", "No student online that day.")}</p>
+              <p className="rounded-lg bg-muted/40 p-4 text-center text-sm text-muted-foreground">{tr("Aucun élève connecté ce jour-là.", "لم يتصل أي تلميذ في هذا اليوم.", "No student online that day.")}</p>
             ) : (
               <div className="overflow-x-auto">
                 <table className="w-full min-w-[520px] text-sm">

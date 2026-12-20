@@ -19,7 +19,7 @@ import { currentSchoolYear } from "@/lib/proposed/examGen";
 import { LEVELS, SUBJECTS, type LevelKey, type SubjectKey } from "@/lib/proposed/catalog";
 import type { NumberedChapter } from "@/lib/proposed/order";
 import {
-  defaultLines, fetchPdfBase64, finalScore, fitToSpec, generateAiExam, openAiExam,
+  defaultLines, fetchPdfBase64, finalScore, fitToSpec, generateAiExam, minTotal, openAiExam, rescalePoints,
   type AiExSpec, type AiExType, type AiExercise, type ExamHeader, type ExamLang,
 } from "@/lib/proposed/aiExam";
 
@@ -116,6 +116,12 @@ export function AiExamBuilder({ level, subject, chapters, teacher, school, roomN
     setLines(next); persist({ lines: next });
   };
   const resetScale = () => { setCustom([]); persist({ custom: [] }); };
+  /** remet le barème saisi à la main sur la note maximale, en gardant les proportions */
+  const fitScale = () => {
+    if (!score) return;
+    const next = rescalePoints(score.qPts, header.total);
+    setCustom(next); persist({ custom: next });
+  };
   const busy = startedAt !== null;
 
   const setH = <K extends keyof ExamHeader>(k: K, v: ExamHeader[K]) => setHeader((h) => ({ ...h, [k]: v }));
@@ -130,7 +136,7 @@ export function AiExamBuilder({ level, subject, chapters, teacher, school, roomN
   const invalid = !picked.length ? tr("Choisissez au moins un cours.", "اختر درسا واحدا على الأقل.", "Pick at least one lesson.")
     : specs.some((s) => s.easy + s.medium + s.hard < 1) ? tr("Chaque exercice doit avoir au moins une question.", "كل تمرين يجب أن يحتوي على سؤال واحد على الأقل.", "Each exercise needs at least one question.")
     : specs.some((s) => s.easy + s.medium + s.hard > MAX_Q) ? tr(`${MAX_Q} questions au plus par exercice.`, `${MAX_Q} سؤالا على الأكثر لكل تمرين.`, `At most ${MAX_Q} questions per exercise.`)
-    : specs.reduce((a, s) => a + (s.points || 0), 0) > header.total ? tr("Les points imposés dépassent le total.", "النقط المحددة تتجاوز المجموع.", "Fixed points exceed the total.")
+    : minTotal(specs.map((s) => s.easy + s.medium + s.hard)) > header.total ? tr(`Trop de questions pour une note sur ${header.total} (0,25 point au moins par question).`, `عدد الأسئلة كبير بالنسبة لنقطة على ${header.total}.`, `Too many questions for a mark out of ${header.total}.`)
     : "";
 
   /** résumés de cours des chapitres choisis (PDF du site), pour que l'IA reste dans le programme */
@@ -464,8 +470,12 @@ export function AiExamBuilder({ level, subject, chapters, teacher, school, roomN
               <tfoot className="border-t bg-muted/30">
                 <tr>
                   <td colSpan={4} className="px-4 py-2 text-xs text-muted-foreground">{tr("Total", "المجموع", "Total")}</td>
-                  <td className={cn("px-3 py-2 text-end font-semibold tabular-nums", score.sum !== header.total && "text-destructive")}>{fmtPts(score.sum)} / {header.total}</td>
-                  <td />
+                  <td className={cn("whitespace-nowrap px-3 py-2 text-end font-semibold tabular-nums", score.sum !== header.total && "text-destructive")}>{fmtPts(score.sum)} / {header.total}</td>
+                  <td className="px-3 py-2 text-end">
+                    {score.sum !== header.total && (
+                      <button type="button" onClick={fitScale} className={cn(btn.ghost, "h-8 whitespace-nowrap text-xs")}>{tr(`Ramener à ${header.total}`, `إرجاع إلى ${header.total}`, `Scale to ${header.total}`)}</button>
+                    )}
+                  </td>
                 </tr>
               </tfoot>
             </table>
@@ -481,7 +491,15 @@ export function AiExamBuilder({ level, subject, chapters, teacher, school, roomN
               <div className="space-y-4 px-4 pb-4">
                 {score.sum !== header.total && (
                   <p className="rounded-md border border-destructive/30 bg-destructive/5 px-3 py-2 text-xs text-destructive">
-                    {tr(`La somme des points fait ${fmtPts(score.sum)} au lieu de ${header.total}. Le sujet affichera ${fmtPts(score.sum)}.`, `مجموع النقط ${fmtPts(score.sum)} بدل ${header.total}.`, `Points add up to ${fmtPts(score.sum)} instead of ${header.total}.`)}
+                    {tr(`La somme des points fait ${fmtPts(score.sum)} au lieu de ${header.total}.`, `مجموع النقط ${fmtPts(score.sum)} بدل ${header.total}.`, `Points add up to ${fmtPts(score.sum)} instead of ${header.total}.`)}{" "}
+                    <button type="button" onClick={fitScale} className="font-medium underline underline-offset-2">
+                      {tr(`Ramener à ${header.total}`, `إرجاع إلى ${header.total}`, `Scale to ${header.total}`)}
+                    </button>
+                  </p>
+                )}
+                {score.adjusted && score.sum === header.total && (
+                  <p className="rounded-md border bg-muted/40 px-3 py-2 text-xs text-muted-foreground">
+                    {tr(`Les points imposés ont été ajustés pour que la note soit sur ${header.total} (0,25 point au moins par question).`, `تم تعديل النقط المحددة لتكون النقطة على ${header.total}.`, `Fixed points were adjusted so the mark is out of ${header.total}.`)}
                   </p>
                 )}
                 {exercises.map((e, i) => (

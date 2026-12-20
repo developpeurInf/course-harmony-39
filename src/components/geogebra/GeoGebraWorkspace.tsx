@@ -475,7 +475,7 @@ export default function GeoGebraWorkspace({ appId }: { appId: GgbAppId }) {
                     <AI className="h-4 w-4" strokeWidth={1.8} />
                   </span>
                   <span className="flex-1">{a.label(L)}</span>
-                  {a.id === appId && <Check className="h-4 w-4 text-primary" />}
+                  {a.id === appId && <Check className="h-4 w-4 text-muted-foreground" />}
                 </DropdownMenuItem>
               );
             })}
@@ -587,7 +587,7 @@ export default function GeoGebraWorkspace({ appId }: { appId: GgbAppId }) {
           <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-background p-6 text-center">
             {status === "loading" ? (
               <>
-                <span className="flex h-16 w-16 items-center justify-center rounded-2xl text-white shadow-lg" style={{ background: def.color }}>
+                <span className="flex h-16 w-16 items-center justify-center rounded-lg text-white shadow-lg" style={{ background: def.color }}>
                   <Icon className="h-8 w-8" strokeWidth={1.6} />
                 </span>
                 <div className="flex items-center gap-2 text-sm text-muted-foreground">

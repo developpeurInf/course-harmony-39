@@ -93,32 +93,75 @@ const W: Record<AiExType, Record<Difficulty, number>> = {
 
 export interface Scored { exPts: number[]; qPts: number[][] }
 
-/** points de chaque exercice (somme = total) et de chaque question ; points imposés respectés */
-export function scoreExam(exercises: AiExercise[], specs: (AiExSpec | undefined)[], total: number): Scored {
+/** répartit `total` selon les poids, chaque élément recevant au moins `mins[i]` ; la somme vaut exactement `total` (pas `step`) */
+function spread(weights: number[], mins: number[], total: number, step: number) {
+  const W = weights.reduce((a, b) => a + b, 0) || 1;
+  const minSum = mins.reduce((a, b) => a + b, 0);
+  const units = Math.max(0, Math.round((total - minSum) / step)); // parts de `step` à distribuer au-delà des minimums
+  const exact = weights.map((w) => (w / W) * units);
+  const got = exact.map(Math.floor);
+  // méthode du plus fort reste (à égalité, le plus gros poids d'abord)
+  const order = exact.map((_, i) => i).sort((i, j) => exact[j] - got[j] - (exact[i] - got[i]) || weights[j] - weights[i]);
+  for (let k = 0, left = units - got.reduce((a, b) => a + b, 0); left > 0; k++, left--) got[order[k % order.length]]++;
+  return mins.map((m, i) => Math.round((m + got[i] * step) * 100) / 100);
+}
+
+const Q_MIN = 0.25; // le plus petit nombre de points pour une question
+
+/** points de chaque exercice (somme = total) et de chaque question.
+ *  Chaque question vaut au moins 0,25 point ; les points imposés sont respectés quand c'est possible,
+ *  sinon ils sont réduits juste assez pour que la note reste exactement sur `total`. */
+export function scoreExam(exercises: AiExercise[], specs: (AiExSpec | undefined)[], total: number): Scored & { adjusted: boolean } {
   const weights = exercises.map((e) => e.questions.reduce((a, q) => a + W[e.type][q.difficulty], 0) || 1);
-  const fixed = exercises.map((_, i) => { const p = specs[i]?.points; return p && p > 0 ? p : null; });
-  const fixedSum = fixed.reduce<number>((a, b) => a + (b || 0), 0);
+  // minimum d'un exercice : 0,25 par question, arrondi au demi-point
+  const mins = exercises.map((e) => Math.max(0.5, Math.ceil((e.questions.length * Q_MIN) / 0.5) * 0.5));
+  const fixed = exercises.map((_, i) => { const p = specs[i]?.points; return p && p > 0 ? Math.max(mins[i], p) : null; });
   const autoIdx = exercises.map((_, i) => i).filter((i) => fixed[i] === null);
-  const autoPts = autoIdx.length ? scale(autoIdx.map((i) => weights[i]), Math.max(autoIdx.length * 0.5, total - fixedSum), 0.5) : [];
-  const exPts = exercises.map((_, i) => (fixed[i] !== null ? fixed[i]! : autoPts[autoIdx.indexOf(i)]));
-  // pas de 0,5 point quand c'est possible (barème plus lisible), sinon 0,25
+  const fixIdx = exercises.map((_, i) => i).filter((i) => fixed[i] !== null);
+  const autoMin = autoIdx.reduce((a, i) => a + mins[i], 0);
+  let fixedPts = fixIdx.map((i) => fixed[i]!);
+  let adjusted = fixIdx.some((i) => fixed[i] !== specs[i]?.points);
+  const fixedSum = fixedPts.reduce((a, b) => a + b, 0);
+  // points imposés trop élevés (ou, s'ils sont seuls, différents du total) : on les remet à l'échelle
+  if (fixIdx.length && (fixedSum > total - autoMin + 1e-9 || (!autoIdx.length && Math.abs(fixedSum - total) > 1e-9))) {
+    const room = autoIdx.length ? total - autoMin : total;
+    fixedPts = spread(fixedPts.map((x, k) => x - mins[fixIdx[k]] + 1e-6), fixIdx.map((i) => mins[i]), room, 0.5);
+    adjusted = true;
+  }
+  const rest = total - fixedPts.reduce((a, b) => a + b, 0);
+  const autoPts = autoIdx.length ? spread(autoIdx.map((i) => weights[i]), autoIdx.map((i) => mins[i]), rest, 0.5) : [];
+  const exPts = exercises.map((_, i) => (fixed[i] !== null ? fixedPts[fixIdx.indexOf(i)] : autoPts[autoIdx.indexOf(i)]));
+  // pas de 0,5 point par question quand c'est possible (barème plus lisible), sinon 0,25
   const qPts = exercises.map((e, i) => {
     if (!e.questions.length) return [];
-    const step = Number.isInteger(exPts[i] * 2) && exPts[i] / e.questions.length >= 0.5 ? 0.5 : 0.25;
-    return scale(e.questions.map((q) => W[e.type][q.difficulty]), exPts[i], step);
+    const step = Number.isInteger(exPts[i] * 2) && exPts[i] / e.questions.length >= 0.5 ? 0.5 : Q_MIN;
+    return spread(e.questions.map((q) => W[e.type][q.difficulty]), e.questions.map(() => step), exPts[i], step);
   });
-  return { exPts, qPts };
+  return { exPts, qPts, adjusted };
 }
 
 /** barème final : points saisis par le professeur question par question, sinon automatiques */
-export function finalScore(exercises: AiExercise[], specs: (AiExSpec | undefined)[], total: number, custom: (number[] | null)[] | null): Scored & { sum: number } {
+export function finalScore(exercises: AiExercise[], specs: (AiExSpec | undefined)[], total: number, custom: (number[] | null)[] | null): Scored & { sum: number; adjusted: boolean } {
   const base = scoreExam(exercises, specs, total);
   const qPts = exercises.map((e, i) => {
     const c = custom?.[i];
     return c && c.length === e.questions.length ? c.map((x) => Math.max(0, Number(x) || 0)) : base.qPts[i];
   });
   const exPts = qPts.map((q) => Math.round(q.reduce((a, b) => a + b, 0) * 100) / 100);
-  return { exPts, qPts, sum: Math.round(exPts.reduce((a, b) => a + b, 0) * 100) / 100 };
+  return { exPts, qPts, sum: Math.round(exPts.reduce((a, b) => a + b, 0) * 100) / 100, adjusted: base.adjusted };
+}
+
+/** remet un barème saisi à la main sur exactement `total` points, en gardant les proportions (0,25 au moins par question) */
+export function rescalePoints(qPts: number[][], total: number): number[][] {
+  const flat = qPts.flat();
+  const out = spread(flat.map((x) => Math.max(0.01, x)), flat.map(() => Q_MIN), total, Q_MIN);
+  let k = 0;
+  return qPts.map((q) => q.map(() => out[k++]));
+}
+
+/** plus petite note possible pour ces exercices (0,25 par question, arrondi au demi-point par exercice) */
+export function minTotal(counts: number[]) {
+  return counts.reduce((a, n) => a + Math.max(0.5, Math.ceil((n * Q_MIN) / 0.5) * 0.5), 0);
 }
 
 /** nombre de lignes de réponse proposé pour une question à rédiger (selon la difficulté et la longueur du corrigé) */
@@ -251,7 +294,20 @@ ${e.intro ? `<div class="intro">${rich(katex, e.intro)}</div>` : ""}${inner}</se
 @page{size:A4;margin:12mm 13mm 15mm;@bottom-center{content:"${t.page} " counter(page) " / " counter(pages);font-size:8.5pt;color:#6b7385}}
 *{-webkit-print-color-adjust:exact;print-color-adjust:exact;box-sizing:border-box}
 body{font-family:${lang === "ar" ? '"Amiri","Traditional Arabic","Segoe UI","DejaVu Sans",sans-serif' : '"Cambria","DejaVu Serif","Times New Roman",serif'};font-size:11pt;line-height:1.5;color:#1b2030;margin:0}
-@media screen{body{max-width:184mm;margin:10mm auto;padding:0}}
+@media screen{
+ html{background:#e9ecf1}
+ body{margin:0;padding:72px 16px 40px}
+ .sheet{background:#fff;width:210mm;max-width:100%;margin:0 auto;padding:12mm 13mm 15mm;box-shadow:0 1px 3px rgba(16,24,40,.12),0 8px 24px rgba(16,24,40,.08);border-radius:2px}
+ #bar{position:fixed;inset:0 0 auto 0;z-index:10;display:flex;align-items:center;gap:8px;height:56px;padding:0 16px;background:#fff;border-bottom:1px solid #dde1e8;font:14px "Segoe UI",system-ui,Arial,sans-serif;color:#1b2030}
+ #bar .tt{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+ #bar .tt small{font-weight:400;color:#6b7385;margin-inline-start:8px}
+ #bar button{font:inherit;font-size:13px;height:34px;padding:0 14px;border-radius:6px;border:1px solid #d0d5dd;background:#fff;color:#1b2030;cursor:pointer;white-space:nowrap}
+ #bar button:hover{background:#f4f6f9}
+ #bar button.pr{background:#2950c4;border-color:#2950c4;color:#fff} #bar button.pr:hover{background:#2346ad}
+ #hint{position:fixed;top:64px;inset-inline-end:16px;z-index:11;max-width:340px;background:#1b2030;color:#fff;border-radius:6px;padding:10px 12px;font:13px/1.45 "Segoe UI",system-ui,Arial,sans-serif;display:none}
+ body #fitnote{top:64px;inset-inline-start:16px;inset-inline-end:auto}
+}
+@media print{#bar,#hint{display:none!important}.sheet{padding:0;box-shadow:none;width:auto}}
 table{border-collapse:collapse}
 .off{width:100%;font-size:8.6pt;margin-bottom:4px}
 .off td{vertical-align:top;padding:2px 4px;width:33%} .off .k{text-align:start;line-height:1.35} .off .e{text-align:center;font-size:10pt} .off .e2{text-align:end}
@@ -285,10 +341,9 @@ table.tf tr{break-inside:avoid} table.tf tr.sr td{border-top:none}
 .ln{margin:2px 0 8px} .dl{height:7.5mm;border-bottom:1px dotted #7d879c}
 #fitnote{position:fixed;top:6px;inset-inline-end:8px;background:#fff7d6;border:1px solid #e0c060;border-radius:6px;padding:3px 8px;font:12px "Segoe UI",Arial,sans-serif;color:#6b5200}
 @media print{#fitnote{display:none}}
-</style></head><body><main id="exam" data-pages="${withSolution ? 0 : opts.pages || 0}">${head}${body}<div class="end">${esc(t.good)}</div></main></body></html>`;
+</style></head><body><div class="sheet"><main id="exam" data-pages="${withSolution ? 0 : opts.pages || 0}">${head}${body}<div class="end">${esc(t.good)}</div></main></div></body></html>`;
 }
 
-/** ouvre l'exam dans un nouvel onglet, prêt à « Enregistrer en PDF » */
 /**
  * Ajuste l'énoncé au nombre de pages demandé, dans le navigateur, avant l'impression :
  * trop long : moins de lignes de réponse puis réduction de la taille (zoom, 55 % au plus) ;
@@ -319,9 +374,22 @@ export async function openAiExam(h: ExamHeader, lang: ExamLang, chapters: string
   let katex: any = null;
   try { katex = await loadKatex(); } catch { /* formules laissées en LaTeX */ }
   const html = aiExamHtml(h, lang, chapters, exercises, score, withSolution, katex, opts);
+  const ar = lang === "ar";
+  const L = ar
+    ? { kind: withSolution ? "الموضوع والتصحيح" : "الموضوع", print: "طباعة", pdf: "تحميل PDF", close: "إغلاق",
+        hint: "في نافذة الطباعة، اختر «حفظ بتنسيق PDF» (Save as PDF) كطابعة ثم اضغط «حفظ»." }
+    : { kind: withSolution ? "Énoncé + corrigé" : "Énoncé", print: "Imprimer", pdf: "Télécharger le PDF", close: "Fermer",
+        hint: "Dans la fenêtre qui s'ouvre, choisissez « Enregistrer au format PDF » comme imprimante, puis « Enregistrer »." };
+  const bar = `<div id="bar"><div class="tt">${esc(examTitle(h, lang))}<small>${esc(L.kind)}</small></div>
+<button type="button" onclick="window.close()">${esc(L.close)}</button>
+<button type="button" onclick="window.print()">${esc(L.print)}</button>
+<button type="button" class="pr" onclick="var x=document.getElementById('hint');x.style.display='block';setTimeout(function(){window.print();setTimeout(function(){x.style.display='none'},400)},900)">${esc(L.pdf)}</button></div>
+<div id="hint">${esc(L.hint)}</div>`;
   w.document.open();
-  w.document.write(html.replace("</body>", `<script>${FIT_SCRIPT}
-window.addEventListener('load',function(){var go=function(){try{window.__fitExam()}catch(e){}setTimeout(function(){window.print()},300)};(document.fonts&&document.fonts.ready?document.fonts.ready:Promise.resolve()).then(function(){setTimeout(go,300)})})</script></body>`));
+  w.document.write(html
+    .replace("<body>", `<body>${bar}`)
+    .replace("</body>", `<script>${FIT_SCRIPT}
+window.addEventListener('load',function(){(document.fonts&&document.fonts.ready?document.fonts.ready:Promise.resolve()).then(function(){setTimeout(function(){try{window.__fitExam()}catch(e){}},200)})})</script></body>`));
   w.document.close();
   return true;
 }

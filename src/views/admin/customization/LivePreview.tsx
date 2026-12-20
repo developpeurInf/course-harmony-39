@@ -113,7 +113,7 @@ export default function LivePreview({ draft, live, onLiveChange }: { draft: AppS
   );
 
   return (
-    <aside aria-label={L("Aperçu", "معاينة", "Preview")} className="rounded-xl border bg-card shadow-sm">
+    <aside aria-label={L("Aperçu", "معاينة", "Preview")} className="rounded-lg border bg-card shadow-sm">
       {/* téléphone / tablette : repliable */}
       <button
         type="button"

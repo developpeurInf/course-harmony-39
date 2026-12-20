@@ -457,7 +457,7 @@ export function ChatThread({ contact, me, isTeacher, tr, locale, onBack }: {
             <>
               {loadingOlder && <Loader2 className="mx-auto mb-2 h-4 w-4 animate-spin text-muted-foreground" />}
               {!hasMore && (
-                <div className="mx-auto mb-4 mt-2 max-w-sm rounded-xl border bg-background/90 p-4 text-center text-xs text-muted-foreground shadow-sm">
+                <div className="mx-auto mb-4 mt-2 max-w-sm rounded-lg border bg-background/90 p-4 text-center text-xs text-muted-foreground shadow-sm">
                   <ChatAvatar id={contact.user_id} name={contact.name} url={contact.avatar_url} size={64} className="mx-auto mb-2" />
                   <p className="text-sm font-semibold text-foreground">{contact.name}</p>
                   {contact.room_names && <p>{contact.room_names}</p>}
@@ -520,7 +520,7 @@ export function ChatThread({ contact, me, isTeacher, tr, locale, onBack }: {
               })}
               {peer.activity !== "idle" && (
                 <div className="mt-1 flex items-end gap-2">
-                  <div className="rounded-2xl rounded-es-md bg-background px-4 py-3 shadow-sm ring-1 ring-border">
+                  <div className="rounded-lg rounded-es-md bg-background px-4 py-3 shadow-sm ring-1 ring-border">
                     <span className="flex gap-1" aria-label={subtitle.text}>
                       {[0, 1, 2].map(i => <span key={i} className="h-2 w-2 animate-bounce rounded-full bg-muted-foreground/60" style={{ animationDelay: `${i * 0.15}s` }} />)}
                     </span>
@@ -550,7 +550,7 @@ export function ChatThread({ contact, me, isTeacher, tr, locale, onBack }: {
             <div className="flex gap-1">
               {canWrite && QUICK_REACTIONS.map(e => (
                 <button key={e} type="button" onClick={() => void react(selected, e)}
-                  className={cn("rounded-full p-1.5 text-2xl transition-transform hover:scale-110", (reactions[selected.id] || []).some(r => r.user_id === me && r.emoji === e) && "bg-primary/15")}>
+                  className={cn("rounded-full p-1.5 text-2xl transition-transform", (reactions[selected.id] || []).some(r => r.user_id === me && r.emoji === e) && "bg-primary/15")}>
                   {e}
                 </button>
               ))}
@@ -652,8 +652,8 @@ function Bubble({
   };
 
   const radius = mine
-    ? cn("rounded-2xl", joinPrev && "rounded-se-md", joinNext && "rounded-ee-md")
-    : cn("rounded-2xl", joinPrev && "rounded-ss-md", joinNext && "rounded-es-md");
+    ? cn("rounded-lg", joinPrev && "rounded-se-md", joinNext && "rounded-ee-md")
+    : cn("rounded-lg", joinPrev && "rounded-ss-md", joinNext && "rounded-es-md");
 
   const meta = (
     <span className={cn("ms-2 inline-flex translate-y-0.5 items-center gap-0.5 whitespace-nowrap align-bottom text-[10px]",
@@ -680,7 +680,7 @@ function Bubble({
       >
         {m.deleted_at ? (
           <div className={cn("px-3 py-2 text-sm italic ring-1 ring-border", radius, "bg-background/70 text-muted-foreground")}>
-            🚫 {mine ? tr("Vous avez supprimé ce message", "حذفت هذه الرسالة", "You deleted this message") : tr("Message supprimé", "رسالة محذوفة", "Message deleted")}
+            {mine ? tr("Vous avez supprimé ce message", "حذفت هذه الرسالة", "You deleted this message") : tr("Message supprimé", "رسالة محذوفة", "Message deleted")}
           </div>
         ) : onlyEmoji ? (
           <div className="px-1 text-4xl leading-tight">{m.body}<div className="text-end">{meta}</div></div>

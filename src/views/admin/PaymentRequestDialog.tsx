@@ -159,7 +159,7 @@ export default function PaymentRequestDialog({ request, teacherName, onClose, on
             <Label htmlFor="pay-reject-reason">{L("Motif du refus (visible par le prof)", "سبب الرفض (يراه الأستاذ)", "Reason (shown to the teacher)")}</Label>
             <div className="flex flex-wrap gap-1.5">
               {REASONS.map(r => (
-                <button key={r} type="button" onClick={() => setReason(r)} className={`rounded-full border px-2.5 py-1 text-xs ${reason === r ? "border-foreground bg-foreground text-background" : "hover:bg-muted"}`}>{r}</button>
+                <button key={r} type="button" onClick={() => setReason(r)} className={`rounded-md border px-2.5 py-1 text-xs ${reason === r ? "border-foreground/20 bg-muted font-medium text-foreground" : "hover:bg-muted"}`}>{r}</button>
               ))}
             </div>
             <Textarea id="pay-reject-reason" rows={2} value={reason} maxLength={300} onChange={e => setReason(e.target.value)} placeholder={L("Ex. montant incomplet, reçu illisible", "مثال: مبلغ ناقص، وصل غير واضح", "E.g. amount missing, unreadable receipt")} />

@@ -23,12 +23,12 @@ export function RequirePermission({ perm, children }: { perm: PermissionKey; chi
 export function NotInPlan({ title }: { title?: string }) {
   const L = useL();
   return (
-    <div className="mx-auto mt-10 max-w-md rounded-xl border bg-card p-6 text-center">
+    <div className="mx-auto mt-10 max-w-md rounded-lg border bg-card p-6 text-center">
       <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300">
         <Lock className="h-6 w-6" />
       </span>
-      <h1 className="mt-3 text-lg font-semibold">{title || L("Module non inclus", "وحدة غير مدرجة", "Module not included")}</h1>
-      <p className="mt-1 text-sm text-muted-foreground">
+      <h1 className="text-xl font-semibold tracking-tight text-foreground mt-3">{title || L("Module non inclus", "وحدة غير مدرجة", "Module not included")}</h1>
+      <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
         {L("Cette fonction n'est pas incluse dans votre offre actuelle.", "هذه الوظيفة غير مدرجة في عرضك الحالي.", "This feature is not included in your current plan.")}
       </p>
       <Link to="/subscription" className="mt-4 inline-flex rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground">
@@ -58,7 +58,7 @@ export function SubscriptionBanner() {
   let icon = Clock;
   let text = "";
   if (s.status === "suspended") {
-    tone = "border-slate-300 bg-slate-100 text-slate-800 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200";
+    tone = "border-border bg-muted text-foreground";
     icon = Ban;
     text = L("Votre compte est suspendu. Contactez l'administration.", "حسابك موقوف. اتصل بالإدارة.", "Your account is suspended. Contact the administration.");
   } else if (s.status === "expired" || s.status === "none") {
@@ -83,7 +83,7 @@ export function SubscriptionBanner() {
   }
   const Icon = icon;
   return (
-    <div className={`mb-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border px-3 py-2 text-sm ${tone}`}>
+    <div className={`mb-3 flex flex-wrap items-center justify-between gap-2 rounded-lg border px-3 py-2 text-sm ${tone}`}>
       <span className="flex min-w-0 items-start gap-2">
         <Icon className="mt-0.5 h-4 w-4 flex-shrink-0" />
         <span>{text}</span>

@@ -81,10 +81,10 @@ export default function Whiteboards({ roomId }: { roomId?: string } = {}) {
 
   return (
     <div dir={dir} className="mx-auto w-full max-w-6xl space-y-6 p-4 sm:p-6">
-      <div className="flex flex-wrap items-end justify-between gap-3">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight">{tr("Tableau blanc", "السبورة البيضاء", "Whiteboard")}</h1>
-          <p className="mt-1 text-sm text-muted-foreground">
+          <h1 className="text-xl font-semibold tracking-tight text-foreground">{tr("Tableau blanc", "السبورة البيضاء", "Whiteboard")}</h1>
+          <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
             {isTeacher
               ? room
                 ? tr(`Les tableaux de la classe ${room.name}. Enregistrés automatiquement, à partager avec vos élèves.`, `سبورات القسم ${room.name}. تحفظ تلقائيا ويمكن مشاركتها مع تلاميذك.`, `Boards of ${room.name}. Saved automatically, shareable with your students.`)
@@ -106,7 +106,7 @@ export default function Whiteboards({ roomId }: { roomId?: string } = {}) {
       </div>
 
       {missing && (
-        <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-4 text-sm">
+        <div className="rounded-lg border border-amber-500/30 bg-amber-500/10 p-4 text-sm">
           {tr(
             "Les tableaux blancs ne sont pas encore installés : lancez le fichier supabase/migrations/20261118090000_class_whiteboards.sql dans le SQL Editor de Supabase.",
             "السبورات البيضاء غير مثبتة بعد: شغّل الملف 20261118090000_class_whiteboards.sql في محرر SQL الخاص بـ Supabase.",
@@ -118,12 +118,12 @@ export default function Whiteboards({ roomId }: { roomId?: string } = {}) {
       {items === null ? (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {[0, 1, 2].map(i => (
-            <div key={i} className="h-60 animate-pulse rounded-2xl bg-muted" />
+            <div key={i} className="h-60 animate-pulse rounded-lg bg-muted" />
           ))}
         </div>
       ) : items.length === 0 ? (
-        <div className="flex flex-col items-center rounded-2xl border border-dashed px-6 py-14 text-center">
-          <span className="mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-primary/10 text-primary">
+        <div className="flex flex-col items-center rounded-lg border border-dashed px-6 py-14 text-center">
+          <span className="mb-4 flex h-14 w-14 items-center justify-center rounded-lg bg-primary/10 text-primary">
             <PenLine className="h-7 w-7" />
           </span>
           <p className="font-semibold">{isTeacher ? tr("Aucun tableau pour l'instant", "لا توجد سبورة بعد", "No boards yet") : tr("Aucun tableau partagé", "لا توجد سبورة مشتركة", "No shared boards")}</p>
@@ -140,7 +140,7 @@ export default function Whiteboards({ roomId }: { roomId?: string } = {}) {
             const ShIcon = sh.icon;
             const mine = isTeacher;
             return (
-              <div key={b.id} className="group relative overflow-hidden rounded-2xl border bg-card shadow-sm transition hover:-translate-y-0.5 hover:shadow-md">
+              <div key={b.id} className="group relative overflow-hidden rounded-lg border bg-card transition-colors hover:border-foreground/20">
                 <button type="button" onClick={() => open(b)} className="block w-full text-start" aria-label={b.title}>
                   <div
                     className="relative aspect-[16/10] w-full overflow-hidden border-b bg-[#fbfbf8]"

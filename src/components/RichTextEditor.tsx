@@ -181,7 +181,7 @@ const RichTextEditor = ({
   };
 
   return (
-    <div className={`border rounded-xl bg-background overflow-hidden focus-within:ring-2 focus-within:ring-primary/40 focus-within:border-primary transition-all ${className}`}>
+    <div className={`border rounded-lg bg-background overflow-hidden focus-within:ring-2 focus-within:ring-primary/40 focus-within:border-primary transition-all ${className}`}>
       {/* Rich Toolbar */}
       <div className="flex items-center gap-0.5 p-1.5 border-b bg-muted/30 flex-wrap select-none text-muted-foreground">
         {/* Formatting */}
@@ -365,7 +365,7 @@ const RichTextEditor = ({
                   aria-disabled={uploadingImage}
                   onClick={() => { if (!uploadingImage) fileInputRef.current?.click(); }}
                   onKeyDown={(ev) => { if ((ev.key === "Enter" || ev.key === " ") && !uploadingImage) { ev.preventDefault(); fileInputRef.current?.click(); } }}
-                  className="border-2 border-dashed rounded-xl p-6 text-center cursor-pointer hover:border-primary/60 hover:bg-muted/20 transition-all"
+                  className="border-2 border-dashed rounded-lg p-6 text-center cursor-pointer hover:border-primary/60 hover:bg-muted/20 transition-all"
                 >
                   {uploadingImage ? <Loader2 className="h-8 w-8 mx-auto text-primary mb-2 animate-spin" /> : <Upload className="h-8 w-8 mx-auto text-primary mb-2" />}
                   <p className="text-xs font-semibold text-foreground">

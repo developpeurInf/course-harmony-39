@@ -13,7 +13,7 @@ import { useConfirm } from "./ConfirmDialog";
 const selectCls = "h-10 w-full rounded-md border bg-background px-3 text-sm";
 
 export const ANNOUNCEMENT_TONE: Record<string, string> = {
-  info: "border-sky-200 bg-sky-50 text-sky-900 dark:border-sky-900 dark:bg-sky-950/40 dark:text-sky-100",
+  info: "border-primary/30 bg-primary/5 text-primary",
   success: "border-emerald-200 bg-emerald-50 text-emerald-900 dark:border-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-100",
   warning: "border-amber-200 bg-amber-50 text-amber-900 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-100",
   danger: "border-red-200 bg-red-50 text-red-900 dark:border-red-900 dark:bg-red-950/40 dark:text-red-100",
@@ -129,16 +129,16 @@ export default function AdminAnnouncements() {
       />
 
       {loading ? (
-        <div className="h-32 animate-pulse rounded-xl bg-muted" />
+        <div className="h-32 animate-pulse rounded-lg bg-muted" />
       ) : rows.length === 0 ? (
-        <div className="rounded-xl border border-dashed p-8 text-center text-sm text-muted-foreground">
+        <div className="rounded-lg border border-dashed p-8 text-center text-sm text-muted-foreground">
           <Megaphone className="mx-auto mb-2 h-6 w-6" />
           {L("Aucune annonce pour le moment.", "لا توجد إعلانات حاليا.", "No announcement yet.")}
         </div>
       ) : (
         <ul className="space-y-2">
           {rows.map(r => (
-            <li key={r.id} className={`rounded-xl border p-3 ${ANNOUNCEMENT_TONE[r.level] || ANNOUNCEMENT_TONE.info}`}>
+            <li key={r.id} className={`rounded-lg border p-3 ${ANNOUNCEMENT_TONE[r.level] || ANNOUNCEMENT_TONE.info}`}>
               <div className="flex flex-wrap items-start justify-between gap-2">
                 <div className="min-w-0">
                   <p className="font-semibold">{r.title}</p>

@@ -1,4 +1,5 @@
 import { accessStore } from "@/contexts/AccessContext";
+import { EmptyState, Tag, btn } from "@/components/page/PageKit";
 import { useEffect, useRef, useState } from "react";
 import { useParams, Navigate } from "@/lib/router";
 import { useAuth, UserProfile } from "@/contexts/AuthContext";
@@ -320,7 +321,7 @@ const RoomCourses = () => {
   
   if (!currentRoom) {
     return (
-      <div className="space-y-6 animate-fade-in">
+      <div className="space-y-6">
         <Card>
           <CardContent className="pt-6">
             <p className="text-center text-muted-foreground">
@@ -333,12 +334,12 @@ const RoomCourses = () => {
   }
 
   return (
-    <div className="space-y-6 animate-fade-in">
+    <div className="space-y-6">
       {/* Header Section */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight">{t("nav.courses")}</h1>
-          <p className="text-muted-foreground text-xs sm:text-sm mt-1">
+          <h1 className="text-xl font-semibold tracking-tight text-foreground">{t("nav.courses")}</h1>
+          <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
             {language === "ar" ? `إدارة وعرض الدروس في ${currentRoom.name}` : language === "fr" ? `Gérer et consulter les cours dans ${currentRoom.name}` : `Manage and view courses in ${currentRoom.name}`}
           </p>
         </div>
@@ -355,7 +356,7 @@ const RoomCourses = () => {
           {isProfessor && (
             <Dialog open={isAddDialogOpen} onOpenChange={setIsAddDialogOpen}>
               <DialogTrigger asChild>
-                <Button className="shadow-elegant text-xs sm:text-sm">
+                <Button className="text-xs sm:text-sm">
                   <Plus className="h-4 w-4" />
                   {t("Add Course")}
                 </Button>
@@ -439,7 +440,7 @@ const RoomCourses = () => {
                 <CardHeader className="pb-3">
                   <div className="flex items-start justify-between gap-3">
                     <div className="flex-1 min-w-0">
-                      <CardTitle className="text-base line-clamp-2">
+                      <CardTitle className="line-clamp-2">
                         {course.title}
                       </CardTitle>
                       {course.description && (
@@ -529,137 +530,65 @@ const RoomCourses = () => {
             ))}
           </div>
         ) : (
-          // List View
-          <div className="space-y-4">
+          // Vue liste : une ligne par cours, actions compactes à droite
+          <ul className="divide-y overflow-hidden rounded-lg border bg-card">
             {roomCourses.map((course) => (
-              <Card key={course.id} className="group card-hover overflow-hidden">
-                <div className="flex flex-col md:flex-row">
-                  <div className="min-w-0 flex-1 p-4 sm:p-6">
-                    <div className="flex items-start justify-between gap-4">
-                      <div className="flex-1 min-w-0">
-                        <div className="flex items-start gap-3 mb-2">
-                          <div className="hidden p-2 border bg-background rounded-lg shrink-0 sm:block">
-                            <BookOpen className="h-5 w-5 text-muted-foreground" />
-                          </div>
-                          <div className="flex-1 min-w-0">
-                            <button type="button" onClick={() => setViewerCourse(course)} className="break-anywhere text-start text-base font-semibold hover:underline">
-                              {course.title}
-                            </button>
-                            <p className="text-sm text-muted-foreground mt-1">
-                              {language === "ar" ? "أُنشئ في " : language === "fr" ? "Créé le " : "Created "}{new Date(course.created_at).toLocaleDateString(dateLocale)}
-                            </p>
-                          </div>
-                          <Badge variant={course.is_visible ? "default" : "secondary"} className="shrink-0">
-                            {course.is_visible ? tr("Visible", "مرئي", "Visible") : course.publish_at ? tr(`Le ${new Date(course.publish_at).toLocaleDateString(dateLocale)}`, `في ${new Date(course.publish_at).toLocaleDateString(dateLocale)}`, `On ${new Date(course.publish_at).toLocaleDateString(dateLocale)}`) : tr("Masqué", "مخفي", "Hidden")}
-                          </Badge>
-                        </div>
-                        
-                        {course.description && (
-                          <p className="mt-3 text-sm leading-relaxed text-muted-foreground break-anywhere sm:text-base">
-                            {course.description}
-                          </p>
-                        )}
-                        
-                        {courseMaterials[course.id] && courseMaterials[course.id].length > 0 && (
-                          <div className="mt-4">
-                            <CourseMaterials 
-                              materials={courseMaterials[course.id]} 
-                              compact={false}
-                            />
-                          </div>
-                        )}
-                      </div>
-                    </div>
+              <li key={course.id} className="flex flex-col gap-3 px-4 py-3 sm:flex-row sm:items-start">
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button type="button" onClick={() => setViewerCourse(course)} className="break-anywhere text-start text-sm font-medium text-foreground hover:underline">
+                      {course.title}
+                    </button>
+                    {course.is_visible
+                      ? <Tag tone="success">{tr("Visible", "مرئي", "Visible")}</Tag>
+                      : <Tag>{course.publish_at ? tr(`Le ${new Date(course.publish_at).toLocaleDateString(dateLocale)}`, `في ${new Date(course.publish_at).toLocaleDateString(dateLocale)}`, `On ${new Date(course.publish_at).toLocaleDateString(dateLocale)}`) : tr("Masqué", "مخفي", "Hidden")}</Tag>}
                   </div>
-                  
-                  {isProfessor && (
-                    <div className="flex flex-wrap md:flex-col md:flex-nowrap gap-2 p-3 sm:p-4 border-t md:border-t-0 md:border-l rtl:md:border-l-0 rtl:md:border-r bg-muted/30 md:w-32 justify-center">
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={() => toggleCourseVisibility(course.id)}
-                        className="flex-1 md:flex-none"
-                        aria-label={course.is_visible ? tr(`Masquer le cours ${course.title}`, `إخفاء الدرس ${course.title}`, `Hide course ${course.title}`) : tr(`Afficher le cours ${course.title}`, `إظهار الدرس ${course.title}`, `Show course ${course.title}`)}
-                        title={course.is_visible ? tr("Masquer", "إخفاء", "Hide") : tr("Afficher", "إظهار", "Show")}
-                      >
-                        {course.is_visible ? (
-                          <>
-                            <EyeOff className="h-4 w-4" />
-                            <span className="md:hidden">{tr("Masquer", "إخفاء", "Hide")}</span>
-                          </>
-                        ) : (
-                          <>
-                            <Eye className="h-4 w-4" />
-                            <span className="md:hidden">{tr("Afficher", "إظهار", "Show")}</span>
-                          </>
-                        )}
-                      </Button>
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={() => openEditDialog(course)}
-                        className="flex-1 md:flex-none"
-                        aria-label={tr(`Modifier le cours ${course.title}`, `تعديل الدرس ${course.title}`, `Edit course ${course.title}`)}
-                        title={tr("Modifier", "تعديل", "Edit")}
-                      >
-                        <Edit className="h-4 w-4" />
-                      </Button>
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={() => setCopySource({ kind: "course", id: course.id, title: course.title, parentId: course.room_id })}
-                        className="flex-1 md:flex-none"
-                        aria-label={tr(`Copier le cours ${course.title} vers une classe`, `نسخ الدرس ${course.title} إلى قسم`, `Copy course ${course.title} to a class`)}
-                        title={tr("Copier vers une classe", "نسخ إلى قسم", "Copy to a class")}
-                      >
-                        <Copy className="h-4 w-4" />
-                      </Button>
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={() => handleDeleteCourse(course)}
-                        className="flex-1 md:flex-none text-destructive hover:text-destructive"
-                        aria-label={tr(`Supprimer le cours ${course.title}`, `حذف الدرس ${course.title}`, `Delete course ${course.title}`)}
-                        title={tr("Supprimer", "حذف", "Delete")}
-                      >
-                        <Trash className="h-4 w-4" />
-                      </Button>
-                      <PublishToLibraryButton kind="course" sourceId={course.id} tr={tr} variant="outline" iconOnly />
+                  <p className="mt-0.5 text-xs text-muted-foreground">
+                    {tr("Créé le ", "أُنشئ في ", "Created ")}{new Date(course.created_at).toLocaleDateString(dateLocale)}
+                  </p>
+                  {course.description && (
+                    <p className="mt-1.5 line-clamp-2 break-anywhere text-sm text-muted-foreground">{course.description}</p>
+                  )}
+                  {courseMaterials[course.id] && courseMaterials[course.id].length > 0 && (
+                    <div className="mt-2">
+                      <CourseMaterials materials={courseMaterials[course.id]} compact={false} />
                     </div>
                   )}
                 </div>
-              </Card>
+                {isProfessor && (
+                  <div className="flex shrink-0 items-center gap-1">
+                    <button type="button" className={btn.icon} onClick={() => toggleCourseVisibility(course.id)}
+                      aria-label={course.is_visible ? tr(`Masquer le cours ${course.title}`, `إخفاء الدرس ${course.title}`, `Hide course ${course.title}`) : tr(`Afficher le cours ${course.title}`, `إظهار الدرس ${course.title}`, `Show course ${course.title}`)}
+                      title={course.is_visible ? tr("Masquer", "إخفاء", "Hide") : tr("Afficher", "إظهار", "Show")}>
+                      {course.is_visible ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                    </button>
+                    <button type="button" className={btn.icon} onClick={() => openEditDialog(course)}
+                      aria-label={tr(`Modifier le cours ${course.title}`, `تعديل الدرس ${course.title}`, `Edit course ${course.title}`)} title={tr("Modifier", "تعديل", "Edit")}>
+                      <Edit className="h-4 w-4" />
+                    </button>
+                    <button type="button" className={btn.icon} onClick={() => setCopySource({ kind: "course", id: course.id, title: course.title, parentId: course.room_id })}
+                      aria-label={tr(`Copier le cours ${course.title} vers une classe`, `نسخ الدرس ${course.title} إلى قسم`, `Copy course ${course.title} to a class`)} title={tr("Copier vers une classe", "نسخ إلى قسم", "Copy to a class")}>
+                      <Copy className="h-4 w-4" />
+                    </button>
+                    <PublishToLibraryButton kind="course" sourceId={course.id} tr={tr} iconOnly />
+                    <button type="button" className={`${btn.icon} hover:text-destructive`} onClick={() => handleDeleteCourse(course)}
+                      aria-label={tr(`Supprimer le cours ${course.title}`, `حذف الدرس ${course.title}`, `Delete course ${course.title}`)} title={tr("Supprimer", "حذف", "Delete")}>
+                      <Trash className="h-4 w-4" />
+                    </button>
+                  </div>
+                )}
+              </li>
             ))}
-          </div>
+          </ul>
         )
       ) : (
-        <Card className="border-dashed">
-          <CardContent className="flex flex-col items-center justify-center py-16">
-            <div className="p-4 border bg-background rounded-full mb-4">
-              <BookOpen className="h-12 w-12 text-muted-foreground" />
-            </div>
-            <h3 className="text-xl font-semibold mb-2">{language === "ar" ? "لم يتم العثور على دروس" : language === "fr" ? "Aucun cours trouvé" : "No courses found"}</h3>
-            <p className="text-muted-foreground text-center max-w-md mb-6">
-              {isProfessor 
-                ? (language === "ar" 
-                    ? `لا توجد دروس في ${currentRoom.name} بعد. أضف درسك الأول للبدء.` 
-                    : language === "fr" 
-                    ? `Il n'y a pas encore de cours dans ${currentRoom.name}. Ajoutez votre premier cours pour commencer.` 
-                    : `There are no courses in ${currentRoom.name} yet. Add your first course to get started.`)
-                : (language === "ar" 
-                    ? `أنت غير مسجل في أي دروس في ${currentRoom.name}.` 
-                    : language === "fr" 
-                    ? `Vous n'êtes inscrit à aucun cours dans ${currentRoom.name}.` 
-                    : `You are not enrolled in any courses in ${currentRoom.name}.`)}
-            </p>
-            {isProfessor && (
-              <Button onClick={() => setIsAddDialogOpen(true)} className="shadow-elegant">
-                <Plus className="h-4 w-4" />
-                {language === "ar" ? "إضافة أول درس" : language === "fr" ? "Ajouter votre premier cours" : "Add Your First Course"}
-              </Button>
-            )}
-          </CardContent>
-        </Card>
+        <EmptyState
+          title={tr("Aucun cours trouvé", "لم يتم العثور على دروس", "No courses found")}
+          description={isProfessor
+            ? tr(`Il n'y a pas encore de cours dans ${currentRoom.name}. Ajoutez votre premier cours pour commencer.`, `لا توجد دروس في ${currentRoom.name} بعد. أضف درسك الأول للبدء.`, `There are no courses in ${currentRoom.name} yet. Add your first course to get started.`)
+            : tr(`Vous n'êtes inscrit à aucun cours dans ${currentRoom.name}.`, `أنت غير مسجل في أي دروس في ${currentRoom.name}.`, `You are not enrolled in any courses in ${currentRoom.name}.`)}
+          action={isProfessor ? <Button size="sm" onClick={() => setIsAddDialogOpen(true)}><Plus className="h-4 w-4" />{tr("Ajouter un cours", "إضافة درس", "Add a course")}</Button> : undefined}
+        />
       )}
       
       {/* Edit Course Dialog */}

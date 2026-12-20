@@ -183,11 +183,11 @@ table{width:100%;border-collapse:collapse}th,td{border:1px solid #999;padding:5p
   };
 
   return (
-    <div className="space-y-5 animate-fade-in">
-      <div className="flex flex-wrap items-end justify-between gap-3">
+    <div className="space-y-5">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div>
-          <h1 className="flex items-center gap-2 text-2xl font-semibold tracking-tight"><BookOpenCheck className="h-6 w-6 text-muted-foreground" />{tr("Cahier de textes", "دفتر النصوص", "Lesson log")}{room ? ` · ${room.name}` : ""}</h1>
-          <p className="mt-1 text-xs text-muted-foreground sm:text-sm">
+          <h1 className="text-xl font-semibold tracking-tight text-foreground">{tr("Cahier de textes", "دفتر النصوص", "Lesson log")}{room ? ` · ${room.name}` : ""}</h1>
+          <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
             {isProfessor
               ? tr("Notez ce qui a été fait à chaque séance et le travail à faire : les élèves le voient dans l'application et dans le calendrier.",
                 "سجل ما أنجز في كل حصة والواجبات: يراها التلاميذ في التطبيق وفي الأجندة.",
@@ -213,13 +213,13 @@ table{width:100%;border-collapse:collapse}th,td{border:1px solid #999;padding:5p
       </div>
 
       {missing && (
-        <div className="rounded-xl border border-dashed p-4 text-sm text-muted-foreground">
+        <div className="rounded-lg border border-dashed p-4 text-sm text-muted-foreground">
           {tr("Le cahier de textes sera disponible après la mise à jour de la base de données (migration 20261030090000).", "سيتوفر دفتر النصوص بعد تحديث قاعدة البيانات.", "The lesson log will be available after the database update.")}
         </div>
       )}
 
       {upcomingHomework.length > 0 && (
-        <section className="rounded-xl border border-sky-300 bg-sky-50 p-3 dark:border-sky-900 dark:bg-sky-950/30">
+        <section className="rounded-lg border border-sky-300 bg-sky-50 p-3 dark:border-sky-900 dark:bg-sky-950/30">
           <h2 className="mb-2 text-sm font-semibold">{tr("Travail à faire", "الواجبات المنزلية", "Homework")}</h2>
           <ul className="space-y-1.5 text-sm">
             {upcomingHomework.map((e) => (
@@ -235,13 +235,13 @@ table{width:100%;border-collapse:collapse}th,td{border:1px solid #999;padding:5p
       {loading ? (
         <div className="flex justify-center py-16"><Loader2 className="h-8 w-8 animate-spin text-primary" /></div>
       ) : !roomId ? (
-        <div className="rounded-xl border border-dashed p-10 text-center text-sm text-muted-foreground">{tr("Aucune classe.", "لا يوجد قسم.", "No class.")}</div>
+        <div className="rounded-lg border border-dashed p-10 text-center text-sm text-muted-foreground">{tr("Aucune classe.", "لا يوجد قسم.", "No class.")}</div>
       ) : entries.length === 0 && !missing ? (
-        <div className="rounded-xl border border-dashed p-10 text-center text-sm text-muted-foreground">{tr("Aucune séance notée pour l'instant.", "لم تسجل أي حصة بعد.", "No lesson recorded yet.")}</div>
+        <div className="rounded-lg border border-dashed p-10 text-center text-sm text-muted-foreground">{tr("Aucune séance notée pour l'instant.", "لم تسجل أي حصة بعد.", "No lesson recorded yet.")}</div>
       ) : (
         <ol className="space-y-2">
           {entries.map((e) => (
-            <li key={e.id} className="rounded-xl border bg-card p-3">
+            <li key={e.id} className="rounded-lg border bg-card p-3">
               <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
                 <span className="text-xs font-semibold capitalize text-muted-foreground">{dateLabel(e.lesson_date)} · {tr("séance", "الحصة", "lesson")} {e.slot}</span>
                 {courseTitle(e.course_id) && <span className="text-xs text-muted-foreground">{courseTitle(e.course_id)}</span>}

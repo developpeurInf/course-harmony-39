@@ -196,10 +196,10 @@ const Profile = () => {
   }
 
   return (
-    <div className="max-w-4xl mx-auto space-y-6 animate-fade-in pb-12">
+    <div className="max-w-4xl mx-auto space-y-6 pb-12">
       <div>
-        <h1 className="text-2xl font-semibold">{t("nav.profile")}</h1>
-        <p className="text-muted-foreground mt-1">
+        <h1 className="text-xl font-semibold tracking-tight text-foreground">{t("nav.profile")}</h1>
+        <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
           {language === "ar" 
             ? "إدارة إعدادات حسابك وتفضيلاتك الشخصية" 
             : language === "fr" 
@@ -214,8 +214,7 @@ const Profile = () => {
           <NotificationPrefsCard student={isStudent} />
           <Card className="shadow-xs border">
             <CardHeader>
-              <CardTitle className="flex items-center gap-2 text-lg font-semibold">
-                <User className="h-5 w-5 text-primary" />
+              <CardTitle className="flex items-center gap-2 font-semibold">
                 {language === "ar" ? "المعلومات الشخصية" : language === "fr" ? "Informations personnelles" : "Personal Information"}
               </CardTitle>
               <CardDescription>
@@ -316,8 +315,7 @@ const Profile = () => {
           {/* Instagram-style Avatar Card */}
           <Card className="shadow-xs border overflow-hidden">
             <CardHeader className="bg-muted/20 pb-4">
-              <CardTitle className="flex items-center gap-2 text-base font-semibold">
-                <Camera className="h-5 w-5 text-primary" />
+              <CardTitle className="flex items-center gap-2 font-semibold">
                 {language === "ar" ? "صورة الملف الشخصي" : language === "fr" ? "Photo de profil" : "Profile Picture"}
               </CardTitle>
               <CardDescription>
@@ -390,7 +388,7 @@ const Profile = () => {
                     className="w-full gap-2 cursor-pointer"
                     onClick={() => setIsAvatarDialogOpen(true)}
                   >
-                    <Maximize2 className="h-4 w-4 text-primary" />
+                    <Maximize2 className="h-4 w-4 text-muted-foreground" />
                     <span>
                       {language === "ar" ? "فتح المعرض / التكبير" : language === "fr" ? "Agrandir / Modal photo" : "View Photo Modal"}
                     </span>
@@ -442,8 +440,7 @@ const Profile = () => {
           {/* Security Card */}
           <Card className="shadow-xs border">
             <CardHeader className="pb-3">
-              <CardTitle className="flex items-center gap-2 text-base font-semibold">
-                <Shield className="h-5 w-5 text-primary" />
+              <CardTitle className="flex items-center gap-2 font-semibold">
                 {language === "ar" ? "الأمان" : language === "fr" ? "Sécurité" : "Security"}
               </CardTitle>
               <CardDescription>

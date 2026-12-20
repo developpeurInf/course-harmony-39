@@ -147,10 +147,10 @@ export function AdminMfaGate({ children }: { children: ReactNode }) {
     await reloadAccess();
   };
   return (
-    <div className="mx-auto max-w-md space-y-4 rounded-xl border bg-card p-6">
+    <div className="mx-auto max-w-md space-y-4 rounded-lg border bg-card p-6">
       <ShieldCheck className="h-8 w-8 text-primary" />
-      <h1 className="text-lg font-semibold">{L("Double authentification", "التحقق بخطوتين", "Two-factor authentication")}</h1>
-      <p className="text-sm text-muted-foreground">
+      <h1 className="text-xl font-semibold tracking-tight text-foreground">{L("Double authentification", "التحقق بخطوتين", "Two-factor authentication")}</h1>
+      <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
         {state.factor
           ? L("Saisissez le code affiché dans votre application d'authentification.", "أدخل الرمز الظاهر في تطبيق المصادقة.", "Enter the code shown in your authenticator app.")
           : L("L'administration exige une double authentification. Configurez-la pour continuer.", "تتطلب الإدارة التحقق بخطوتين. قم بإعداده للمتابعة.", "Administration requires two-factor authentication. Set it up to continue.")}
@@ -177,7 +177,7 @@ export function MfaSetupCard() {
   };
 
   return (
-    <section className="mb-4 rounded-xl border bg-card p-4">
+    <section className="mb-4 rounded-lg border bg-card p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <ShieldCheck className={`h-5 w-5 ${state?.factor ? "text-emerald-600" : "text-muted-foreground"}`} />

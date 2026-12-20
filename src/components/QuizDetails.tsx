@@ -510,7 +510,7 @@ const QuizDetails = ({ examId }: Props) => {
   const description = (exam.description || "").replace(/<!--[\s\S]*?-->/g, "").trim();
 
   const Kpi = ({ icon: Icon, label, value, sub, tone }: { icon: any; label: string; value: string; sub?: string; tone?: string }) => (
-    <div className="rounded-xl border bg-card p-4 shadow-sm">
+    <div className="rounded-lg border bg-card p-4 shadow-sm">
       <div className="flex items-center gap-2 text-xs font-medium text-muted-foreground">
         <Icon className="h-4 w-4" />
         {label}
@@ -533,7 +533,7 @@ const QuizDetails = ({ examId }: Props) => {
   return (
     <div className="space-y-5" dir={language === "ar" ? "rtl" : "ltr"}>
       {/* ───── En-tête ───── */}
-      <div className="rounded-xl border bg-card p-5 sm:p-6">
+      <div className="rounded-lg border bg-card p-5 sm:p-6">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2 mb-1">
@@ -548,24 +548,24 @@ const QuizDetails = ({ examId }: Props) => {
           </div>
           <div className="flex flex-wrap gap-2">
             <QuizTeachingActions examId={examId} roomId={quizRoomId} passPct={passPct} hasResults={rows.length > 0} hasQuestions={questions.length > 0} tr={tr} />
-            <Button variant="outline" size="sm" onClick={() => setPaperOpen(true)} disabled={!questions.length} className="gap-1.5 rounded-xl"
+            <Button variant="outline" size="sm" onClick={() => setPaperOpen(true)} disabled={!questions.length} className="gap-1.5 rounded-lg"
               title={tr("Feuilles-réponses à imprimer, correction par photo", "أوراق أجوبة للطباعة وتصحيح بالصور", "Printable answer sheets, grading from photos")}>
               <ScanLine className="h-4 w-4" />{tr("Papier", "ورقي", "Paper")}
             </Button>
             <PaperQuizDialog open={paperOpen} onOpenChange={setPaperOpen} examId={examId} title={exam.title} roomName={roomName}
               questions={questions} options={options} students={students} tr={tr} language={language} onSaved={load} />
-            <Button variant="outline" size="sm" onClick={load} className="gap-1.5 rounded-xl"><RefreshCw className="h-4 w-4" />{tr("Actualiser", "تحديث", "Refresh")}</Button>
-            <Button size="sm" onClick={exportCsv} disabled={!rows.length} className="gap-1.5 rounded-xl"><Download className="h-4 w-4" />{tr("Exporter", "تصدير", "Export")}</Button>
+            <Button variant="outline" size="sm" onClick={load} className="gap-1.5 rounded-lg"><RefreshCw className="h-4 w-4" />{tr("Actualiser", "تحديث", "Refresh")}</Button>
+            <Button size="sm" onClick={exportCsv} disabled={!rows.length} className="gap-1.5 rounded-lg"><Download className="h-4 w-4" />{tr("Exporter", "تصدير", "Export")}</Button>
           </div>
         </div>
 
         {description && <p className="mt-3 text-sm text-foreground/80 whitespace-pre-line">{description}</p>}
 
         <div className="mt-4 grid grid-cols-2 sm:grid-cols-4 gap-3 text-sm">
-          <div className="flex items-start gap-2"><CalendarClock className="h-4 w-4 mt-0.5 text-primary shrink-0" /><div><div className="text-xs text-muted-foreground">{tr("Ouverture", "الفتح", "Opens")}</div><div className="font-medium">{fmtDate(from)}</div></div></div>
+          <div className="flex items-start gap-2"><CalendarClock className="h-4 w-4 mt-0.5 text-muted-foreground shrink-0" /><div><div className="text-xs text-muted-foreground">{tr("Ouverture", "الفتح", "Opens")}</div><div className="font-medium">{fmtDate(from)}</div></div></div>
           <div className="flex items-start gap-2"><Timer className="h-4 w-4 mt-0.5 text-rose-500 shrink-0" /><div><div className="text-xs text-muted-foreground">{tr("Fermeture", "الإغلاق", "Closes")}</div><div className="font-medium">{until ? fmtDate(until) : tr("Aucune", "بدون", "None")}</div></div></div>
-          <div className="flex items-start gap-2"><Clock className="h-4 w-4 mt-0.5 text-primary shrink-0" /><div><div className="text-xs text-muted-foreground">{tr("Durée", "المدة", "Duration")}</div><div className="font-medium">{exam.duration_minutes ? `${exam.duration_minutes} min` : "—"}</div></div></div>
-          <div className="flex items-start gap-2"><FileQuestion className="h-4 w-4 mt-0.5 text-primary shrink-0" /><div><div className="text-xs text-muted-foreground">{tr("Questions", "الأسئلة", "Questions")}</div><div className="font-medium">{questions.length} · {totalPoints} {tr("pts", "نقطة", "pts")}</div></div></div>
+          <div className="flex items-start gap-2"><Clock className="h-4 w-4 mt-0.5 text-muted-foreground shrink-0" /><div><div className="text-xs text-muted-foreground">{tr("Durée", "المدة", "Duration")}</div><div className="font-medium">{exam.duration_minutes ? `${exam.duration_minutes} min` : "—"}</div></div></div>
+          <div className="flex items-start gap-2"><FileQuestion className="h-4 w-4 mt-0.5 text-muted-foreground shrink-0" /><div><div className="text-xs text-muted-foreground">{tr("Questions", "الأسئلة", "Questions")}</div><div className="font-medium">{questions.length} · {totalPoints} {tr("pts", "نقطة", "pts")}</div></div></div>
         </div>
 
         <div className="mt-4 flex flex-wrap gap-1.5">
@@ -586,7 +586,7 @@ const QuizDetails = ({ examId }: Props) => {
       </div>
 
       {pendingGrades > 0 && (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-300/70 bg-amber-500/10 px-4 py-3 text-sm dark:border-amber-800">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-amber-300/70 bg-amber-500/10 px-4 py-3 text-sm dark:border-amber-800">
           <div className="flex items-center gap-2 text-amber-800 dark:text-amber-200">
             <PenLine className="h-4 w-4 shrink-0" />
             {tr(
@@ -622,7 +622,7 @@ const QuizDetails = ({ examId }: Props) => {
         {/* ═════ Élèves ═════ */}
         <TabsContent value="students" className="space-y-4 mt-4">
           {rows.length === 0 ? (
-            <div className="rounded-xl border border-dashed p-10 text-center text-sm text-muted-foreground">
+            <div className="rounded-lg border border-dashed p-10 text-center text-sm text-muted-foreground">
               {tr("Aucun élève n'a encore rendu ce quiz.", "لم يُرسل أي تلميذ هذا الاختبار بعد.", "No student has submitted this quiz yet.")}
             </div>
           ) : (
@@ -701,7 +701,7 @@ const QuizDetails = ({ examId }: Props) => {
           )}
 
           {notSubmitted.length > 0 && (
-            <div className="rounded-xl border bg-card p-4">
+            <div className="rounded-lg border bg-card p-4">
               <div className="flex items-center gap-2 font-semibold text-sm mb-2">
                 <UserX className="h-4 w-4 text-muted-foreground" />
                 {tr(`N'ont pas rendu le quiz (${notSubmitted.length})`, `لم يُرسلوا الاختبار (${notSubmitted.length})`, `Not submitted (${notSubmitted.length})`)}
@@ -718,12 +718,12 @@ const QuizDetails = ({ examId }: Props) => {
         {/* ═════ Questions ═════ */}
         <TabsContent value="questions" className="space-y-3 mt-4">
           {questionStats.length === 0 && (
-            <div className="rounded-xl border border-dashed p-10 text-center text-sm text-muted-foreground">
+            <div className="rounded-lg border border-dashed p-10 text-center text-sm text-muted-foreground">
               {tr("Ce quiz ne contient aucune question.", "لا يحتوي هذا الاختبار على أسئلة.", "This quiz has no questions.")}
             </div>
           )}
           {questionStats.map((qs) => (
-            <div key={qs.q.id} className="rounded-xl border bg-card p-4 sm:p-5">
+            <div key={qs.q.id} className="rounded-lg border bg-card p-4 sm:p-5">
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-1.5 mb-1.5">
@@ -790,7 +790,7 @@ const QuizDetails = ({ examId }: Props) => {
             <Kpi icon={Hourglass} label={tr("Temps moyen", "متوسط الوقت", "Average time")} value={stats.avgTime ? `${num(stats.avgTime)} min` : "—"} sub={exam.duration_minutes ? `${tr("sur", "من", "of")} ${exam.duration_minutes} min` : undefined} />
           </div>
 
-          <div className="rounded-xl border bg-card p-4 sm:p-5">
+          <div className="rounded-lg border bg-card p-4 sm:p-5">
             <h3 className="font-semibold text-sm mb-1">{tr("Répartition des notes (/20)", "توزيع النقط (/20)", "Grade distribution (/20)")}</h3>
             <p className="text-xs text-muted-foreground mb-4">{tr("Nombre d'élèves par tranche de note", "عدد التلاميذ حسب فئة النقطة", "Number of students per grade band")}</p>
             {stats.count === 0 ? (
@@ -808,7 +808,7 @@ const QuizDetails = ({ examId }: Props) => {
             )}
           </div>
 
-          <div className="rounded-xl border bg-card p-4 sm:p-5">
+          <div className="rounded-lg border bg-card p-4 sm:p-5">
             <h3 className="font-semibold text-sm mb-1">{tr("Taux de réussite par question", "نسبة النجاح حسب السؤال", "Success rate per question")}</h3>
             <p className="text-xs text-muted-foreground mb-4">{tr("Les questions les plus difficiles apparaissent en premier", "الأسئلة الأصعب تظهر أولاً", "Hardest questions first")}</p>
             <div className="space-y-2">
@@ -836,11 +836,11 @@ const QuizDetails = ({ examId }: Props) => {
           </div>
 
           {Object.keys(stats.incidentsByType).length > 0 && (
-            <div className="rounded-xl border bg-card p-4">
+            <div className="rounded-lg border bg-card p-4">
               <h3 className="font-semibold text-sm mb-3">{tr("Incidents par type", "المخالفات حسب النوع", "Incidents by type")}</h3>
               <div className="flex flex-wrap gap-2">
                 {Object.entries(stats.incidentsByType).sort((a, b) => b[1] - a[1]).map(([t, n]) => (
-                  <span key={t} className="inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs">
+                  <span key={t} className="inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs">
                     {t === "left_quiz" ? <LogOut className="h-3.5 w-3.5 text-rose-500" /> : <AlertTriangle className="h-3.5 w-3.5 text-amber-500" />}
                     {incidentLabel(t)} <b className="tabular-nums">×{n}</b>
                   </span>
@@ -850,7 +850,7 @@ const QuizDetails = ({ examId }: Props) => {
           )}
 
           {rows.filter((r) => r.log.length > 0).length === 0 ? (
-            <div className="rounded-xl border border-dashed p-10 text-center text-sm text-muted-foreground">
+            <div className="rounded-lg border border-dashed p-10 text-center text-sm text-muted-foreground">
               <ShieldCheck className="h-8 w-8 mx-auto mb-2 text-emerald-500" />
               {tr("Aucun incident enregistré pour ce quiz.", "لم تُسجل أي مخالفة في هذا الاختبار.", "No incident recorded for this quiz.")}
             </div>
@@ -859,7 +859,7 @@ const QuizDetails = ({ examId }: Props) => {
               .filter((r) => r.log.length > 0)
               .sort((a, b) => b.awayMs - a.awayMs || b.log.length - a.log.length)
               .map((r) => (
-                <div key={r.studentId} className="rounded-xl border bg-card p-4">
+                <div key={r.studentId} className="rounded-lg border bg-card p-4">
                   <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
                     <div>
                       <div className="font-semibold">{r.name}</div>

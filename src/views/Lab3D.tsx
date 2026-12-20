@@ -128,9 +128,9 @@ export default function Lab3D() {
     const tpl = templateById(editing.template!);
     const roomCourses = courses.filter((c) => !editing.room_id || c.room_id === editing.room_id);
     return (
-      <div className="space-y-4 animate-fade-in">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <h1 className="flex items-center gap-2 text-xl font-semibold"><span className="text-2xl">{tpl.icon}</span>{editing.id ? tr("Modifier la scène", "تعديل المشهد", "Edit the scene") : tr("Nouvelle scène", "مشهد جديد", "New scene")}</h1>
+      <div className="space-y-4">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+          <h1 className="text-xl font-semibold tracking-tight text-foreground">{editing.id ? tr("Modifier la scène", "تعديل المشهد", "Edit the scene") : tr("Nouvelle scène", "مشهد جديد", "New scene")}</h1>
           <div className="flex gap-2">
             <Button variant="outline" onClick={() => setEditing(null)}><X className="me-1.5 h-4 w-4" />{tr("Annuler", "إلغاء", "Cancel")}</Button>
             <Button onClick={save}><Save className="me-1.5 h-4 w-4" />{tr("Enregistrer", "حفظ", "Save")}</Button>
@@ -139,7 +139,7 @@ export default function Lab3D() {
         <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_380px]">
           <Viewer3D template={editing.template!} params={editing.params as Params} ar={f.ar} vr={f.vr} height="min(62vh, 560px)" />
           <div className="space-y-4">
-            <section className="space-y-3 rounded-xl border bg-card p-4">
+            <section className="space-y-3 rounded-lg border bg-card p-4">
               <div className="space-y-1.5"><Label className="text-xs">{tr("Titre", "العنوان", "Title")}</Label><Input value={editing.title || ""} onChange={(e) => setEditing({ ...editing, title: e.target.value })} /></div>
               <div className="space-y-1.5"><Label className="text-xs">{tr("Consigne pour les élèves", "تعليمات للتلاميذ", "Instructions for students")}</Label>
                 <Textarea rows={3} placeholder={tr("Ex. : faites varier la hauteur de la section. Que remarquez-vous ?", "مثال: غير ارتفاع المقطع. ماذا تلاحظ؟", "E.g. change the height of the section. What do you notice?")} value={editing.description || ""} onChange={(e) => setEditing({ ...editing, description: e.target.value })} />
@@ -163,7 +163,7 @@ export default function Lab3D() {
                 <Switch checked={!!editing.is_visible} disabled={!editing.room_id} onCheckedChange={(c) => setEditing({ ...editing, is_visible: c })} />
               </label>
             </section>
-            <section className="space-y-3 rounded-xl border bg-card p-4">
+            <section className="space-y-3 rounded-lg border bg-card p-4">
               <div className="flex items-center justify-between gap-2">
                 <h2 className="text-sm font-semibold">{tr("Réglages", "الإعدادات", "Settings")}</h2>
                 <select className="h-8 rounded-md border bg-background px-2 text-xs" value={editing.template} onChange={(e) => setEditing({ ...editing, template: e.target.value, params: defaultParams(e.target.value) })}>
@@ -198,10 +198,10 @@ export default function Lab3D() {
     { id: "templates", icon: Sparkles, label: isStudent ? tr("Explorer librement", "استكشاف حر", "Explore freely") : tr("Modèles", "النماذج", "Templates") },
   ];
   return (
-    <div className="space-y-6 animate-fade-in">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+    <div className="space-y-6">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div>
-          <h1 className="flex items-center gap-2 text-2xl font-semibold tracking-tight"><Boxes className="h-6 w-6 text-muted-foreground" />{tr("Labo 3D · AR / VR", "المختبر ثلاثي الأبعاد", "3D Lab · AR / VR")}</h1>
+          <h1 className="text-xl font-semibold tracking-tight text-foreground">{tr("Labo 3D · AR / VR", "المختبر ثلاثي الأبعاد", "3D Lab · AR / VR")}</h1>
           <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
             {isStudent
               ? tr("Des labos de maths, physique, chimie et SVT à manipuler en 3D, à poser sur votre table en réalité augmentée ou à visiter en réalité virtuelle.", "مختبرات في الرياضيات والفيزياء والكيمياء وعلوم الحياة والأرض للتجريب ثلاثي الأبعاد أو بالواقع المعزز أو الافتراضي.", "Math, physics, chemistry and biology labs to handle in 3D, place on your desk in AR or explore in VR.")
@@ -234,7 +234,7 @@ export default function Lab3D() {
           )}
         </div>
         {scenes === null ? <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" /> : visibleScenes.length === 0 ? (
-          <p className="rounded-xl border border-dashed p-6 text-center text-sm text-muted-foreground">
+          <p className="rounded-lg border border-dashed p-6 text-center text-sm text-muted-foreground">
             {isStudent ? tr("Votre professeur n'a pas encore partagé de scène. Explorez la bibliothèque des labos !", "لم يشارك أستاذك أي مشهد بعد. استكشف مكتبة المختبرات!", "Your teacher hasn't shared a scene yet. Explore the lab library!")
               : tr("Aucune scène. Ouvrez un labo de la bibliothèque et partagez-le à une classe.", "لا توجد مشاهد. افتح مختبرا من المكتبة وشاركه مع قسم.", "No scene yet. Open a lab from the library and share it with a class.")}
           </p>
@@ -243,7 +243,7 @@ export default function Lab3D() {
             {visibleScenes.map((s) => {
               const tpl = templateById(s.template);
               return (
-                <div key={s.id} className="flex flex-col rounded-xl border bg-card p-4">
+                <div key={s.id} className="flex flex-col rounded-lg border bg-card p-4">
                   <Link to={`/lab3d/${s.id}`} className="flex items-start gap-3">
                     <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-2xl">{tpl.icon}</span>
                     <div className="min-w-0">
@@ -280,7 +280,7 @@ export default function Lab3D() {
             <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">{L(GROUP_LABELS[g])}</p>
             <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
               {items.map((t) => (
-                <div key={t.id} className="group flex items-start gap-3 rounded-xl border bg-card p-3">
+                <div key={t.id} className="group flex items-start gap-3 rounded-lg border bg-card p-3">
                   <span className="text-2xl">{t.icon}</span>
                   <div className="min-w-0 flex-1">
                     <p className="text-sm font-medium">{L(t.label)}</p>
@@ -312,20 +312,20 @@ function LabSheet({ lab, lesson, ar, vr, onClose, onShare }: { lab: LabEntry; le
   const subject = SUBJECTS.find((s) => s.id === lesson.subject)!;
   const level = LEVELS.find((l) => l.id === lesson.level)!;
   return (
-    <div className="space-y-4 animate-fade-in">
-      <div className="flex flex-wrap items-start justify-between gap-3">
+    <div className="space-y-4">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div className="min-w-0">
           <button type="button" onClick={onClose} className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:underline"><ArrowLeft className="h-3.5 w-3.5 rtl:rotate-180" />{tr("Bibliothèque", "المكتبة", "Library")}</button>
           <p className="mt-1 text-xs text-muted-foreground">{subject.icon} {L(subject.label)} · {L(level.label)} · {L(lesson.title)}</p>
-          <h1 className="flex items-center gap-2 text-xl font-semibold"><span className="text-2xl">{tpl.icon}</span>{L(lab.title)}</h1>
+          <h1 className="text-xl font-semibold tracking-tight text-foreground">{L(lab.title)}</h1>
         </div>
         {onShare && <Button onClick={() => onShare(p)}><Share2 className="me-1.5 h-4 w-4" />{tr("Partager à une classe", "مشاركة مع قسم", "Share with a class")}</Button>}
       </div>
       <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_380px]">
         <Viewer3D template={lab.template} params={p} ar={ar} vr={vr} height="min(64vh, 600px)" />
         <div className="space-y-4">
-          <section className="space-y-3 rounded-xl border bg-card p-4">
-            <p className="flex items-start gap-2 text-sm"><Target className="mt-0.5 h-4 w-4 shrink-0 text-primary" /><span><span className="font-medium">{tr("Objectif", "الهدف", "Goal")} : </span>{L(lab.goal)}</span></p>
+          <section className="space-y-3 rounded-lg border bg-card p-4">
+            <p className="flex items-start gap-2 text-sm"><Target className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" /><span><span className="font-medium">{tr("Objectif", "الهدف", "Goal")} : </span>{L(lab.goal)}</span></p>
             <ol className="space-y-2">
               {lab.steps.map((s, i) => (
                 <li key={i}>
@@ -337,7 +337,7 @@ function LabSheet({ lab, lesson, ar, vr, onClose, onShare }: { lab: LabEntry; le
               ))}
             </ol>
           </section>
-          <section className="space-y-3 rounded-xl border bg-card p-4">
+          <section className="space-y-3 rounded-lg border bg-card p-4">
             <div className="flex items-center justify-between">
               <h2 className="text-sm font-semibold">{tr("Réglages", "الإعدادات", "Settings")}</h2>
               <Button size="sm" variant="ghost" className="h-7 text-xs" onClick={() => setP(start())}>{tr("Réinitialiser", "إعادة الضبط", "Reset")}</Button>
@@ -356,11 +356,11 @@ function Sandbox({ tpl, ar, vr, onClose, onSave }: { tpl: TemplateDef; ar: boole
   const L = (t: Tri) => (language === "ar" ? t.ar : language === "en" ? t.en : t.fr);
   const [p, setP] = useState<Params>(() => defaultParams(tpl.id));
   return (
-    <div className="space-y-4 animate-fade-in">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+    <div className="space-y-4">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div>
-          <h1 className="flex items-center gap-2 text-xl font-semibold"><span className="text-2xl">{tpl.icon}</span>{L(tpl.label)}</h1>
-          <p className="text-sm text-muted-foreground">{L(tpl.desc)}</p>
+          <h1 className="text-xl font-semibold tracking-tight text-foreground">{L(tpl.label)}</h1>
+          <p className="mt-1 max-w-2xl text-sm text-muted-foreground">{L(tpl.desc)}</p>
         </div>
         <div className="flex gap-2">
           {onSave && <Button variant="outline" onClick={() => onSave(p)}><Save className="me-1.5 h-4 w-4" />{tr("En faire une scène", "تحويله إلى مشهد", "Make it a scene")}</Button>}
@@ -369,7 +369,7 @@ function Sandbox({ tpl, ar, vr, onClose, onSave }: { tpl: TemplateDef; ar: boole
       </div>
       <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_360px]">
         <Viewer3D template={tpl.id} params={p} ar={ar} vr={vr} height="min(62vh, 560px)" />
-        <section className="space-y-3 rounded-xl border bg-card p-4">
+        <section className="space-y-3 rounded-lg border bg-card p-4">
           <h2 className="text-sm font-semibold">{tr("Réglages", "الإعدادات", "Settings")}</h2>
           <ParamsForm template={tpl.id} params={p} onChange={setP} />
         </section>

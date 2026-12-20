@@ -35,8 +35,8 @@ export function NotificationPrefsCard({ student }: { student: boolean }) {
   };
 
   return (
-    <section className="rounded-xl border bg-card p-5">
-      <h2 className="mb-3 flex items-center gap-2 text-sm font-semibold"><Bell className="h-4 w-4 text-primary" />{tr("Notifications", "الإشعارات", "Notifications")}</h2>
+    <section className="rounded-lg border bg-card p-5">
+      <h2 className="mb-3 flex items-center gap-2 text-sm font-semibold">{tr("Notifications", "الإشعارات", "Notifications")}</h2>
       <div className="space-y-3">
         {rows.map((r) => (
           <div key={r.key} className="flex items-start justify-between gap-4">

@@ -148,7 +148,7 @@ export function AuditList({ teacherId, limit = 200 }: { teacherId?: string; limi
           {rows.length >= max && ` ${L("« Afficher plus » pour chercher plus loin.", "« عرض المزيد » للبحث أبعد.", "Use “Show more” to search further back.")}`}
         </p>
       )}
-      <div className="overflow-hidden rounded-xl border bg-card">
+      <div className="overflow-hidden rounded-lg border bg-card">
         {loading && rows.length === 0 ? (
           <div className="h-32 animate-pulse bg-muted/40" />
         ) : error && rows.length === 0 ? (

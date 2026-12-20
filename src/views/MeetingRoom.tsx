@@ -303,9 +303,9 @@ function EndCard({ dir, icon, title, text, actions }: { dir: string; icon: React
   return (
     <div dir={dir} className="meet-shell relative flex min-h-[100dvh] items-center justify-center overflow-hidden bg-[#0b0e14] px-4 text-white">
       <div className="meet-aurora pointer-events-none absolute inset-0" aria-hidden="true" />
-      <div className="relative z-10 w-full max-w-md rounded-3xl bg-white/[0.04] p-8 text-center ring-1 ring-white/10 backdrop-blur">
-        <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-white/5 ring-1 ring-white/10">{icon}</span>
-        <h1 className="mt-5 text-xl font-semibold">{title}</h1>
+      <div className="relative z-10 w-full max-w-md rounded-lg bg-white/[0.04] p-8 text-center ring-1 ring-white/10 backdrop-blur">
+        <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-lg bg-white/5 ring-1 ring-white/10">{icon}</span>
+        <h1 className="text-xl font-semibold tracking-tight text-foreground mt-5">{title}</h1>
         {text && <p className="mt-2 text-sm leading-relaxed text-white/60">{text}</p>}
         <div className="mt-6 flex flex-wrap items-center justify-center gap-2">{actions}</div>
       </div>

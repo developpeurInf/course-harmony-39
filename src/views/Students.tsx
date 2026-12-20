@@ -246,15 +246,15 @@ const Students = () => {
   }
 
   return (
-    <div className="space-y-6 animate-fade-in">
+    <div className="space-y-6">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div>
-          <h1 className="text-2xl font-semibold">
+          <h1 className="text-xl font-semibold tracking-tight text-foreground">
             
             <span>{t("students.management")}</span>
           </h1>
-          <p className="text-muted-foreground text-xs sm:text-sm mt-1">
+          <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
             {t("students.manage.desc")}
           </p>
         </div>
@@ -263,7 +263,7 @@ const Students = () => {
           <ViewToggle view={viewMode} onViewChange={setViewMode} />
           <Button 
             onClick={() => { setNewStudentData({ name: "", email: "", password: makePassword(8) }); setIsAddStudentDialogOpen(true); }}
-            className="text-xs sm:text-sm font-semibold"
+            
           >
             <Plus className="h-4 w-4" />
             {t("students.add")}
@@ -334,7 +334,7 @@ const Students = () => {
                       </AvatarFallback>
                     </Avatar>
                     <div className="flex-1">
-                      <CardTitle className="text-base">{student.name}</CardTitle>
+                      <CardTitle>{student.name}</CardTitle>
                       <CardDescription className="flex items-center gap-1 mt-1">
                         <Mail className="h-3 w-3" />
                         {student.email}
@@ -359,7 +359,7 @@ const Students = () => {
                         <Button
                           variant="ghost"
                           size="icon"
-                          className="h-9 w-9 shrink-0 text-destructive hover:text-destructive"
+                          className="h-9 w-9 shrink-0 text-destructive hover:text-muted-foreground hover:text-destructive"
                           onClick={() => setUnenrollTarget({ student, course })}
                           title={tr("Désinscrire du cours", "إلغاء التسجيل من الدرس", "Remove from course")}
                           aria-label={tr(`Désinscrire ${student.name} du cours ${course.title}`, `إلغاء تسجيل ${student.name} من درس ${course.title}`, `Remove ${student.name} from ${course.title}`)}
@@ -461,7 +461,6 @@ const Students = () => {
       ) : (
         <Card>
           <CardContent className="flex flex-col items-center justify-center py-12">
-            <Users className="h-12 w-12 text-muted-foreground mb-4" />
             <h3 className="text-lg font-medium mb-2">{t("students.no.found")}</h3>
             <p className="text-muted-foreground text-center">
               {searchTerm || selectedCourse !== "all" 

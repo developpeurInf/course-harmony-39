@@ -289,7 +289,7 @@ function Backstage(props: OfficeShellProps & { onClose: () => void }) {
       <div className="min-w-0 flex-1 overflow-y-auto p-4 sm:p-8">
         {pane === "home" && (
           <div className="mx-auto max-w-5xl space-y-8">
-            <h2 className="text-2xl font-semibold">{L("Bonjour", "مرحبا", "Hello")} 👋</h2>
+            <h2 className="text-2xl font-semibold">{L("Bonjour", "مرحبا", "Hello")}</h2>
             <section>
               <h3 className="mb-3 text-sm font-semibold text-muted-foreground">{L("Nouveau", "جديد", "New")}</h3>
               <Templates limit={4} />

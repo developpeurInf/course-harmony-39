@@ -51,25 +51,25 @@ export default function MyProgress() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [p, locale]);
 
-  if (sf && !sf.progress) return <p className="rounded-xl border border-dashed p-6 text-sm text-muted-foreground">{tr("Cette page n'est pas activée par ton professeur.", "هذه الصفحة غير مفعلة من طرف أستاذك.", "Your teacher hasn't enabled this page.")}</p>;
-  if (error) return <p className="rounded-xl border border-dashed p-6 text-sm text-muted-foreground">{tr("Ta progression sera disponible très bientôt.", "سيتوفر تقدمك قريبا.", "Your progress will be available soon.")}</p>;
+  if (sf && !sf.progress) return <p className="rounded-lg border border-dashed p-6 text-sm text-muted-foreground">{tr("Cette page n'est pas activée par ton professeur.", "هذه الصفحة غير مفعلة من طرف أستاذك.", "Your teacher hasn't enabled this page.")}</p>;
+  if (error) return <p className="rounded-lg border border-dashed p-6 text-sm text-muted-foreground">{tr("Ta progression sera disponible très bientôt.", "سيتوفر تقدمك قريبا.", "Your progress will be available soon.")}</p>;
   if (!p || !stats) return <div className="flex justify-center py-20"><Loader2 className="h-6 w-6 animate-spin text-primary" /></div>;
   const badges = computeBadges(p);
   const showBadges = !!sf?.badges && feature("gamification");
 
   return (
-    <div className="space-y-5 animate-fade-in">
-      <h1 className="flex items-center gap-2 text-2xl font-semibold tracking-tight"><TrendingUp className="h-6 w-6 text-muted-foreground" />{tr("Ma progression", "تقدمي", "My progress")}</h1>
+    <div className="space-y-5">
+      <h1 className="text-xl font-semibold tracking-tight text-foreground">{tr("Ma progression", "تقدمي", "My progress")}</h1>
 
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-        <div className="rounded-xl border bg-card p-4"><p className="text-xs text-muted-foreground">{tr("Ma moyenne aux quiz", "معدلي في الاختبارات", "My quiz average")}</p><p className="mt-1 text-2xl font-semibold tabular-nums">{fmt(stats.avg)}<span className="text-sm font-normal text-muted-foreground"> / 20</span></p></div>
-        <div className="rounded-xl border bg-card p-4"><p className="text-xs text-muted-foreground">{tr("Tendance récente", "الاتجاه الأخير", "Recent trend")}</p><p className={cn("mt-1 text-2xl font-semibold tabular-nums", stats.trend !== null && stats.trend > 0 && "text-emerald-600", stats.trend !== null && stats.trend < 0 && "text-destructive")}>{stats.trend === null ? "—" : `${stats.trend > 0 ? "+" : ""}${fmt(Math.round(stats.trend * 10) / 10)}`}</p></div>
-        <div className="rounded-xl border bg-card p-4"><p className="flex items-center gap-1 text-xs text-muted-foreground"><Flame className="h-3.5 w-3.5 text-orange-500" />{tr("Série en cours", "السلسلة الحالية", "Current streak")}</p><p className="mt-1 text-2xl font-semibold tabular-nums">{p.streak}<span className="text-sm font-normal text-muted-foreground"> {tr("jour(s)", "يوم", "day(s)")}</span></p></div>
-        <div className="rounded-xl border bg-card p-4"><p className="text-xs text-muted-foreground">{tr("Quiz terminés", "اختبارات منجزة", "Quizzes done")}</p><p className="mt-1 text-2xl font-semibold tabular-nums">{p.quizzes.length}</p></div>
+        <div className="rounded-lg border bg-card p-4"><p className="text-xs text-muted-foreground">{tr("Ma moyenne aux quiz", "معدلي في الاختبارات", "My quiz average")}</p><p className="mt-1 text-2xl font-semibold tabular-nums">{fmt(stats.avg)}<span className="text-sm font-normal text-muted-foreground"> / 20</span></p></div>
+        <div className="rounded-lg border bg-card p-4"><p className="text-xs text-muted-foreground">{tr("Tendance récente", "الاتجاه الأخير", "Recent trend")}</p><p className={cn("mt-1 text-2xl font-semibold tabular-nums", stats.trend !== null && stats.trend > 0 && "text-emerald-600", stats.trend !== null && stats.trend < 0 && "text-destructive")}>{stats.trend === null ? "—" : `${stats.trend > 0 ? "+" : ""}${fmt(Math.round(stats.trend * 10) / 10)}`}</p></div>
+        <div className="rounded-lg border bg-card p-4"><p className="flex items-center gap-1 text-xs text-muted-foreground"><Flame className="h-3.5 w-3.5 text-orange-500" />{tr("Série en cours", "السلسلة الحالية", "Current streak")}</p><p className="mt-1 text-2xl font-semibold tabular-nums">{p.streak}<span className="text-sm font-normal text-muted-foreground"> {tr("jour(s)", "يوم", "day(s)")}</span></p></div>
+        <div className="rounded-lg border bg-card p-4"><p className="text-xs text-muted-foreground">{tr("Quiz terminés", "اختبارات منجزة", "Quizzes done")}</p><p className="mt-1 text-2xl font-semibold tabular-nums">{p.quizzes.length}</p></div>
       </div>
 
       {stats.chart.length > 1 && (
-        <section className="rounded-xl border bg-card p-4">
+        <section className="rounded-lg border bg-card p-4">
           <h2 className="mb-2 text-sm font-semibold">{tr("Évolution de mes notes", "تطور نقطي", "My grades over time")}</h2>
           <div className="h-56" dir="ltr">
             <LazyChart>{(R) => (
@@ -88,7 +88,7 @@ export default function MyProgress() {
       )}
 
       <div className="grid gap-4 lg:grid-cols-2">
-        <section className="rounded-xl border bg-card p-4">
+        <section className="rounded-lg border bg-card p-4">
           <h2 className="mb-2 text-sm font-semibold">{tr("Par chapitre", "حسب الفصل", "By chapter")}</h2>
           {stats.courses.length === 0 ? <p className="text-sm text-muted-foreground">{tr("Termine un quiz pour voir tes points forts.", "أنهِ اختبارا لترى نقاط قوتك.", "Finish a quiz to see your strengths.")}</p> : (
             <ul className="space-y-2">
@@ -104,7 +104,7 @@ export default function MyProgress() {
           )}
         </section>
 
-        {showBadges && <section className="rounded-xl border bg-card p-4">
+        {showBadges && <section className="rounded-lg border bg-card p-4">
           <h2 className="mb-2 text-sm font-semibold">{tr("Mes badges", "شاراتي", "My badges")}</h2>
           <ul className="grid grid-cols-2 gap-2 sm:grid-cols-4">
             {badges.map(b => (
@@ -118,7 +118,7 @@ export default function MyProgress() {
         </section>}
       </div>
 
-      <section className="rounded-xl border bg-card p-4">
+      <section className="rounded-lg border bg-card p-4">
         <h2 className="mb-2 text-sm font-semibold">{tr("Mes derniers quiz", "آخر اختباراتي", "My latest quizzes")}</h2>
         {p.quizzes.length === 0 ? <p className="text-sm text-muted-foreground">{tr("Aucun quiz terminé.", "لا توجد اختبارات منجزة.", "No quiz finished.")}</p> : (
           <ul className="divide-y">
@@ -139,7 +139,7 @@ export default function MyProgress() {
       </section>
 
       {p.exercises_returned.length > 0 && (
-        <section className="rounded-xl border bg-card p-4">
+        <section className="rounded-lg border bg-card p-4">
           <h2 className="mb-2 text-sm font-semibold">{tr("Mes exercices corrigés", "تماريني المصححة", "My graded exercises")}</h2>
           <ul className="divide-y text-sm">
             {p.exercises_returned.slice(0, 10).map((x, i) => (

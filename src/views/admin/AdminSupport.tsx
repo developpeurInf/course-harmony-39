@@ -162,7 +162,7 @@ export default function AdminSupport() {
           { icon: Star, label: L("Satisfaction", "الرضا", "Satisfaction"), value: avgRating ? `${avgRating.toFixed(1).replace(".", ",")}/5` : "—", tone: "", onClick: undefined },
         ].map(s => (
           <button key={s.label} type="button" onClick={s.onClick} disabled={!s.onClick}
-            className="flex items-center gap-3 rounded-xl border bg-card px-3 py-2.5 text-start transition-colors enabled:hover:border-foreground/20">
+            className="flex items-center gap-3 rounded-lg border bg-card px-3 py-2.5 text-start transition-colors enabled:hover:border-foreground/20">
             <s.icon className={cn("h-5 w-5 text-muted-foreground", s.tone)} />
             <span>
               <span className={cn("block text-lg font-semibold leading-tight tabular-nums", s.tone)}>{s.value}</span>
@@ -249,7 +249,7 @@ export default function AdminSupport() {
         </section>
 
         {/* Ticket ouvert */}
-        <section className={cn("min-h-0 rounded-xl border bg-card", !ticket && "hidden lg:block")}>
+        <section className={cn("min-h-0 rounded-lg border bg-card", !ticket && "hidden lg:block")}>
           {ticket ? (
             <div className="grid h-full min-h-0 gap-4 p-3 sm:p-4 xl:grid-cols-[1fr_16rem]">
               <div className="flex min-h-[28rem] flex-col gap-3">
@@ -392,7 +392,7 @@ function MacrosDialog({ open, onOpenChange, L }: { open: boolean; onOpenChange: 
                     <p className="line-clamp-2 whitespace-pre-line text-xs text-muted-foreground">{r.body}</p>
                   </div>
                   <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => setEdit(r)} aria-label={L("Modifier", "تعديل", "Edit")}><Pencil className="h-3.5 w-3.5" /></Button>
-                  <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive" onClick={() => remove(r.id)} aria-label={L("Supprimer", "حذف", "Delete")}><Trash2 className="h-3.5 w-3.5" /></Button>
+                  <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground hover:text-destructive" onClick={() => remove(r.id)} aria-label={L("Supprimer", "حذف", "Delete")}><Trash2 className="h-3.5 w-3.5" /></Button>
                 </li>
               ))}
             </ul>

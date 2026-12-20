@@ -40,7 +40,7 @@ export function LiveQuizBanner({ language }: { language: string }) {
   return (
     <Link
       to={`/live/${s.id}`}
-      className="mb-4 flex items-center gap-3 rounded-xl bg-rose-600 px-4 py-3 text-white shadow-sm transition-colors hover:bg-rose-700 print:hidden"
+      className="mb-4 flex items-center gap-3 rounded-lg bg-rose-600 px-4 py-3 text-white shadow-sm transition-colors hover:bg-rose-700 print:hidden"
     >
       <Radio className="h-5 w-5 shrink-0 animate-pulse" />
       <span className="min-w-0 flex-1">

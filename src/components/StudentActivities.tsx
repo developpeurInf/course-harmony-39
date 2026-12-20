@@ -40,10 +40,10 @@ type SortKey = "rank" | "name" | "note" | "participation" | "success" | "trend" 
 
 const LEVEL_STYLE: Record<Level, string> = {
   excellent: "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/30",
-  good: "bg-sky-500/10 text-sky-700 dark:text-sky-300 border-sky-500/30",
+  good: "bg-primary text-primary border-primary",
   progress: "bg-amber-500/10 text-amber-700 dark:text-amber-300 border-amber-500/30",
   struggling: "bg-rose-500/10 text-rose-700 dark:text-rose-300 border-rose-500/30",
-  none: "bg-slate-500/10 text-slate-600 dark:text-slate-300 border-slate-500/30",
+  none: "bg-muted-foreground text-foreground/80 border-foreground/40",
 };
 
 const BUCKET_COLORS = ["#e11d48", "#d97706", "#0284c7", "#059669"];
@@ -498,7 +498,7 @@ const StudentActivities = ({ roomId }: StudentActivityProps) => {
   const TrendBadge = ({ s }: { s: StudentAnalytics }) => {
     if (s.trend === "na") return <span className="text-xs text-muted-foreground">—</span>;
     const d = (s.trendDelta || 0) / 5; // en points sur 20
-    const cls = s.trend === "up" ? "text-emerald-600 bg-emerald-500/10" : s.trend === "down" ? "text-rose-600 bg-rose-500/10" : "text-slate-600 bg-slate-500/10";
+    const cls = s.trend === "up" ? "text-emerald-600 bg-emerald-500/10" : s.trend === "down" ? "text-rose-600 bg-rose-500/10" : "text-foreground/80 bg-muted-foreground";
     const Icon = s.trend === "up" ? TrendingUp : s.trend === "down" ? TrendingDown : Minus;
     return (
       <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-semibold tabular-nums ${cls}`}>
@@ -510,7 +510,7 @@ const StudentActivities = ({ roomId }: StudentActivityProps) => {
 
   const RankBadge = ({ rank }: { rank: number | null }) => {
     if (rank === null) return <span className="text-muted-foreground">—</span>;
-    const medal = rank === 1 ? "from-amber-300 to-yellow-500 text-amber-950" : rank === 2 ? "from-slate-200 to-slate-400 text-slate-800" : rank === 3 ? "from-orange-300 to-amber-600 text-orange-950" : null;
+    const medal = rank === 1 ? "from-amber-300 to-yellow-500 text-amber-950" : rank === 2 ? "text-foreground" : rank === 3 ? "from-orange-300 to-amber-600 text-orange-950" : null;
     if (medal) {
       return <span className={`inline-flex h-8 w-8 items-center justify-center rounded-full bg-gradient-to-br ${medal} text-sm font-semibold shadow-sm`}>{rank}</span>;
     }
@@ -533,10 +533,9 @@ const StudentActivities = ({ roomId }: StudentActivityProps) => {
     </div>
   );
 
-  const Empty = ({ icon, title, desc }: { icon: ReactNode; title: string; desc?: string }) => (
-    <div className="flex flex-col items-center justify-center py-14 text-center">
-      <div className="mb-3 flex h-14 w-14 items-center justify-center rounded-xl bg-muted text-muted-foreground">{icon}</div>
-      <p className="font-semibold">{title}</p>
+  const Empty = ({ title, desc }: { icon?: ReactNode; title: string; desc?: string }) => (
+    <div className="flex flex-col items-center justify-center py-10 text-center">
+      <p className="text-sm font-medium">{title}</p>
       {desc && <p className="mt-1 max-w-sm text-sm text-muted-foreground">{desc}</p>}
     </div>
   );
@@ -546,15 +545,15 @@ const StudentActivities = ({ roomId }: StudentActivityProps) => {
   return (
     <div className="space-y-6" dir={isRtl ? "rtl" : "ltr"}>
       {/* ── En-tête simple ── */}
-      <div className="flex flex-col gap-4 border-b pb-5 lg:flex-row lg:items-end lg:justify-between">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div className="min-w-0">
-          <p className="text-xs font-semibold text-primary">
+          <p className="text-xs text-muted-foreground">
             {tr("Suivi pédagogique", "التتبع التربوي", "Learning analytics")}
           </p>
-          <h1 className="mt-1 text-2xl font-semibold tracking-tight">
+          <h1 className="text-xl font-semibold tracking-tight text-foreground">
             {room?.name || tr("Classe", "القسم", "Class")}
           </h1>
-          <p className="mt-1 text-sm text-muted-foreground">
+          <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
             {tr(
               `${total} élève(s) · ${A.quizzes.length} quiz analysé(s) · note retenue : ${policyLabel}`,
               `${total} تلميذ · ${A.quizzes.length} اختبار · النقطة المعتمدة: ${policyLabel}`,
@@ -639,14 +638,14 @@ const StudentActivities = ({ roomId }: StudentActivityProps) => {
 
       {/* ── Onglets ── */}
       <Tabs value={tab} onValueChange={setTab} className="space-y-4">
-        <TabsList className="h-auto flex-wrap gap-1 rounded-xl bg-muted/60 p-1.5">
-          <TabsTrigger value="overview" className="gap-2 rounded-xl px-4 py-2 data-[state=active]:shadow-md">
+        <TabsList className="h-auto flex-wrap gap-1 rounded-lg bg-muted/60 p-1.5">
+          <TabsTrigger value="overview" className="gap-2 rounded-lg px-4 py-2 data-[state=active]:shadow-md">
             <Sparkles className="h-4 w-4" />{tr("Vue d'ensemble", "نظرة عامة", "Overview")}
           </TabsTrigger>
-          <TabsTrigger value="ranking" className="gap-2 rounded-xl px-4 py-2 data-[state=active]:shadow-md">
+          <TabsTrigger value="ranking" className="gap-2 rounded-lg px-4 py-2 data-[state=active]:shadow-md">
             <Trophy className="h-4 w-4" />{tr("Classement", "الترتيب", "Ranking")}
           </TabsTrigger>
-          <TabsTrigger value="quizzes" className="gap-2 rounded-xl px-4 py-2 data-[state=active]:shadow-md">
+          <TabsTrigger value="quizzes" className="gap-2 rounded-lg px-4 py-2 data-[state=active]:shadow-md">
             <FileQuestion className="h-4 w-4" />{tr("Analyse par quiz", "تحليل الاختبارات", "Quiz analysis")}
           </TabsTrigger>
         </TabsList>
@@ -663,7 +662,7 @@ const StudentActivities = ({ roomId }: StudentActivityProps) => {
               <div className="grid gap-5 lg:grid-cols-5">
                 <Card className="lg:col-span-3">
                   <CardHeader className="pb-2">
-                    <CardTitle className="text-base flex items-center gap-2"><LineChart className="h-5 w-5 text-primary" />{tr("Évolution des résultats", "تطور النتائج", "Results over time")}</CardTitle>
+                    <CardTitle className="flex items-center gap-2">{tr("Évolution des résultats", "تطور النتائج", "Results over time")}</CardTitle>
                     <CardDescription>{tr("Moyenne de la classe et participation à chaque quiz (en %)", "معدل القسم والمشاركة في كل اختبار (%)", "Class average and participation per quiz (%)")}</CardDescription>
                   </CardHeader>
                   <CardContent>
@@ -679,7 +678,7 @@ const StudentActivities = ({ roomId }: StudentActivityProps) => {
                 </Card>
                 <Card className="lg:col-span-2">
                   <CardHeader className="pb-2">
-                    <CardTitle className="text-base flex items-center gap-2"><BarChart3 className="h-5 w-5 text-primary" />{tr("Répartition des niveaux", "توزيع المستويات", "Level distribution")}</CardTitle>
+                    <CardTitle className="flex items-center gap-2">{tr("Répartition des niveaux", "توزيع المستويات", "Level distribution")}</CardTitle>
                     <CardDescription>{tr("Moyenne de chaque élève sur 20", "معدل كل تلميذ على 20", "Each student's average out of 20")}</CardDescription>
                   </CardHeader>
                   <CardContent>
@@ -687,7 +686,7 @@ const StudentActivities = ({ roomId }: StudentActivityProps) => {
                       ? <Empty icon={<BarChart3 className="h-6 w-6" />} title={tr("Pas encore de résultats", "لا توجد نتائج بعد", "No results yet")} />
                       : <DistributionBars counts={A.distribution} labels={bucketLabels} total={A.evaluatedCount} />}
                     {total - A.evaluatedCount > 0 && (
-                      <p className="mt-4 rounded-xl bg-muted/60 px-3 py-2 text-xs text-muted-foreground">
+                      <p className="mt-4 rounded-lg bg-muted/60 px-3 py-2 text-xs text-muted-foreground">
                         {tr(`${total - A.evaluatedCount} élève(s) sans aucun quiz passé`, `${total - A.evaluatedCount} تلميذ بدون أي اختبار`, `${total - A.evaluatedCount} student(s) without any quiz`)}
                       </p>
                     )}
@@ -699,12 +698,12 @@ const StudentActivities = ({ roomId }: StudentActivityProps) => {
                 {/* Podium */}
                 <Card className="lg:col-span-2">
                   <CardHeader className="pb-2">
-                    <CardTitle className="text-base flex items-center gap-2"><Medal className="h-5 w-5 text-amber-500" />{tr("Meilleurs élèves", "أفضل التلاميذ", "Top students")}</CardTitle>
+                    <CardTitle className="flex items-center gap-2">{tr("Meilleurs élèves", "أفضل التلاميذ", "Top students")}</CardTitle>
                     <CardDescription>{tr("Classement selon la moyenne aux quiz", "الترتيب حسب معدل الاختبارات", "Ranked by quiz average")}</CardDescription>
                   </CardHeader>
                   <CardContent className="space-y-2.5">
                     {A.students.filter(s => s.rank !== null).slice(0, 5).map(s => (
-                      <button key={s.student.id} onClick={() => setSelectedId(s.student.id)} className="flex w-full items-center gap-3 rounded-xl border p-3 text-start transition-all hover:border-primary/30 hover:shadow-md">
+                      <button key={s.student.id} onClick={() => setSelectedId(s.student.id)} className="flex w-full items-center gap-3 rounded-lg border p-3 text-start transition-all hover:border-primary/30 hover:shadow-md">
                         <RankBadge rank={s.rank} />
                         <StudentCell s={s} />
                         <div className="ms-auto text-end">
@@ -721,7 +720,7 @@ const StudentActivities = ({ roomId }: StudentActivityProps) => {
                 <Card className="lg:col-span-3">
                   <CardHeader className="pb-2 flex-row items-start justify-between space-y-0">
                     <div>
-                      <CardTitle className="text-base flex items-center gap-2"><AlertTriangle className="h-5 w-5 text-rose-500" />{tr("Élèves à accompagner", "تلاميذ يحتاجون للدعم", "Students needing support")}</CardTitle>
+                      <CardTitle className="flex items-center gap-2">{tr("Élèves à accompagner", "تلاميذ يحتاجون للدعم", "Students needing support")}</CardTitle>
                       <CardDescription className="mt-1.5">{tr("Priorisés selon la gravité : moyenne, participation, tendance, assiduité", "مرتبون حسب الأولوية: المعدل، المشاركة، التطور، المواظبة", "Prioritised by severity")}</CardDescription>
                     </div>
                     {A.toSupport.length > 6 && (
@@ -734,7 +733,7 @@ const StudentActivities = ({ roomId }: StudentActivityProps) => {
                     {A.toSupport.length === 0 ? (
                       <Empty icon={<CheckCircle2 className="h-6 w-6 text-emerald-500" />} title={tr("Aucun élève en alerte", "لا يوجد تلميذ في وضعية تنبيه", "No student flagged")} desc={tr("Tous les élèves suivent bien. Bravo !", "جميع التلاميذ يسيرون بشكل جيد.", "Everyone is on track.")} />
                     ) : A.toSupport.slice(0, 6).map(s => (
-                      <div key={s.student.id} className="flex flex-col gap-2 rounded-xl border border-rose-500/15 bg-rose-500/[0.03] p-3 sm:flex-row sm:items-center">
+                      <div key={s.student.id} className="flex flex-col gap-2 rounded-lg border border-rose-500/15 bg-rose-500/[0.03] p-3 sm:flex-row sm:items-center">
                         <StudentCell s={s} />
                         <div className="flex flex-1 flex-wrap gap-1.5 sm:justify-end">
                           {s.alerts.map(a => (
@@ -766,12 +765,12 @@ const StudentActivities = ({ roomId }: StudentActivityProps) => {
                 return (
                   <Card>
                     <CardHeader className="pb-2">
-                      <CardTitle className="text-base flex items-center gap-2"><FileQuestion className="h-5 w-5 text-muted-foreground" />{tr("Notions à retravailler", "مفاهيم تحتاج إلى مراجعة", "Topics to revisit")}</CardTitle>
+                      <CardTitle className="flex items-center gap-2">{tr("Notions à retravailler", "مفاهيم تحتاج إلى مراجعة", "Topics to revisit")}</CardTitle>
                       <CardDescription>{tr("Questions avec le plus faible taux de bonnes réponses", "الأسئلة ذات أدنى نسبة إجابات صحيحة", "Questions with the lowest success rate")}</CardDescription>
                     </CardHeader>
                     <CardContent className="grid gap-2.5 md:grid-cols-2 xl:grid-cols-3">
                       {hard.map(({ q, x }) => (
-                        <div key={x.question.id} className="rounded-xl border p-3.5 transition-shadow hover:shadow-md">
+                        <div key={x.question.id} className="rounded-lg border p-3.5 transition-shadow hover:shadow-md">
                           <div className="mb-2 flex items-center justify-between gap-2">
                             <span className="truncate text-[11px] font-semibold text-muted-foreground">{q.quiz.title} · Q{x.question.question_order}</span>
                             <span className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-semibold ${(x.successRate as number) < 50 ? "bg-rose-500/10 text-rose-600" : "bg-amber-500/10 text-amber-600"}`}>{Math.round(x.successRate as number)} %</span>
@@ -794,13 +793,13 @@ const StudentActivities = ({ roomId }: StudentActivityProps) => {
               <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
                 <div className="relative flex-1">
                   <Search className="pointer-events-none absolute left-3 rtl:left-auto rtl:right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-                  <Input value={search} onChange={e => setSearch(e.target.value)} placeholder={tr("Rechercher un élève…", "ابحث عن تلميذ…", "Search a student…")} className="h-10 rounded-xl pl-9 rtl:pl-3 rtl:pr-9" />
+                  <Input value={search} onChange={e => setSearch(e.target.value)} placeholder={tr("Rechercher un élève…", "ابحث عن تلميذ…", "Search a student…")} className="h-10 rounded-lg pl-9 rtl:pl-3 rtl:pr-9" />
                 </div>
                 <Select value={levelFilter} onValueChange={v => setLevelFilter(v as any)}>
-                  <SelectTrigger className="h-10 w-full rounded-xl sm:w-[220px]"><SelectValue /></SelectTrigger>
+                  <SelectTrigger className="h-10 w-full rounded-lg sm:w-[220px]"><SelectValue /></SelectTrigger>
                   <SelectContent>
                     <SelectItem value="all">{tr("Tous les niveaux", "جميع المستويات", "All levels")}</SelectItem>
-                    <SelectItem value="alerts">{tr("⚠ À accompagner", "⚠ يحتاجون للدعم", "⚠ Need support")}</SelectItem>
+                    <SelectItem value="alerts">{tr("À accompagner", "يحتاجون للدعم", "Need support")}</SelectItem>
                     <SelectItem value="excellent">{levelLabel("excellent")}</SelectItem>
                     <SelectItem value="good">{levelLabel("good")}</SelectItem>
                     <SelectItem value="progress">{levelLabel("progress")}</SelectItem>
@@ -888,7 +887,7 @@ const StudentActivities = ({ roomId }: StudentActivityProps) => {
                   <CardHeader className="pb-3">
                     <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
                       <div className="min-w-0">
-                        <CardTitle className="text-base truncate">{q.quiz.title}</CardTitle>
+                        <CardTitle className="truncate">{q.quiz.title}</CardTitle>
                         <CardDescription className="mt-1">{fmtDate(q.quiz.date)} · {tr(`${q.participants} copie(s) sur ${total}`, `${q.participants} ورقة من ${total}`, `${q.participants} of ${total} submitted`)}</CardDescription>
                       </div>
                       <div className="w-full md:w-64">
@@ -907,7 +906,7 @@ const StudentActivities = ({ roomId }: StudentActivityProps) => {
                         { l: tr(`Réussite (≥ ${fmtN(opts.passThreshold)}/20)`, `النجاح (≥ ${fmtN(opts.passThreshold)}/20)`, `Pass (≥ ${fmtN(opts.passThreshold)}/20)`), v: pctTxt(q.successRate), c: "" },
                         { l: tr("Durée moyenne", "متوسط المدة", "Avg time"), v: q.avgMinutes === null ? "—" : formatMinutes(q.avgMinutes), c: "" },
                       ].map((k, i) => (
-                        <div key={i} className="rounded-xl border bg-muted/30 px-3 py-2.5">
+                        <div key={i} className="rounded-lg border bg-muted/30 px-3 py-2.5">
                           <p className="text-[11px] font-medium text-muted-foreground">{k.l}</p>
                           <p className={`mt-0.5 text-base font-semibold tabular-nums ${k.c}`}>{k.v}</p>
                         </div>
@@ -923,7 +922,7 @@ const StudentActivities = ({ roomId }: StudentActivityProps) => {
                     </div>
 
                     {q.questions.length > 0 && (
-                      <div className="rounded-xl border">
+                      <div className="rounded-lg border">
                         <div className="flex items-center justify-between border-b bg-muted/40 px-4 py-2.5">
                           <p className="text-xs font-semibold">{tr("Taux de réussite par question", "نسبة النجاح لكل سؤال", "Success rate per question")}</p>
                           <p className="text-[11px] text-muted-foreground">{tr("en rouge : à retravailler", "بالأحمر: يحتاج إلى مراجعة", "red: needs review")}</p>
@@ -1004,15 +1003,15 @@ const StudentActivities = ({ roomId }: StudentActivityProps) => {
                       { l: tr("Réussite", "النجاح", "Success"), v: pctTxt(s.successRate) },
                       { l: tr("Temps d'étude", "وقت الدراسة", "Study time"), v: formatMinutes(s.studyMinutes) },
                     ].map((k, i) => (
-                      <div key={i} className="rounded-xl border p-3">
+                      <div key={i} className="rounded-lg border p-3">
                         <p className="text-[11px] font-medium text-muted-foreground">{k.l}</p>
                         <p className="mt-0.5 text-xl font-semibold tabular-nums">{k.v}</p>
                       </div>
                     ))}
                   </div>
 
-                  <div className="rounded-xl border bg-muted/30 p-4">
-                    <p className="mb-1 flex items-center gap-2 text-xs font-semibold text-muted-foreground"><Sparkles className="h-3.5 w-3.5 text-primary" />{tr("Appréciation générée", "ملاحظة تلقائية", "Generated feedback")}</p>
+                  <div className="rounded-lg border bg-muted/30 p-4">
+                    <p className="mb-1 flex items-center gap-2 text-xs font-semibold text-muted-foreground"><Sparkles className="h-3.5 w-3.5 text-muted-foreground" />{tr("Appréciation générée", "ملاحظة تلقائية", "Generated feedback")}</p>
                     <p className="text-sm font-medium">{appreciation}</p>
                     {s.alerts.length > 0 && (
                       <div className="mt-2.5 flex flex-wrap gap-1.5">
@@ -1022,7 +1021,7 @@ const StudentActivities = ({ roomId }: StudentActivityProps) => {
                   </div>
 
                   {s.results.length > 0 && (
-                    <div className="rounded-xl border p-4">
+                    <div className="rounded-lg border p-4">
                       <p className="mb-2 text-sm font-semibold">{tr("Évolution comparée à la classe", "التطور مقارنة بالقسم", "Progress vs class")}</p>
                       <TrendChart
                         height={180}
@@ -1039,7 +1038,7 @@ const StudentActivities = ({ roomId }: StudentActivityProps) => {
                   <div>
                     <p className="mb-2 text-sm font-semibold">{tr("Détail des quiz", "تفاصيل الاختبارات", "Quiz details")}</p>
                     {s.results.length === 0 ? (
-                      <p className="rounded-xl bg-muted/50 p-4 text-sm text-muted-foreground">{tr("Aucun résultat.", "لا توجد نتائج.", "No results.")}</p>
+                      <p className="rounded-lg bg-muted/50 p-4 text-sm text-muted-foreground">{tr("Aucun résultat.", "لا توجد نتائج.", "No results.")}</p>
                     ) : (
                       <Table>
                         <TableHeader>
@@ -1081,7 +1080,7 @@ const StudentActivities = ({ roomId }: StudentActivityProps) => {
                       </Table>
                     )}
                     {missed.length > 0 && (
-                      <div className="mt-3 flex flex-wrap items-center gap-1.5 rounded-xl border border-amber-500/30 bg-amber-500/5 p-3 text-xs">
+                      <div className="mt-3 flex flex-wrap items-center gap-1.5 rounded-lg border border-amber-500/30 bg-amber-500/5 p-3 text-xs">
                         <XCircle className="h-4 w-4 text-amber-600" />
                         <span className="font-semibold text-amber-700 dark:text-amber-300">{tr("Quiz non passés :", "اختبارات لم يجتزها:", "Missed quizzes:")}</span>
                         {missed.map(q => <span key={q.quiz.id} className="rounded-full bg-amber-500/10 px-2 py-0.5 text-amber-800 dark:text-amber-200">{q.quiz.title}</span>)}
@@ -1090,9 +1089,9 @@ const StudentActivities = ({ roomId }: StudentActivityProps) => {
                   </div>
 
                   <div className="grid grid-cols-1 gap-2.5 text-xs text-muted-foreground sm:grid-cols-3">
-                    <div className="flex items-center gap-2 rounded-xl bg-muted/40 p-3"><Users className="h-4 w-4" />{s.sessionsCount} {tr("session(s) de travail", "جلسة عمل", "work session(s)")}</div>
-                    <div className="flex items-center gap-2 rounded-xl bg-muted/40 p-3"><Clock className="h-4 w-4" />{tr("Dernière activité :", "آخر نشاط:", "Last activity:")} {relative(s.lastSeen)}</div>
-                    <div className="flex items-center gap-2 rounded-xl bg-muted/40 p-3"><Trophy className="h-4 w-4" />{tr("Meilleure note :", "أفضل نقطة:", "Best grade:")} {s.bestPct === null ? "—" : `${fmtNote(s.bestPct / 5, language)}/20`}</div>
+                    <div className="flex items-center gap-2 rounded-lg bg-muted/40 p-3"><Users className="h-4 w-4" />{s.sessionsCount} {tr("session(s) de travail", "جلسة عمل", "work session(s)")}</div>
+                    <div className="flex items-center gap-2 rounded-lg bg-muted/40 p-3"><Clock className="h-4 w-4" />{tr("Dernière activité :", "آخر نشاط:", "Last activity:")} {relative(s.lastSeen)}</div>
+                    <div className="flex items-center gap-2 rounded-lg bg-muted/40 p-3"><Trophy className="h-4 w-4" />{tr("Meilleure note :", "أفضل نقطة:", "Best grade:")} {s.bestPct === null ? "—" : `${fmtNote(s.bestPct / 5, language)}/20`}</div>
                   </div>
                 </div>
               </>

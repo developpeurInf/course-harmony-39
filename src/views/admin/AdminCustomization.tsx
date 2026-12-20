@@ -217,10 +217,10 @@ export default function AdminCustomization() {
 
   if (!canManage) {
     return (
-      <div className="mx-auto mt-10 max-w-md rounded-xl border bg-card p-6 text-center">
+      <div className="mx-auto mt-10 max-w-md rounded-lg border bg-card p-6 text-center">
         <Lock className="mx-auto h-10 w-10 text-muted-foreground" />
-        <h1 className="mt-3 text-lg font-semibold">{L("Personnalisation", "التخصيص", "Customization")}</h1>
-        <p className="mt-1 text-sm text-muted-foreground">
+        <h1 className="text-xl font-semibold tracking-tight text-foreground mt-3">{L("Personnalisation", "التخصيص", "Customization")}</h1>
+        <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
           {L("Votre compte n'a pas la permission « Personnaliser l'application ».", "حسابك لا يملك صلاحية « تخصيص التطبيق ».", "Your account lacks the “Customize the app” permission.")}
         </p>
       </div>

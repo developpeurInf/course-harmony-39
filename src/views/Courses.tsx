@@ -520,13 +520,13 @@ const Courses = () => {
   }, [courses]);
 
   return (
-    <div className="space-y-6 animate-fade-in">
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+    <div className="space-y-6">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight">
+          <h1 className="text-xl font-semibold tracking-tight text-foreground">
             {language === "ar" ? "الدروس" : language === "fr" ? "Cours" : "Courses"}
           </h1>
-          <p className="text-muted-foreground text-xs sm:text-sm mt-1">
+          <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
             {isProfessor 
               ? (language === "ar" ? "إدارة دروسك وتسجيلات التلاميذ" : language === "fr" ? "Gérer vos cours et les inscriptions des élèves" : "Manage your courses and student enrollments") 
               : (language === "ar" ? "عرض الدروس المسجل بها" : language === "fr" ? "Consultez les cours auxquels vous êtes inscrit" : "View courses you're enrolled in")}
@@ -544,8 +544,8 @@ const Courses = () => {
           {isProfessor && (
             <Dialog open={isAddDialogOpen} onOpenChange={setIsAddDialogOpen}>
               <DialogTrigger asChild>
-                <Button className="font-semibold text-xs sm:text-sm">
-                  <Plus className="h-4 w-4 mr-1.5 sm:mr-2" />
+                <Button>
+                  <Plus className="h-4 w-4" />
                   {language === "ar" ? "إضافة درس" : language === "fr" ? "Ajouter un cours" : "Add Course"}
                 </Button>
               </DialogTrigger>
@@ -638,20 +638,20 @@ const Courses = () => {
         </div>
       </div>
 
-      {/* Recherche */}
+      {/* Barre d'outils : recherche, filtre par classe, nombre de résultats */}
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
       <SearchInput
         value={courseSearch}
         onChange={setCourseSearch}
         placeholder={language === "ar" ? "ابحث عن درس بالعنوان أو الوصف أو القسم…" : language === "fr" ? "Rechercher un cours (titre, description, classe)…" : "Search a course (title, description, class)…"}
-        className="sm:max-w-xl"
+        className="sm:max-w-sm"
       />
 
-      {/* Room filter - Only for professors */}
       {isProfessor && (
-        <div className="flex flex-col sm:flex-row gap-4 sm:items-center">
-          <div className="w-full sm:w-64">
+        <>
+          <div className="w-full sm:w-56">
             <Select value={selectedRoomFilter} onValueChange={handleRoomFilterChange}>
-              <SelectTrigger>
+              <SelectTrigger className="h-9">
                 <SelectValue placeholder={language === "ar" ? "تصفية حسب القسم" : language === "fr" ? "Filtrer par classe" : "Filter by room"} />
               </SelectTrigger>
               <SelectContent>
@@ -664,15 +664,16 @@ const Courses = () => {
               </SelectContent>
             </Select>
           </div>
-          <p className="text-sm text-muted-foreground">
+          <p className="text-xs text-muted-foreground sm:ms-auto">
             {language === "ar"
               ? `عرض ${displayedCourses.length} من الدروس${selectedRoomFilter !== "all" ? " في " + getRoomName(selectedRoomFilter) : ""}`
               : language === "fr"
               ? `Affichage de ${displayedCourses.length} ${displayedCourses.length > 1 ? "cours" : "cours"}${selectedRoomFilter !== "all" ? " dans " + getRoomName(selectedRoomFilter) : ""}`
               : `Showing ${displayedCourses.length} ${displayedCourses.length === 1 ? "course" : "courses"}${selectedRoomFilter !== "all" ? " in " + getRoomName(selectedRoomFilter) : ""}`}
           </p>
-        </div>
+        </>
       )}
+      </div>
       
       {/* Course count for students */}
       {!isProfessor && (
@@ -736,7 +737,7 @@ const Courses = () => {
                   />
                   <CardHeader className="p-4 sm:p-6 pb-3 sm:pb-3">
                     <div className="flex justify-between items-start gap-2">
-                      <CardTitle className="text-base sm:text-lg font-semibold truncate" title={course.title}>
+                      <CardTitle className="font-semibold truncate" title={course.title}>
                         {course.title}
                       </CardTitle>
                       {!course.is_visible && (
@@ -876,7 +877,7 @@ const Courses = () => {
                           <Button 
                             variant="ghost" 
                             size="icon"
-                            className="h-9 w-9 text-destructive hover:text-destructive"
+                            className="h-9 w-9 text-destructive hover:text-muted-foreground hover:text-destructive"
                             onClick={() => openDeleteDialog(course)}
                             title={language === "ar" ? "حذف الدرس" : language === "fr" ? "Supprimer le cours" : "Delete course"}
                             aria-label={language === "ar" ? "حذف الدرس" : language === "fr" ? "Supprimer le cours" : "Delete course"}
@@ -942,7 +943,7 @@ const Courses = () => {
                       {isProfessor && (
                         <td className="p-3.5">
                           <div className="flex items-center gap-1 text-xs">
-                            <Users className="h-3.5 w-3.5 text-primary shrink-0" />
+                            <Users className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
                             <span>{enrollmentCount}</span>
                           </div>
                         </td>
@@ -956,7 +957,7 @@ const Courses = () => {
                           className="h-9 text-xs px-2.5"
                           aria-label={`${tr("Exercices", "التمارين", "Exercises")} : ${stats.exerciseCount}`}
                         >
-                          <FileText className="h-3.5 w-3.5 mr-1 rtl:mr-0 rtl:ml-1 text-primary" />
+                          <FileText className="h-3.5 w-3.5 mr-1 rtl:mr-0 rtl:ml-1 text-muted-foreground" />
                           {stats.exerciseCount}
                         </Button>
                       </td>
@@ -1035,7 +1036,7 @@ const Courses = () => {
                             <Button
                               variant="ghost"
                               size="icon"
-                              className="h-9 w-9 text-destructive"
+                              className="h-9 w-9 text-muted-foreground hover:text-destructive"
                               onClick={() => openDeleteDialog(course)}
                               title={tr("Supprimer", "حذف", "Delete")}
                               aria-label={tr("Supprimer", "حذف", "Delete")}
@@ -1054,7 +1055,6 @@ const Courses = () => {
         )
       ) : (
         <div className="flex flex-col items-center justify-center py-12 border rounded-lg bg-muted/30">
-          <BookOpen className="h-12 w-12 text-muted-foreground mb-4" />
           <h3 className="text-xl font-medium">
             {language === "ar" ? "لم يتم العثور على دروس" : language === "fr" ? "Aucun cours trouvé" : "No courses found"}
           </h3>

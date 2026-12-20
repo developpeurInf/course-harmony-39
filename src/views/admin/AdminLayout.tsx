@@ -66,8 +66,8 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
       <div className="flex min-h-screen items-center justify-center p-6 text-center">
         <div className="max-w-sm space-y-3">
           <ShieldCheck className="mx-auto h-10 w-10 text-muted-foreground" />
-          <h1 className="text-lg font-semibold">{L("Accès réservé à l'administration", "الولوج مخصص للإدارة", "Administration only")}</h1>
-          <p className="text-sm text-muted-foreground">
+          <h1 className="text-xl font-semibold tracking-tight text-foreground">{L("Accès réservé à l'administration", "الولوج مخصص للإدارة", "Administration only")}</h1>
+          <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
             {enforced
               ? L("Votre compte n'a pas de rôle d'administration.", "حسابك لا يملك صلاحية الإدارة.", "Your account has no administration role.")
               : L(

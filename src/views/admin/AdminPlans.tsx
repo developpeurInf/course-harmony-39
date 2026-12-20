@@ -136,19 +136,19 @@ export default function AdminPlans() {
       />
 
       {loading ? (
-        <div className="h-40 animate-pulse rounded-xl bg-muted" />
+        <div className="h-40 animate-pulse rounded-lg bg-muted" />
       ) : view === "cards" ? (
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
           {plans.map(p => (
-            <div key={p.id} className={`flex min-w-0 flex-col rounded-xl border bg-card p-4 ${p.is_active ? "" : "opacity-70"}`}>
+            <div key={p.id} className={`flex min-w-0 flex-col rounded-lg border bg-card p-4 ${p.is_active ? "" : "opacity-70"}`}>
               <div className="flex items-start justify-between gap-2">
                 <div className="flex min-w-0 items-center gap-2">
                   <span className={`h-3 w-3 flex-shrink-0 rounded-full ${COLORS[p.color] || COLORS.indigo}`} />
                   <h2 className="truncate text-base font-semibold">{p.name}</h2>
                 </div>
                 <div className="flex flex-shrink-0 gap-1">
-                  {p.is_trial_plan && <span className="rounded-full bg-accent px-2 py-0.5 text-[10px] font-semibold text-primary  ">{L("ESSAI", "تجريبي", "TRIAL")}</span>}
-                  {!p.is_active && <span className="rounded-full bg-slate-200 px-2 py-0.5 text-[10px] font-semibold text-slate-700 dark:bg-slate-800 dark:text-slate-300">{L("ARCHIVÉE", "مؤرشف", "ARCHIVED")}</span>}
+                  {p.is_trial_plan && <span className="rounded-full bg-accent px-2 py-0.5 text-[10px] font-semibold text-primary">{L("ESSAI", "تجريبي", "TRIAL")}</span>}
+                  {!p.is_active && <span className="rounded-full bg-muted px-2 py-0.5 text-[10px] font-semibold text-foreground/80">{L("ARCHIVÉE", "مؤرشف", "ARCHIVED")}</span>}
                   {p.is_public === false && <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-semibold text-amber-800 dark:bg-amber-900/40 dark:text-amber-300">{L("SUR INVITATION", "بدعوة", "INVITE-ONLY")}</span>}
                 </div>
               </div>
@@ -190,7 +190,7 @@ export default function AdminPlans() {
           ))}
         </div>
       ) : (
-        <div className="overflow-x-auto rounded-xl border bg-card">
+        <div className="overflow-x-auto rounded-lg border bg-card">
           <table className="w-full min-w-[640px] text-sm">
             <thead className="sticky top-0 bg-muted/60 text-xs">
               <tr>
@@ -491,7 +491,7 @@ function PlanEditor({ plan, onClose, catalog, content, fullModules, onSaved }: {
               <div className="flex flex-wrap gap-1.5 pt-1" role="group" aria-labelledby="plan-color-label">
                 {Object.entries(COLORS).map(([c, cls]) => (
                   <button key={c} type="button" onClick={() => setF({ ...f, color: c })} aria-label={colorName(c)} title={colorName(c)} aria-pressed={f.color === c}
-                    className={`h-9 w-9 rounded-full ${cls} ${f.color === c ? "ring-2 ring-offset-2 ring-foreground" : ""}`} />
+                    className={`h-9 w-9 rounded-full ${cls}  ${f.color === c ? "ring-2 ring-offset-2 ring-foreground" : ""}`} />
                 ))}
               </div>
             </div>
@@ -537,7 +537,7 @@ function PlanEditor({ plan, onClose, catalog, content, fullModules, onSaved }: {
                           role="radio"
                           aria-checked={mode === o.id}
                           onClick={() => setModuleMode(m, o.id)}
-                          className={`min-h-[32px] rounded px-2.5 text-xs font-semibold ${mode === o.id ? (o.id === "none" ? "bg-slate-200 text-slate-900 dark:bg-slate-700 dark:text-white" : "bg-primary text-primary-foreground") : "text-muted-foreground hover:bg-muted"}`}
+                          className={`min-h-[32px] rounded px-2.5 text-xs font-semibold ${mode === o.id ? (o.id === "none" ? "bg-muted text-foreground dark:text-white" : "bg-primary text-primary-foreground") : "text-muted-foreground hover:bg-muted"}`}
                         >
                           {o.label}
                         </button>

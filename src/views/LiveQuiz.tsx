@@ -23,11 +23,11 @@ type State = "lobby" | "question" | "reveal" | "ended";
 
 const COLORS = [
   "bg-rose-500 hover:bg-rose-600",
-  "bg-sky-500 hover:bg-sky-600",
+  "bg-primary hover:bg-primary/90",
   "bg-amber-500 hover:bg-amber-600",
   "bg-emerald-500 hover:bg-emerald-600",
-  "bg-violet-500 hover:bg-violet-600",
-  "bg-slate-500 hover:bg-slate-600",
+  "bg-primary hover:bg-primary/90",
+  "bg-muted-foreground hover:bg-muted-foreground",
 ];
 const LETTERS = "ABCDEF";
 const tfLabel = (t: string, tr: (fr: string, ar: string, en: string) => string) =>
@@ -190,7 +190,7 @@ function LiveHost({ sessionId }: { sessionId: string }) {
   if (loading) return <div className="flex justify-center py-20"><Loader2 className="h-8 w-8 animate-spin text-primary" /></div>;
   if (!session) {
     return (
-      <div className="rounded-xl border border-dashed p-8 text-center text-sm text-muted-foreground">
+      <div className="rounded-lg border border-dashed p-8 text-center text-sm text-muted-foreground">
         {tr("Session introuvable.", "الجلسة غير موجودة.", "Session not found.")} <Link to="/exams" className="text-primary underline">{tr("Retour aux quiz", "العودة إلى الاختبارات", "Back to quizzes")}</Link>
       </div>
     );
@@ -237,7 +237,7 @@ function LiveHost({ sessionId }: { sessionId: string }) {
 
       {q && (state === "question" || state === "reveal") && (
         <div className="flex flex-1 flex-col gap-5">
-          <div className="rounded-2xl border bg-card p-6 text-center">
+          <div className="rounded-lg border bg-card p-6 text-center">
             <MathHtml html={parseQuestionText(q.question).cleanText} className="prose prose-lg mx-auto max-w-none text-2xl font-semibold dark:prose-invert sm:text-3xl [&_img]:mx-auto [&_img]:max-h-72 [&_p]:m-0" />
           </div>
           {q.question_type === "short_answer" ? (
@@ -247,7 +247,7 @@ function LiveHost({ sessionId }: { sessionId: string }) {
               {q.options.map((o, i) => {
                 const show = state === "reveal";
                 return (
-                  <div key={o.id} className={cn("relative overflow-hidden rounded-xl p-4 text-lg font-semibold text-white", COLORS[i % COLORS.length].split(" ")[0], show && !o.is_correct && "opacity-40")}>
+                  <div key={o.id} className={cn("relative overflow-hidden rounded-lg p-4 text-lg font-semibold text-white", COLORS[i % COLORS.length].split(" ")[0], show && !o.is_correct && "opacity-40")}>
                     {show && <div className="absolute inset-y-0 start-0 bg-black/15" style={{ width: `${(counts[i] / maxCount) * 100}%` }} />}
                     <div className="relative flex items-center gap-3">
                       <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-white/25">{LETTERS[i]}</span>
@@ -283,7 +283,7 @@ function LiveHost({ sessionId }: { sessionId: string }) {
           {leaderboard.length === 0 ? (
             <p className="text-center text-muted-foreground">{tr("Aucune réponse.", "لا توجد إجابات.", "No answers.")}</p>
           ) : (
-            <ol className="divide-y rounded-xl border bg-card">
+            <ol className="divide-y rounded-lg border bg-card">
               {leaderboard.map((r, i) => (
                 <li key={r.id} className={cn("flex items-center gap-3 px-4 py-2.5", i < 3 && "font-semibold")}>
                   <span className="w-6 text-center tabular-nums">{i + 1}</span>
@@ -356,7 +356,7 @@ function LivePlayer({ sessionId }: { sessionId: string }) {
     setSending(null);
   };
 
-  if (error) return <div className="rounded-xl border border-dashed p-8 text-center text-sm text-muted-foreground">{tr("Ce quiz en direct n'est pas accessible.", "هذا الاختبار المباشر غير متاح.", "This live quiz is not available.")}</div>;
+  if (error) return <div className="rounded-lg border border-dashed p-8 text-center text-sm text-muted-foreground">{tr("Ce quiz en direct n'est pas accessible.", "هذا الاختبار المباشر غير متاح.", "This live quiz is not available.")}</div>;
   if (!st) return <div className="flex justify-center py-20"><Loader2 className="h-8 w-8 animate-spin text-primary" /></div>;
 
   return (
@@ -376,7 +376,7 @@ function LivePlayer({ sessionId }: { sessionId: string }) {
 
       {(st.state === "question" || st.state === "reveal") && st.question && (
         <>
-          <div className="rounded-xl border bg-card p-4">
+          <div className="rounded-lg border bg-card p-4">
             <MathHtml html={parseQuestionText(st.question.text).cleanText} className="prose max-w-none text-lg font-semibold dark:prose-invert [&_img]:max-h-56 [&_p]:m-0" />
           </div>
           {st.question.type === "short_answer" ? (
@@ -393,7 +393,7 @@ function LivePlayer({ sessionId }: { sessionId: string }) {
                     disabled={!!st.mine || reveal || !!sending}
                     onClick={() => void answer(o.id)}
                     className={cn(
-                      "flex min-h-[64px] items-center gap-3 rounded-xl px-4 py-3 text-start text-lg font-semibold text-white transition-opacity",
+                      "flex min-h-[64px] items-center gap-3 rounded-lg px-4 py-3 text-start text-lg font-semibold text-white transition-opacity",
                       COLORS[i % COLORS.length],
                       (st.mine && !chosen) && "opacity-40",
                       reveal && o.correct === false && "opacity-40",

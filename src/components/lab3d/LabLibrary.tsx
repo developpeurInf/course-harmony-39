@@ -43,7 +43,7 @@ export function LabLibrary({ onOpen }: { onOpen: (lab: LabEntry, lesson: LabLess
       <div className="flex flex-wrap gap-2">
         {SUBJECTS.map((s) => (
           <button key={s.id} type="button" onClick={() => { setSubject(s.id); setQ(""); }}
-            className={cn("flex items-center gap-2 rounded-xl border px-3 py-2 text-sm transition-colors", subject === s.id && !q ? "border-primary bg-primary/10 font-medium" : "bg-card hover:bg-muted")}>
+            className={cn("flex items-center gap-2 rounded-lg border px-3 py-2 text-sm transition-colors", subject === s.id && !q ? "border-primary bg-primary/10 font-medium" : "bg-card hover:bg-muted")}>
             <span className="text-lg">{s.icon}</span>{L(s.label)}<span className="rounded-full bg-muted px-1.5 text-[11px] text-muted-foreground">{count(s.id)}</span>
           </button>
         ))}
@@ -51,7 +51,7 @@ export function LabLibrary({ onOpen }: { onOpen: (lab: LabEntry, lesson: LabLess
       <div className="flex flex-wrap items-center gap-2">
         {([{ id: "all", label: { fr: "Tous niveaux", ar: "كل المستويات", en: "All levels" } }, ...LEVELS] as { id: Level | "all"; label: Tri }[]).map((lv) => (
           <button key={lv.id} type="button" onClick={() => setLevel(lv.id)}
-            className={cn("rounded-full border px-3 py-1 text-xs", level === lv.id ? "border-primary bg-primary text-primary-foreground" : "bg-card hover:bg-muted")}>{L(lv.label)}</button>
+            className={cn("rounded-md border px-3 py-1 text-xs", level === lv.id ? "border-foreground/20 bg-muted font-medium text-foreground" : "bg-card hover:bg-muted")}>{L(lv.label)}</button>
         ))}
         <div className="relative ms-auto w-full sm:w-64">
           <Search className="pointer-events-none absolute start-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
@@ -59,13 +59,13 @@ export function LabLibrary({ onOpen }: { onOpen: (lab: LabEntry, lesson: LabLess
         </div>
       </div>
 
-      {byLevel.length === 0 && <p className="rounded-xl border border-dashed p-6 text-center text-sm text-muted-foreground">{tr("Aucun labo ne correspond.", "لا يوجد مختبر مطابق.", "No matching lab.")}</p>}
+      {byLevel.length === 0 && <p className="rounded-lg border border-dashed p-6 text-center text-sm text-muted-foreground">{tr("Aucun labo ne correspond.", "لا يوجد مختبر مطابق.", "No matching lab.")}</p>}
       {byLevel.map(({ lv, items }) => (
         <section key={lv.id} className="space-y-2">
           <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{L(lv.label)}</h3>
           <div className="grid gap-3 lg:grid-cols-2">
             {items.map((lesson) => (
-              <div key={lesson.id} className="rounded-xl border bg-card">
+              <div key={lesson.id} className="rounded-lg border bg-card">
                 <div className="border-b px-4 py-3">
                   <p className="text-[11px] text-muted-foreground">{q && `${SUBJECTS.find((s) => s.id === lesson.subject)?.icon} `}{L(lesson.part)}</p>
                   <p className="font-medium leading-snug">{L(lesson.title)}</p>

@@ -22,8 +22,8 @@ export default function GeoGebraHub() {
   return (
     <div dir={dir} className="mx-auto w-full max-w-6xl space-y-8">
       <div>
-        <h1 className="text-2xl font-semibold">GeoGebra</h1>
-        <p className="mt-1 text-sm text-muted-foreground">
+        <h1 className="text-xl font-semibold tracking-tight text-foreground">GeoGebra</h1>
+        <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
           {L(
             "Les applications de mathématiques GeoGebra dans l'application : fonctions, géométrie, 3D, calcul formel et probabilités. Vos constructions s'enregistrent toutes seules dans ce navigateur.",
             "تطبيقات جيوجبرا للرياضيات داخل المنصة: الدوال والهندسة والفضاء والحساب الرمزي والاحتمالات. تحفظ إنشاءاتك تلقائيا في هذا المتصفح.",
@@ -40,14 +40,14 @@ export default function GeoGebraHub() {
               key={a.id}
               to={`/geogebra/${a.id}`}
               {...warmProps("geogebra")}
-              className="group flex flex-col rounded-xl border bg-card p-5 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md"
+              className="group flex flex-col rounded-lg border bg-card p-4 transition-colors hover:border-foreground/20"
             >
-              <span className="flex h-12 w-12 items-center justify-center rounded-xl text-white shadow" style={{ background: a.color }}>
+              <span className="flex h-9 w-9 items-center justify-center rounded-md border bg-muted/60 text-foreground">
                 <Icon className="h-6 w-6" strokeWidth={1.6} />
               </span>
-              <span className="mt-4 text-lg font-semibold">{a.label(L)}</span>
+              <span className="mt-3 text-sm font-semibold">{a.label(L)}</span>
               <span className="mt-1 flex-1 text-sm text-muted-foreground">{a.desc(L)}</span>
-              <span className="mt-4 inline-flex items-center gap-1 text-sm font-medium" style={{ color: a.color }}>
+              <span className="mt-3 inline-flex items-center gap-1 text-sm font-medium text-primary">
                 {L("Ouvrir", "فتح", "Open")} <ArrowRight className="h-4 w-4 transition group-hover:translate-x-0.5 rtl:rotate-180" />
               </span>
             </Link>
@@ -58,14 +58,14 @@ export default function GeoGebraHub() {
       {recent.length > 0 && (
         <section>
           <h2 className="mb-3 flex items-center gap-2 text-sm font-semibold text-muted-foreground">
-            <Clock className="h-4 w-4" /> {L("Mes constructions récentes", "إنشاءاتي الأخيرة", "Recent constructions")}
+            {L("Mes constructions récentes", "إنشاءاتي الأخيرة", "Recent constructions")}
           </h2>
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             {recent.map((r) => {
               const A = ggbApp(r.app);
               const Icon = A?.icon;
               return (
-                <div key={r.id} className="group relative overflow-hidden rounded-xl border bg-card transition hover:shadow-md">
+                <div key={r.id} className="group relative overflow-hidden rounded-lg border bg-card transition-colors hover:border-foreground/20">
                   <Link to={`/geogebra/${r.app}?file=${encodeURIComponent(r.id)}`} className="block">
                     <div className="flex aspect-[16/10] items-center justify-center border-b bg-white">
                       {r.thumb ? (

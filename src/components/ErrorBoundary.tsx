@@ -77,9 +77,9 @@ export class ErrorBoundary extends React.Component<Props, State> {
         data-no-translate
         className="flex min-h-[60vh] w-full items-center justify-center p-6"
       >
-        <div className="w-full max-w-md rounded-xl border border-border bg-card p-6 text-center shadow-sm">
-          <h1 className="mb-2 text-lg font-semibold text-foreground">{t.title}</h1>
-          <p className="mb-5 text-sm text-muted-foreground">{t.body}</p>
+        <div className="w-full max-w-md rounded-lg border border-border bg-card p-6 text-center shadow-sm">
+          <h1 className="text-xl font-semibold tracking-tight text-foreground mb-2">{t.title}</h1>
+          <p className="mt-1 max-w-2xl text-sm text-muted-foreground">{t.body}</p>
           {this.state.message && (
             <details className="mb-4 text-start text-xs text-muted-foreground">
               <summary className="cursor-pointer">{lang === "ar" ? "تفاصيل تقنية" : lang === "en" ? "Technical details" : "Détails techniques"}</summary>

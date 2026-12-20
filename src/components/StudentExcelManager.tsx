@@ -670,7 +670,6 @@ export const StudentExcelManager: React.FC<StudentExcelManagerProps> = ({
     <Card>
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
-          <Users className="h-5 w-5" />
           {language === "ar" ? "إدارة التلاميذ" : language === "fr" ? "Gestion des élèves" : "Student Management"}
         </CardTitle>
         <CardDescription>
@@ -689,7 +688,7 @@ export const StudentExcelManager: React.FC<StudentExcelManagerProps> = ({
             }
           }}>
             <DialogTrigger asChild>
-              <Button className="font-semibold text-xs sm:text-sm">
+              <Button>
                 <Upload className="h-4 w-4" />
                 {language === "ar" ? "استيراد من Excel" : language === "fr" ? "Importer depuis Excel" : "Import from Excel"}
               </Button>

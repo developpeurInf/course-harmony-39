@@ -313,7 +313,7 @@ const ExerciseSubmissionsDialog = ({
               {rows.map(({ student, sub }) => {
                 const isOpen = !!sub && openId === sub.id;
                 return (
-                  <li key={student.id} className="overflow-hidden rounded-xl border bg-card">
+                  <li key={student.id} className="overflow-hidden rounded-lg border bg-card">
                     <button
                       type="button"
                       disabled={!sub}

@@ -82,8 +82,8 @@ export function DiagnosticCompare({ classes, tr, lang }: { classes: DiagnosticCl
 
   return (
     <>
-      <Button variant="outline" size="sm" className="text-xs gap-1.5 border-slate-200 dark:border-slate-700" onClick={() => setOpen(true)}>
-        <GitCompare className="w-3.5 h-3.5 text-violet-600" />
+      <Button variant="outline" size="sm" className="text-xs gap-1.5 border-border" onClick={() => setOpen(true)}>
+        <GitCompare className="w-3.5 h-3.5 text-primary" />
         <span>{tr("Comparer deux diagnostics", "مقارنة تشخيصين", "Compare two diagnostics")}</span>
       </Button>
       <Dialog open={open} onOpenChange={setOpen}>

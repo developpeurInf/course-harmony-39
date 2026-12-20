@@ -6,6 +6,7 @@
  * Professeur : déposer sujets et corrigés (tout format), masquer, publier le corrigé.
  * Élève : consulter (aperçu PDF, images, vidéos, Office) et télécharger.
  */
+import { PageHeader, PageTabs } from "@/components/page/PageKit";
 import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import {
   CalendarClock,
@@ -73,14 +74,14 @@ import {
 const kindIcon = (f: Pick<DocFile, "file_name" | "mime_type">) => {
   const k = fileKind(f);
   const e = f.file_name.split(".").pop()?.toLowerCase() || "";
-  if (k === "pdf") return { Icon: FileText, tone: "bg-rose-500/10 text-rose-600 dark:text-rose-300" };
-  if (k === "image") return { Icon: FileImage, tone: "bg-violet-500/10 text-violet-600 dark:text-violet-300" };
-  if (k === "video") return { Icon: FileVideo, tone: "bg-sky-500/10 text-sky-600 dark:text-sky-300" };
-  if (k === "audio") return { Icon: FileAudio, tone: "bg-amber-500/10 text-amber-600 dark:text-amber-300" };
-  if (["xls", "xlsx", "ods", "csv"].includes(e)) return { Icon: FileSpreadsheet, tone: "bg-emerald-500/10 text-emerald-600 dark:text-emerald-300" };
-  if (["ppt", "pptx", "odp"].includes(e)) return { Icon: Presentation, tone: "bg-orange-500/10 text-orange-600 dark:text-orange-300" };
-  if (k === "office") return { Icon: FileText, tone: "bg-blue-500/10 text-blue-600 dark:text-blue-300" };
-  if (["zip", "rar", "7z"].includes(e)) return { Icon: FileArchive, tone: "bg-slate-500/10 text-slate-600 dark:text-slate-300" };
+  if (k === "pdf") return { Icon: FileText, tone: "bg-muted text-muted-foreground" };
+  if (k === "image") return { Icon: FileImage, tone: "bg-muted text-muted-foreground" };
+  if (k === "video") return { Icon: FileVideo, tone: "bg-muted text-muted-foreground" };
+  if (k === "audio") return { Icon: FileAudio, tone: "bg-muted text-muted-foreground" };
+  if (["xls", "xlsx", "ods", "csv"].includes(e)) return { Icon: FileSpreadsheet, tone: "bg-muted text-muted-foreground" };
+  if (["ppt", "pptx", "odp"].includes(e)) return { Icon: Presentation, tone: "bg-muted text-muted-foreground" };
+  if (k === "office") return { Icon: FileText, tone: "bg-muted text-muted-foreground" };
+  if (["zip", "rar", "7z"].includes(e)) return { Icon: FileArchive, tone: "bg-muted text-muted-foreground" };
   return { Icon: FileIcon, tone: "bg-muted text-muted-foreground" };
 };
 
@@ -177,50 +178,28 @@ export default function ClassDocuments({ kind, roomId }: { kind: ClassDocKind; r
   const otherOpen = isTeacher || (room0 ? roomModuleOn(room0, otherKind === "homework" ? "homework" : "examples") : classModule(otherKind === "homework" ? "homework" : "examples"));
 
   return (
-    <div dir={dir} className="mx-auto w-full max-w-5xl space-y-5 animate-fade-in">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div className="min-w-0">
-          <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground rtl:normal-case rtl:tracking-normal">
-            {tr("Exams", "الامتحانات", "Exams")}
-            {room ? ` · ${room.name}` : ""}
-          </p>
-          <h1 className="mt-0.5 flex items-center gap-2 text-2xl font-semibold tracking-tight">
-            {kind === "homework" ? <House className="h-6 w-6 text-primary" /> : <FolderOpen className="h-6 w-6 text-primary" />}
-            {K.title}
-          </h1>
-          <p className="mt-1 max-w-2xl text-xs text-muted-foreground sm:text-sm">{isTeacher ? K.teacherHint : K.studentHint}</p>
-        </div>
-        {canManage && (
-          <Button onClick={() => setEditing("new")} disabled={!roomId && myRooms.length === 0} className="gap-1.5 font-semibold">
+    <div dir={dir} className="mx-auto w-full max-w-5xl space-y-5">
+      <PageHeader
+        title={K.title}
+        description={isTeacher ? K.teacherHint : K.studentHint}
+        meta={<><span>{tr("Exams", "الامتحانات", "Exams")}</span>{room && <span>{room.name}</span>}</>}
+        actions={canManage ? (
+          <Button size="sm" className="h-9" onClick={() => setEditing("new")} disabled={!roomId && myRooms.length === 0}>
             <Plus className="h-4 w-4" />
             {K.add}
           </Button>
-        )}
-      </div>
+        ) : undefined}
+      />
 
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-col gap-3 border-b sm:flex-row sm:items-end sm:justify-between">
         {otherOpen ? (
-          <div role="tablist" className="inline-flex w-fit rounded-lg border bg-muted/40 p-1 text-sm">
-            {(["homework", "example"] as const).map((k) => {
-              const active = k === kind;
-              return (
-                <button
-                  key={k}
-                  type="button"
-                  role="tab"
-                  aria-selected={active}
-                  onClick={() => !active && navigate(docKindPath(k, roomId))}
-                  className={cn(
-                    "flex min-h-[36px] items-center gap-2 rounded-md px-3 font-medium transition-colors",
-                    active ? "bg-background text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground",
-                  )}
-                >
-                  {k === "homework" ? <House className="h-4 w-4" /> : <FolderOpen className="h-4 w-4" />}
-                  {kindText(k, tr).title}
-                </button>
-              );
-            })}
-          </div>
+          <PageTabs
+            className="border-b-0"
+            ariaLabel={tr("Exams", "الامتحانات", "Exams")}
+            active={kind}
+            onSelect={(k) => k !== kind && navigate(docKindPath(k as ClassDocKind, roomId))}
+            items={(["homework", "example"] as const).map((k) => ({ key: k, label: kindText(k, tr).title, count: k === kind ? items?.length : undefined }))}
+          />
         ) : (
           <span />
         )}
@@ -229,13 +208,13 @@ export default function ClassDocuments({ kind, roomId }: { kind: ClassDocKind; r
             value={search}
             onChange={setSearch}
             placeholder={tr("Rechercher (titre, fichier…)", "ابحث (العنوان، الملف…)", "Search (title, file…)")}
-            className="sm:max-w-xs"
+            className="pb-2 sm:max-w-xs"
           />
         )}
       </div>
 
       {missing && (
-        <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-4 text-sm">
+        <div className="rounded-lg border border-amber-500/30 bg-amber-500/10 p-4 text-sm">
           {tr(
             "Cette section n'est pas encore installée : lancez le fichier supabase/migrations/20261120090000_class_documents.sql dans le SQL Editor de Supabase.",
             "هذا القسم غير مثبت بعد: شغّل الملف 20261120090000_class_documents.sql في محرر SQL الخاص بـ Supabase.",
@@ -247,15 +226,12 @@ export default function ClassDocuments({ kind, roomId }: { kind: ClassDocKind; r
       {items === null ? (
         <div className="space-y-3">
           {[0, 1, 2].map((i) => (
-            <div key={i} className="h-36 animate-pulse rounded-xl bg-muted" />
+            <div key={i} className="h-36 animate-pulse rounded-lg bg-muted" />
           ))}
         </div>
       ) : shown.length === 0 ? (
-        <div className="flex flex-col items-center rounded-2xl border border-dashed px-6 py-14 text-center">
-          <span className="mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-primary/10 text-primary">
-            {kind === "homework" ? <House className="h-7 w-7" /> : <FolderOpen className="h-7 w-7" />}
-          </span>
-          <p className="font-semibold">{items.length ? tr("Aucun résultat", "لا توجد نتائج", "No results") : K.empty}</p>
+        <div className="flex flex-col items-center rounded-lg border border-dashed bg-card px-6 py-10 text-center">
+          <p className="text-sm font-medium">{items.length ? tr("Aucun résultat", "لا توجد نتائج", "No results") : K.empty}</p>
           <p className="mt-1 max-w-sm text-sm text-muted-foreground">
             {items.length
               ? tr("Essayez un autre mot.", "جرّب كلمة أخرى.", "Try another word.")
@@ -264,7 +240,7 @@ export default function ClassDocuments({ kind, roomId }: { kind: ClassDocKind; r
                 : tr("Quand votre professeur en ajoutera, ils apparaîtront ici.", "عندما يضيفها أستاذك، ستظهر هنا.", "When your teacher adds some, they will appear here.")}
           </p>
           {canManage && !items.length && (
-            <Button className="mt-4 gap-1.5" onClick={() => setEditing("new")} disabled={!roomId && myRooms.length === 0}>
+            <Button size="sm" className="mt-4" onClick={() => setEditing("new")} disabled={!roomId && myRooms.length === 0}>
               <Plus className="h-4 w-4" />
               {K.add}
             </Button>
@@ -331,7 +307,7 @@ export default function ClassDocuments({ kind, roomId }: { kind: ClassDocKind; r
           <AlertDialogFooter>
             <AlertDialogCancel>{tr("Annuler", "إلغاء", "Cancel")}</AlertDialogCancel>
             <AlertDialogAction
-              className="bg-rose-600 hover:bg-rose-700"
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
               onClick={async () => {
                 const d = toDelete;
                 setToDelete(null);
@@ -431,7 +407,7 @@ function DocCard({
   const due = d.due_at ? new Date(d.due_at) : null;
   const late = !!due && due.getTime() < Date.now();
   return (
-    <article className={cn("rounded-xl border bg-card p-4 shadow-sm", isTeacher && !d.is_visible && "bg-muted/30")}>
+    <article className={cn("rounded-lg border bg-card p-4", isTeacher && !d.is_visible && "bg-muted/30")}>
       <div className="flex items-start gap-3">
         <div className="min-w-0 flex-1">
           <h2 className="text-base font-semibold leading-snug" dir="auto">
@@ -471,7 +447,7 @@ function DocCard({
                 {d.is_visible ? tr("Masquer aux élèves", "إخفاء عن التلاميذ", "Hide from students") : tr("Montrer aux élèves", "إظهار للتلاميذ", "Show to students")}
               </DropdownMenuItem>
               <DropdownMenuSeparator />
-              <DropdownMenuItem className="text-rose-600 focus:text-rose-600" onClick={onDelete}>
+              <DropdownMenuItem className="text-destructive focus:text-destructive" onClick={onDelete}>
                 <Trash2 className="me-2 h-4 w-4" />
                 {tr("Supprimer", "حذف", "Delete")}
               </DropdownMenuItem>
@@ -505,7 +481,6 @@ function DocCard({
           <section>
             <div className="mb-1.5 flex items-center justify-between gap-2">
               <h3 className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-muted-foreground rtl:normal-case rtl:tracking-normal">
-                <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
                 {tr("Corrigé", "التصحيح", "Correction")} {corrections.length > 1 ? `(${corrections.length})` : ""}
               </h3>
               {canManage && corrections.length > 0 && (
@@ -667,14 +642,14 @@ function DocEditor({
                 <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-emerald-600" />
                 <span className="min-w-0 flex-1 truncate" dir="auto">{f.file_name}</span>
                 <span className="text-muted-foreground">{formatSize(f.file_size, locale)}</span>
-                <button type="button" disabled={!!busy} onClick={() => void removeExisting(f)} className="rounded p-1 text-muted-foreground hover:bg-background hover:text-rose-600" aria-label={tr("Retirer", "إزالة", "Remove")}>
+                <button type="button" disabled={!!busy} onClick={() => void removeExisting(f)} className="rounded p-1 text-muted-foreground hover:bg-background hover:text-destructive" aria-label={tr("Retirer", "إزالة", "Remove")}>
                   <Trash2 className="h-3.5 w-3.5" />
                 </button>
               </li>
             ))}
             {pe.map((p) => (
               <li key={p.key} className="flex items-center gap-2 rounded-md border border-dashed px-2 py-1.5 text-xs">
-                <Upload className="h-3.5 w-3.5 shrink-0 text-primary" />
+                <Upload className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
                 <span className="min-w-0 flex-1 truncate" dir="auto">{p.file.name}</span>
                 <span className="text-muted-foreground">{formatSize(p.file.size, locale)}</span>
                 <button type="button" disabled={!!busy} onClick={() => setPending((l) => l.filter((x) => x.key !== p.key))} className="rounded p-1 text-muted-foreground hover:bg-muted hover:text-foreground" aria-label={tr("Retirer", "إزالة", "Remove")}>
@@ -794,7 +769,7 @@ function DropZone({ role, title, tr, disabled, onFiles, children }: { role: DocF
       }}
     >
       <p className="flex items-center gap-1.5 text-sm font-medium">
-        {role === "correction" ? <CheckCircle2 className="h-4 w-4 text-emerald-600" /> : <FileText className="h-4 w-4 text-primary" />}
+        {role === "correction" ? <CheckCircle2 className="h-4 w-4 text-emerald-600" /> : <FileText className="h-4 w-4 text-muted-foreground" />}
         {title}
       </p>
       <button
@@ -872,7 +847,7 @@ function FilePreview({ file, onClose, tr, dir }: { file: DocFile | null; onClose
           {url && k === "pdf" && !inlinePdf() && (
             // Android et iPhone/iPad n'affichent pas un PDF dans un cadre (page blanche ou 1re page seulement)
             <div className="flex h-full flex-col items-center justify-center gap-3 p-6 text-center">
-              <FileIcon className="h-10 w-10 text-rose-500" />
+              <FileIcon className="h-10 w-10 text-muted-foreground" />
               <p className="max-w-sm text-sm text-muted-foreground">
                 {tr("Sur téléphone et tablette, le PDF s'ouvre dans le lecteur de l'appareil.", "على الهاتف واللوحة، يفتح ملف PDF في قارئ الجهاز.", "On phones and tablets, the PDF opens in the device viewer.")}
               </p>

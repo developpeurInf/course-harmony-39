@@ -26,7 +26,7 @@ export function MyPayments({ user, L, lang, fmt, fmtPrice }: {
 
   if (!rows || rows.length === 0) return null;
   return (
-    <section className="rounded-xl border bg-card">
+    <section className="rounded-lg border bg-card">
       <h2 className="border-b px-5 py-3 text-sm font-semibold">{L("Mes paiements et factures", "أداءاتي وفواتيري", "My payments & invoices")}</h2>
       <ul className="divide-y">
         {rows.map(p => {
@@ -76,8 +76,8 @@ export function ReferralCard({ L, fmt }: { L: LFn; fmt: (d: string | null | unde
   };
 
   return (
-    <section className="rounded-xl border bg-card p-5">
-      <h2 className="flex items-center gap-2 text-sm font-semibold"><Gift className="h-4 w-4 text-primary" />{L("Parrainez un collègue", "ادعُ زميلا", "Refer a colleague")}</h2>
+    <section className="rounded-lg border bg-card p-5">
+      <h2 className="flex items-center gap-2 text-sm font-semibold">{L("Parrainez un collègue", "ادعُ زميلا", "Refer a colleague")}</h2>
       <p className="mt-1 text-sm text-muted-foreground">
         {L(
           `Votre collègue a ${pay.referralDiscountPct} % de remise ; vous gagnez ${pay.referralBonusDays} jours d'abonnement quand il s'abonne.`,

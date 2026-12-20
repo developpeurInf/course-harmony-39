@@ -165,9 +165,9 @@ const RoomFollowUp = () => {
   };
   const groupsDirty = students.some((s) => (groupOf(s.id) || null) !== (savedGroups[s.id] || null));
   const GROUPS: { id: Group; label: string; hint: string; cls: string }[] = [
-    { id: "consolidate", label: tr("À consolider", "للدعم", "To consolidate"), hint: tr(`moyenne < ${opts.passThreshold}/20`, `المعدل < ${opts.passThreshold}/20`, `average < ${opts.passThreshold}/20`), cls: "border-rose-300 dark:border-rose-900" },
-    { id: "progress", label: tr("En cours d'acquisition", "في طور الاكتساب", "In progress"), hint: `${opts.passThreshold} – ${opts.levelGood}/20`, cls: "border-amber-300 dark:border-amber-900" },
-    { id: "mastered", label: tr("Maîtrisé", "متمكن", "Mastered"), hint: `≥ ${opts.levelGood}/20`, cls: "border-emerald-300 dark:border-emerald-900" },
+    { id: "consolidate", label: tr("À consolider", "للدعم", "To consolidate"), hint: tr(`moyenne < ${opts.passThreshold}/20`, `المعدل < ${opts.passThreshold}/20`, `average < ${opts.passThreshold}/20`), cls: "border-t-2 border-t-rose-400" },
+    { id: "progress", label: tr("En cours d'acquisition", "في طور الاكتساب", "In progress"), hint: `${opts.passThreshold} – ${opts.levelGood}/20`, cls: "border-t-2 border-t-amber-400" },
+    { id: "mastered", label: tr("Maîtrisé", "متمكن", "Mastered"), hint: `≥ ${opts.levelGood}/20`, cls: "border-t-2 border-t-emerald-500" },
   ];
   const exportGroups = () => {
     const lines = students.map((s) => [s.name, s.username || "", num(byStudent.get(s.id)?.note20 ?? null), GROUPS.find((g) => g.id === groupOf(s.id))?.label || tr("Non évalué", "غير مقوَّم", "Not assessed")]);
@@ -271,11 +271,11 @@ const RoomFollowUp = () => {
   if (user?.role !== "professor") return <Navigate to="/dashboard" replace />;
 
   return (
-    <div className="space-y-6 animate-fade-in">
-      <div className="flex flex-wrap items-end justify-between gap-3">
+    <div className="space-y-6">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight">{tr("Groupes, appréciations et bilans", "المجموعات والملاحظات والحصائل", "Groups, comments and reports")}</h1>
-          <p className="mt-1 text-xs text-muted-foreground sm:text-sm">
+          <h1 className="text-xl font-semibold tracking-tight text-foreground">{tr("Groupes, appréciations et bilans", "المجموعات والملاحظات والحصائل", "Groups, comments and reports")}</h1>
+          <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
             {tr("Calculés à partir des quiz de la classe et de l'appel. Tout reste modifiable avant l'enregistrement.",
               "محسوبة انطلاقاً من اختبارات القسم والحضور. كل شيء قابل للتعديل قبل الحفظ.",
               "Computed from the class quizzes and attendance. Everything can be edited before saving.")}
@@ -295,7 +295,7 @@ const RoomFollowUp = () => {
       </div>
 
       {!dbReady && (
-        <div className="rounded-xl border border-dashed p-4 text-sm text-muted-foreground">
+        <div className="rounded-lg border border-dashed p-4 text-sm text-muted-foreground">
           {tr("L'enregistrement des groupes, appréciations et présences sera disponible après la mise à jour de la base de données (migration 20261029090000).",
             "سيتوفر حفظ المجموعات والملاحظات والحضور بعد تحديث قاعدة البيانات.",
             "Saving groups, comments and attendance will be available after the database update.")}
@@ -325,7 +325,7 @@ const RoomFollowUp = () => {
               {GROUPS.map((g) => {
                 const members = students.filter((s) => groupOf(s.id) === g.id);
                 return (
-                  <section key={g.id} className={cn("rounded-xl border-2 bg-card p-3", g.cls)}>
+                  <section key={g.id} className={cn("rounded-lg border bg-card p-3", g.cls)}>
                     <header className="mb-2 flex items-baseline justify-between gap-2">
                       <h2 className="font-semibold">{g.label} <span className="text-sm text-muted-foreground">· {members.length}</span></h2>
                       <span className="text-[11px] text-muted-foreground">{g.hint}</span>
@@ -350,7 +350,7 @@ const RoomFollowUp = () => {
               })}
             </div>
             {students.some((s) => !groupOf(s.id)) && (
-              <div className="rounded-xl border bg-card p-3">
+              <div className="rounded-lg border bg-card p-3">
                 <p className="mb-2 text-sm font-semibold">{tr("Pas encore évalués", "لم يُقوَّموا بعد", "Not assessed yet")}</p>
                 <div className="flex flex-wrap gap-1.5">
                   {students.filter((s) => !groupOf(s.id)).map((s) => (
@@ -389,7 +389,7 @@ const RoomFollowUp = () => {
                 const t = att.get(s.id);
                 const savedText = apprSaved[s.id];
                 return (
-                  <li key={s.id} className="rounded-xl border bg-card p-3">
+                  <li key={s.id} className="rounded-lg border bg-card p-3">
                     <div className="mb-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
                       <span className="font-medium">{s.name}</span>
                       <span className="text-xs text-muted-foreground" dir="ltr">{num(a?.note20 ?? null)}/20</span>
@@ -440,7 +440,7 @@ const RoomFollowUp = () => {
                 "صفحة A4 لكل تلميذ: المعدل والرتبة والنقط والغيابات والملاحظة. في نافذة الطباعة اختر « حفظ كـ PDF » لإرسالها عبر واتساب.",
                 "One A4 page per student: average, rank, grades, absences and comment. In the print window, choose “Save as PDF” to send it via WhatsApp.")}
             </p>
-            <ul className="divide-y rounded-xl border bg-card">
+            <ul className="divide-y rounded-lg border bg-card">
               {students.map((s) => {
                 const a = byStudent.get(s.id);
                 return (

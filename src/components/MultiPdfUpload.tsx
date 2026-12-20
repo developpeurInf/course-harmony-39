@@ -56,7 +56,7 @@ const KindIcon = ({ kind, className = "h-4 w-4" }: { kind: MaterialKind; classNa
   if (kind === 'image') return <ImageIcon className={`${className} text-primary`} />;
   if (kind === 'youtube') return <Youtube className={`${className} text-red-500`} />;
   if (kind === 'video' || kind === 'vimeo') return <Film className={`${className} text-primary`} />;
-  if (kind === 'link') return <Link2 className={`${className} text-slate-500`} />;
+  if (kind === 'link') return <Link2 className={`${className} text-muted-foreground`} />;
   return <FileText className={`${className} text-rose-500`} />;
 };
 
@@ -241,7 +241,7 @@ const MultiPdfUpload = ({
                     <Eye className="h-3.5 w-3.5" />
                   </Button>
                   {onRemoveExisting && (
-                    <Button type="button" variant="ghost" size="icon" className="h-7 w-7 shrink-0 text-destructive hover:text-destructive"
+                    <Button type="button" variant="ghost" size="icon" className="h-7 w-7 shrink-0 text-destructive hover:text-muted-foreground hover:text-destructive"
                       onClick={() => onRemoveExisting(file.id)} title={tr('حذف', 'Supprimer', 'Remove')}
                       aria-label={`${tr('حذف', 'Supprimer', 'Remove')} : ${label}`}
                       aria-busy={isRemoving || undefined}
@@ -258,7 +258,7 @@ const MultiPdfUpload = ({
 
       {/* Drop zone */}
       <div
-        className={`rounded-xl border-2 border-dashed p-5 text-center transition-colors cursor-pointer ${
+        className={`rounded-lg border-2 border-dashed p-5 text-center transition-colors cursor-pointer ${
           isDragOver ? 'border-primary bg-primary/5' : 'border-muted-foreground/25 hover:border-primary/50 hover:bg-muted/40'
         }`}
         onDragOver={e => { e.preventDefault(); setIsDragOver(true); }}
@@ -315,7 +315,7 @@ const MultiPdfUpload = ({
       {proposedKind && (
         <>
           <Button type="button" variant="outline" className="w-full gap-2" disabled={disabled || totalCount >= maxFiles} onClick={() => setPickerOpen(true)}>
-            <Library className="h-4 w-4 text-primary" />
+            <Library className="h-4 w-4 text-muted-foreground" />
             {tr('من الوثائق المقترحة', 'Depuis les documents proposés', 'From suggested documents')}
           </Button>
           <ProposedPickerDialog open={pickerOpen} onOpenChange={setPickerOpen} defaultKind={proposedKind} onPick={(files) => validateAndAddFiles(files)} />
@@ -324,7 +324,7 @@ const MultiPdfUpload = ({
 
       {/* Video link */}
       {onVideoLinksChange && !pdfOnly && (
-        <div className="rounded-xl border bg-muted/30 p-3 space-y-2">
+        <div className="rounded-lg border bg-muted/30 p-3 space-y-2">
           <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-sm font-medium">
             <Youtube className="h-4 w-4 text-red-500" />
             {tr('إضافة فيديو عبر رابط', 'Ajouter une vidéo par lien', 'Add a video by link')}

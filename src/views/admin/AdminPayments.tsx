@@ -92,24 +92,24 @@ export default function AdminPayments() {
           <label htmlFor="pay-to" className="block">{L("Au", "إلى", "To")}</label>
           <Input id="pay-to" type="date" value={to} min={from || undefined} onChange={e => setTo(e.target.value)} />
         </div>
-        <div className="rounded-xl border bg-card px-4 py-2">
+        <div className="rounded-lg border bg-card px-4 py-2">
           <p className="text-xs text-muted-foreground">{L("Total", "المجموع", "Total")}</p>
           <p className="text-lg font-semibold">{loading ? "…" : fmtMoney(total, lang)}</p>
         </div>
         {refunded > 0 && (
-          <div className="rounded-xl border border-red-200 bg-card px-3 py-2 dark:border-red-900">
+          <div className="rounded-lg border border-red-200 bg-card px-3 py-2 dark:border-red-900">
             <p className="text-xs text-muted-foreground">{L("Remboursé", "مسترجع", "Refunded")}</p>
             <p className="text-sm font-semibold text-red-600">{fmtMoney(refunded, lang)}</p>
           </div>
         )}
         {Object.entries(byMethod).map(([m, v]) => (
-          <div key={m} className="rounded-xl border bg-card px-3 py-2">
+          <div key={m} className="rounded-lg border bg-card px-3 py-2">
             <p className="text-xs text-muted-foreground">{methodLabel(m)}</p>
             <p className="text-sm font-semibold">{fmtMoney(v, lang)}</p>
           </div>
         ))}
       </div>
-      <div className="overflow-hidden rounded-xl border bg-card">
+      <div className="overflow-hidden rounded-lg border bg-card">
         {loading ? (
           <div className="h-32 animate-pulse bg-muted/40" />
         ) : error ? (

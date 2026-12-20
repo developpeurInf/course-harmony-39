@@ -46,7 +46,7 @@ export function SimpleMathPreview({ text, className, compact }: { text: string; 
   if (!mathy || !html) return null;
   const label = language === "ar" ? "عرض الصيغة" : language === "en" ? "Formatted" : "Mise en forme";
   return (
-    <div className={`rounded-xl border border-dashed bg-muted/30 ${compact ? "px-2 py-1.5" : "px-3 py-2"} ${className || ""}`}>
+    <div className={`rounded-lg border border-dashed bg-muted/30 ${compact ? "px-2 py-1.5" : "px-3 py-2"} ${className || ""}`}>
       <p className="mb-0.5 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">{label}</p>
       <div className="math-inline block overflow-x-auto text-base" dir="ltr" dangerouslySetInnerHTML={{ __html: html }} />
     </div>

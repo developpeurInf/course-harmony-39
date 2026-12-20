@@ -39,7 +39,7 @@ export function countChanges(a: unknown, b: unknown): number {
 /** Carte de section */
 export function Card({ title, description, children, icon }: { title: string; description?: string; children: ReactNode; icon?: ReactNode }) {
   return (
-    <section className="rounded-xl border bg-card p-4 shadow-sm sm:p-5">
+    <section className="rounded-lg border bg-card p-4 shadow-sm sm:p-5">
       <div className="mb-4 flex items-start gap-2.5">
         {icon && <span className="mt-0.5 flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground">{icon}</span>}
         <div className="min-w-0">
