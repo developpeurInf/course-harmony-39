@@ -18,6 +18,7 @@ import { useTeacherSchool } from "@/lib/proposed/teacherSchool";
 import { fileNameOf, stampedPdfUrl } from "@/lib/proposed/stamp";
 import { chapterLabel, useChapterOrder, type NumberedChapter } from "@/lib/proposed/order";
 import { ExamGenerator } from "@/components/proposed/ExamGenerator";
+import { AiExamBuilder } from "@/components/proposed/AiExamBuilder";
 import {
   KIND_LABEL, LEVELS, SUBJECTS, guessFromRoom,
   type LevelKey, type ProposedDoc, type ProposedKind, type SubjectKey,
@@ -167,7 +168,10 @@ export default function ProposedResources({ kind }: { kind: ProposedKind }) {
       </div>
 
       {kind === "exam" && level && subject && (
-        <ExamGenerator level={level} subject={subject} chapters={order.chapters} teacher={user?.name} school={school} roomName={room?.name} />
+        <>
+          <AiExamBuilder level={level} subject={subject} chapters={order.chapters} teacher={user?.name} school={school} roomName={room?.name} />
+          <ExamGenerator level={level} subject={subject} chapters={order.chapters} teacher={user?.name} school={school} roomName={room?.name} />
+        </>
       )}
 
       {!level ? (

@@ -65,6 +65,7 @@ export type PermissionKey =
   | "quiz.remediation"
   | "quiz.live"
   | "ai.quiz_generator"
+  | "ai.exam_generator"
   | "ai.omr"
   | "quiz.results_export"
   | "diagnostic.use"
@@ -212,6 +213,7 @@ export const PERMISSION_LABELS: Record<string, { module: string; fr: string; ar:
   "quiz.remediation": { module: "exams", fr: "Quiz de remédiation en un clic", ar: "اختبار الدعم بنقرة واحدة", en: "One-click remediation quiz" },
   "quiz.live": { module: "exams", fr: "Quiz en direct en classe", ar: "اختبار مباشر في القسم", en: "Live in-class quiz" },
   "ai.quiz_generator": { module: "exams", fr: "Générer un quiz avec l'IA à partir d'un cours", ar: "توليد اختبار بالذكاء الاصطناعي من درس", en: "Generate a quiz from a course with AI" },
+  "ai.exam_generator": { module: "exams", fr: "Créer un exam avec l'IA (cours, exercices, difficulté, corrigé)", ar: "إنشاء امتحان بالذكاء الاصطناعي (الدروس، التمارين، الصعوبة، التصحيح)", en: "Create an exam with AI (lessons, exercises, difficulty, solutions)" },
   "ai.omr": { module: "exams", fr: "Corriger des QCM papier par photo", ar: "تصحيح أوراق الاختيار من متعدد بالصور", en: "Grade paper multiple-choice sheets from photos" },
   "quiz.results_export": { module: "exams", fr: "Exporter les résultats", ar: "تصدير النتائج", en: "Export results" },
   "homework.manage": { module: "homework", fr: "Déposer des devoirs maison et des exemples d'examens corrigés", ar: "وضع فروض منزلية ونماذج امتحانات مصححة", en: "Upload homework and corrected sample exams" },

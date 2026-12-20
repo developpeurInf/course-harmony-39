@@ -3,6 +3,8 @@
 //   action "quiz"        → questions de quiz (QCM, vrai/faux, réponse courte) à partir d'un cours
 //   action "lesson_plan" → fiche pédagogique d'une séance (déroulement, activités, évaluation)
 //   action "omr"         → lecture de la photo d'une feuille-réponse de QCM (cases cochées)
+//   action "exam"        → exam créé avec l'IA : chapitres choisis, exercices (QCM, vrai/faux, à rédiger)
+//                          avec questions faciles / moyennes / difficiles et corrigés détaillés
 //   action "diagnostic"  → analyse d'une évaluation diagnostique : constats, propositions, analyse par
 //                          ressource, besoins par groupe et plan de remédiation (statistiques
 //                          anonymes + test de l'appli ou document ; aucun nom d'élève n'est envoyé)
@@ -30,7 +32,7 @@ const corsHeaders = {
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, "Content-Type": "application/json" } });
 
-const DAILY_LIMIT = { quiz: 40, lesson_plan: 40, omr: 400, diagnostic: 120, remediation: 6 } as const; // diagnostic : 4 parties par analyse
+const DAILY_LIMIT = { quiz: 40, lesson_plan: 40, omr: 400, diagnostic: 120, remediation: 6, exam: 40 } as const; // diagnostic : 4 parties par analyse
 const MAX_TEXT = 60000;
 const MAX_FILE_BYTES = 20 * 1024 * 1024;
 const LANG = { ar: "Arabic (Modern Standard Arabic, as used in Moroccan schools)", fr: "French", en: "English" } as const;
@@ -268,7 +270,7 @@ class AiError extends Error {
   constructor(public status: number, message: string) { super(message); }
 }
 
-async function callGemini(apiKey: string, model: string, content: any[], schema: Record<string, unknown>, deadline: number) {
+async function callGemini(apiKey: string, model: string, content: any[], schema: Record<string, unknown>, deadline: number, maxTokens = 8192) {
   const parts = content.map((b) => (b.type === "text" ? { text: b.text } : { inlineData: { mimeType: b.source.media_type, data: b.source.data } }));
   const payload = JSON.stringify({
     systemInstruction: { parts: [{ text: SYSTEM }] },
@@ -276,7 +278,7 @@ async function callGemini(apiKey: string, model: string, content: any[], schema:
     generationConfig: {
       responseMimeType: "application/json",
       responseSchema: toGeminiSchema(schema),
-      maxOutputTokens: 8192,
+      maxOutputTokens: maxTokens,
       // Réflexion courte : reste sous les limites de temps / CPU des Edge Functions
       thinkingConfig: { thinkingLevel: Deno.env.get("GEMINI_THINKING") || "low" },
     },
@@ -401,6 +403,143 @@ async function remediation(admin: any, uid: string, body: any, provider: string,
   return json({ remediation: JSON.parse(r.text) });
 }
 
+// ---- Exams créés avec l'IA (action "exam") ----
+// Le professeur choisit les chapitres, puis pour chaque exercice : le type (QCM, vrai/faux, à rédiger)
+// et le nombre de questions faciles / moyennes / difficiles. Un appel IA par exercice, en parallèle.
+const EXAM_EX_SCHEMA = {
+  type: "object",
+  additionalProperties: false,
+  required: ["title", "intro", "questions"],
+  properties: {
+    title: { type: "string" },
+    intro: { type: "string" },
+    questions: {
+      type: "array",
+      items: {
+        type: "object",
+        additionalProperties: false,
+        required: ["difficulty", "text", "options", "correct", "solution"],
+        properties: {
+          difficulty: { type: "string", enum: ["easy", "medium", "hard"] },
+          text: { type: "string" },
+          options: { type: "array", items: { type: "string" } },
+          correct: { type: "integer" },
+          solution: { type: "string" },
+        },
+      },
+    },
+  },
+} as const;
+
+type ExamExSpec = { type: "qcm" | "tf" | "open"; easy: number; medium: number; hard: number; chapters: string[] };
+const EXAM_MAX_EXERCISES = 8;
+const EXAM_MAX_QUESTIONS = 15;
+
+function examExercisePrompt(o: {
+  language: "ar" | "fr"; level: string; subject: string; examKind: string; allChapters: string[];
+  spec: ExamExSpec; index: number; all: ExamExSpec[]; notes: string; withDocs: boolean;
+}) {
+  const { spec } = o;
+  const n = spec.easy + spec.medium + spec.hard;
+  const typeLabel = (t: ExamExSpec["type"]) => (t === "qcm" ? "multiple-choice questions" : t === "tf" ? "true/false statements" : "a written problem with chained questions");
+  const others = o.all.map((s, i) => i === o.index ? null : `exercise ${i + 1}: ${typeLabel(s.type)} on ${(s.chapters.length ? s.chapters : o.allChapters).join(" + ")}`).filter(Boolean);
+  const kind =
+    spec.type === "qcm"
+      ? "Each question is a multiple-choice question with exactly 4 options in options (without letters or numbering), exactly one correct; correct is the 0-based index of the right option. Distractors are plausible and come from common student mistakes. intro may be empty or give shared data."
+      : spec.type === "tf"
+      ? 'Each question is a statement that is either true or false (text = the statement only, no "true or false?" wording). options must be an empty array; correct = 0 if the statement is TRUE, 1 if it is FALSE. Mix true and false statements (about half each). intro: one short instruction line.'
+      : "This is a classic written exercise (exercice à rédiger) as in Moroccan lycée exams: intro gives the situation and the data (function, sequence, figure described in words, experimental data…), then the questions are chained and progressive, each one may use the results of the previous ones. options must be an empty array and correct = -1.";
+  return (
+    `You are an expert ${o.subject} teacher writing an official ${o.examKind} for Moroccan students, level: ${o.level}. ` +
+    `Write ONLY exercise ${o.index + 1} of ${o.all.length}, in ${LANG[o.language]}. ` +
+    `Chapters (lessons) covered by this exercise: ${(spec.chapters.length ? spec.chapters : o.allChapters).join(" ; ")}. ` +
+    `The whole exam covers: ${o.allChapters.join(" ; ")}. ` +
+    (others.length ? `The other exercises of the exam are: ${others.join(" ; ")}. Do not overlap with them: pick different notions or skills. ` : "") +
+    `Type: ${typeLabel(spec.type)}. ` + kind + " " +
+    `Write exactly ${n} questions: ${spec.easy} easy, then ${spec.medium} medium, then ${spec.hard} hard (in this order, set difficulty accordingly). ` +
+    "easy = direct application of the course (definition, formula, simple calculation); medium = several steps or a classic method; hard = reasoning, synthesis or proof that distinguishes the best students, still within the official curriculum of that level. " +
+    "title: a short title naming the notions (e.g. the chapter or the object studied), without the word Exercise. " +
+    "solution: a detailed, correct, step-by-step solution written for students, simple and easy to follow, ending with the final result; for multiple choice and true/false, justify why (and why the false ones are wrong when useful). " +
+    "Check every calculation twice: the statement, the options and the solution must be consistent and mathematically exact. " +
+    "Mathematical expressions in LaTeX between $...$ (inline) or $$...$$ (display); never use Markdown, never use images. Tables may be written with a LaTeX array. " +
+    "Do not number the questions yourself." +
+    (o.notes ? ` Teacher's instructions: ${o.notes}` : "") +
+    (o.withDocs ? " The attached documents are the course summaries of these chapters: stay within their content and notation." : "")
+  );
+}
+
+/** Normalise un exercice renvoyé par l'IA selon le type demandé */
+function normalizeExamExercise(raw: any, spec: ExamExSpec) {
+  const qs = (Array.isArray(raw?.questions) ? raw.questions : []).map((q: any) => {
+    let options: string[] = Array.isArray(q?.options) ? q.options.map((x: any) => String(x ?? "").trim()).filter(Boolean) : [];
+    let correct = Number.isInteger(q?.correct) ? q.correct : -1;
+    if (spec.type === "tf") { options = []; correct = correct === 1 ? 1 : 0; }
+    else if (spec.type === "qcm") { options = options.slice(0, 5); if (correct < 0 || correct >= options.length) correct = 0; }
+    else { options = []; correct = -1; }
+    const difficulty = q?.difficulty === "hard" || q?.difficulty === "medium" ? q.difficulty : "easy";
+    return { difficulty, text: String(q?.text || "").trim(), options, correct, solution: String(q?.solution || "").trim() };
+  }).filter((q: any) => q.text && (spec.type !== "qcm" || q.options.length >= 2));
+  return { type: spec.type, title: String(raw?.title || "").trim(), intro: String(raw?.intro || "").trim(), questions: qs };
+}
+
+async function examAi(admin: any, caller: any, uid: string, body: any, provider: string, apiKey: string, deadline: number) {
+  const { data: allowed, error: permErr } = await caller.rpc("has_permission", { p_key: "ai.exam_generator" });
+  if (!permErr && allowed === false) return json({ error: "PERMISSION_DENIED" }, 403);
+  const since = new Date(Date.now() - 24 * 3600 * 1000).toISOString();
+  const { count, error: cntErr } = await admin.from("ai_usage").select("id", { count: "exact", head: true }).eq("user_id", uid).eq("kind", "exam").gte("created_at", since);
+  if (!cntErr && (count || 0) >= DAILY_LIMIT.exam) return json({ error: "DAILY_LIMIT" }, 429);
+
+  const language: "ar" | "fr" = body?.language === "ar" ? "ar" : "fr";
+  const clip = (s: unknown, n: number) => String(s ?? "").replace(/\s+/g, " ").trim().slice(0, n);
+  const allChapters: string[] = (Array.isArray(body?.chapters) ? body.chapters : []).slice(0, 12).map((c: unknown) => clip(c, 160)).filter(Boolean);
+  if (!allChapters.length) return json({ error: "NO_SOURCE" }, 400);
+  const specs: ExamExSpec[] = (Array.isArray(body?.exercises) ? body.exercises : []).slice(0, EXAM_MAX_EXERCISES).map((e: any) => {
+    const k = (x: unknown) => Math.min(EXAM_MAX_QUESTIONS, Math.max(0, Math.floor(Number(x) || 0)));
+    const s: ExamExSpec = {
+      type: e?.type === "qcm" || e?.type === "tf" ? e.type : "open",
+      easy: k(e?.easy), medium: k(e?.medium), hard: k(e?.hard),
+      chapters: (Array.isArray(e?.chapters) ? e.chapters : []).map((c: unknown) => clip(c, 160)).filter((c: string) => allChapters.includes(c)),
+    };
+    return s;
+  });
+  if (!specs.length || specs.some((s) => s.easy + s.medium + s.hard < 1 || s.easy + s.medium + s.hard > EXAM_MAX_QUESTIONS)) return json({ error: "INVALID_EXAM" }, 400);
+  // only : régénérer un seul exercice (index)
+  const only = Number.isInteger(body?.only) && body.only >= 0 && body.only < specs.length ? body.only as number : null;
+
+  // Résumés de cours (PDF) envoyés par l'appli, pour rester dans le programme et les notations
+  const docs: any[] = [];
+  let docBytes = 0;
+  for (const d of (Array.isArray(body?.docs) ? body.docs : []).slice(0, 4)) {
+    const data = String(d?.data || "");
+    if (!data || data.length > 3_000_000 || docBytes + data.length > 8_000_000) continue;
+    docBytes += data.length;
+    docs.push({ type: "document", source: { type: "base64", media_type: "application/pdf", data } });
+  }
+
+  const model = Deno.env.get("TEACHER_AI_MODEL") || (provider === "gemini" ? "gemini-3.8-flash" : "claude-opus-5-5");
+  const examKind = body?.exam_type === "dm" ? "homework assignment (devoir maison)" : "in-class test (devoir surveillé)";
+  const run = async (i: number) => {
+    const prompt = examExercisePrompt({
+      language, level: clip(body?.level, 120) || "unspecified", subject: clip(body?.subject, 80) || "unspecified", examKind,
+      allChapters, spec: specs[i], index: i, all: specs, notes: clip(body?.notes, 1000), withDocs: docs.length > 0,
+    });
+    const content = [...docs, { type: "text", text: prompt }];
+    const r = provider === "gemini" ? await callGemini(apiKey, model, content, EXAM_EX_SCHEMA, deadline, 24576) : await callAnthropic(apiKey, model, content, EXAM_EX_SCHEMA);
+    return { i, r };
+  };
+  const indexes = only !== null ? [only] : specs.map((_, i) => i);
+  const results = await Promise.all(indexes.map(run));
+  if (results.some(({ r }) => r.refused)) return json({ error: "REFUSED" }, 422);
+  if (results.some(({ r }) => r.truncated)) return json({ error: "TOO_LONG" }, 422);
+  const exercises = results.map(({ i, r }) => ({ index: i, ...normalizeExamExercise(JSON.parse(r.text), specs[i]) }));
+  const usage = {
+    input_tokens: results.reduce((n, { r }) => n + (r.usage.input_tokens || 0), 0),
+    output_tokens: results.reduce((n, { r }) => n + (r.usage.output_tokens || 0), 0),
+  };
+  await admin.from("ai_usage").insert({ user_id: uid, kind: "exam", ...usage }).then(() => undefined, () => undefined);
+  return json({ exam: { exercises } });
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
   // Marge sous la limite de durée des Edge Functions (150 s sur l'offre gratuite)
@@ -430,6 +569,7 @@ Deno.serve(async (req) => {
       return await remediation(admin, uid, body, provider, apiKey, deadline);
     }
     if (prof?.role !== "professor") return json({ error: "PROFESSORS_ONLY" }, 403);
+    if (body?.action === "exam") return await examAi(admin, caller, uid, body, provider, apiKey, deadline);
 
     if (body?.material_id && body?.action === "omr") delete body.material_id;
     const action = body?.action;

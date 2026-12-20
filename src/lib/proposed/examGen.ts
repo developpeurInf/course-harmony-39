@@ -48,7 +48,7 @@ function allocate(chapters: string[], total: number) {
 const round = (x: number, step: number) => Math.round(x / step) * step;
 
 /** met les points à l'échelle pour que la somme fasse exactement `total` (pas de `step`) */
-function scale(weights: number[], total: number, step: number) {
+export function scale(weights: number[], total: number, step: number) {
   const W = weights.reduce((a, b) => a + b, 0) || 1;
   const pts = weights.map((w) => Math.max(step, round((w / W) * total, step)));
   let diff = round(total - pts.reduce((a, b) => a + b, 0), step);
