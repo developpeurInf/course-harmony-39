@@ -155,7 +155,7 @@ function GeoGebraMenu({ t, isRtl }: { t: (fr: string, ar: string, en: string) =>
 }
 
 /**
- * Sous-menu repliable (« Exams programmés », « Exams ») : ouvert automatiquement
+ * Sous-menu repliable (« Cours et exercices », « Exams »…) : ouvert automatiquement
  * quand la page courante est l'une de ses entrées.
  */
 type SubItem = { to: string; icon: LucideIcon; label: string; locked?: boolean };
@@ -300,6 +300,94 @@ const Sidebar = () => {
     });
   };
 
+  /**
+   * Menu d'une classe (professeur) : les pages sont rangées par tâche, sur un seul niveau de sous-menu.
+   * Une page dont le module est éteint disparaît ; un groupe sans page n'est pas affiché.
+   */
+  const classMenuGroups = (id: string): { id: string; icon: LucideIcon; label: string; items: SubItem[] }[] => {
+    const to = (page: string) => `/rooms/${id}/${page}`;
+    return [
+      {
+        id: "lessons",
+        icon: BookOpen,
+        label: t("Cours et exercices", "الدروس والتمارين", "Lessons & exercises"),
+        items: [
+          ...(show("courses")
+            ? [
+                { to: to("courses"), icon: BookOpen, label: t("Cours", "الدروس", "Courses") },
+                { to: to("proposed-courses"), icon: Lightbulb, label: t("Cours proposés", "الدروس المقترحة", "Suggested courses") },
+              ]
+            : []),
+          ...(show("exercises")
+            ? [
+                { to: to("exercises"), icon: FileText, label: t("Exercices", "التمارين", "Exercises") },
+                { to: to("proposed-exercises"), icon: Lightbulb, label: t("Exercices proposés", "التمارين المقترحة", "Suggested exercises") },
+              ]
+            : []),
+        ],
+      },
+      {
+        id: "exams",
+        icon: GraduationCap,
+        label: t("Exams", "الامتحانات", "Exams"),
+        items: [
+          ...(show("exams")
+            ? [
+                { to: to("exams"), icon: ClipboardCheck, label: t("Exams programmés", "الامتحانات المبرمجة", "Scheduled exams") },
+                { to: to("quizzes"), icon: Timer, label: t("Quiz programmés", "الاختبارات المبرمجة", "Scheduled quizzes") },
+                { to: to("proposed-exams"), icon: Lightbulb, label: t("Exams proposés", "الامتحانات المقترحة", "Suggested exams") },
+              ]
+            : []),
+          ...(show("homework")
+            ? [
+                { to: to("homework"), icon: House, label: t("Devoirs maison", "الفروض المنزلية", "Homework"), locked: !can("homework.manage") },
+                { to: to("exam-examples"), icon: FolderOpen, label: t("Exemples devoirs", "نماذج الفروض", "Sample exams"), locked: !can("homework.manage") },
+              ]
+            : []),
+        ],
+      },
+      {
+        id: "students",
+        icon: Users,
+        label: t("Élèves et suivi", "التلاميذ والتتبع", "Students & tracking"),
+        items: [
+          ...(show("students") ? [{ to: to("students"), icon: Users, label: t("Liste des élèves", "لائحة التلاميذ", "Student list") }] : []),
+          ...(show("attendance")
+            ? [{ to: to("attendance"), icon: CalendarCheck, label: t("Appel", "الحضور والغياب", "Attendance"), locked: !can("attendance.manage") }]
+            : []),
+          ...(show("gradebook")
+            ? [{ to: to("gradebook"), icon: Table2, label: t("Carnet de notes", "دفتر النقط", "Gradebook"), locked: !can("gradebook.manage") }]
+            : []),
+          ...(show("studentActivities")
+            ? [{ to: to("students-activities"), icon: Activity, label: t("Suivi et classement", "التتبع والترتيب", "Tracking & ranking"), locked: !can("student.activity_view") }]
+            : []),
+          ...(show("followUp")
+            ? [{ to: to("follow-up"), icon: Layers, label: t("Groupes et bilans", "المجموعات والحصائل", "Groups & reports"), locked: !can("student.view") }]
+            : []),
+        ],
+      },
+      {
+        id: "live",
+        icon: Video,
+        label: t("En direct", "مباشر", "Live"),
+        items: [
+          ...(show("meet") ? [{ to: to("meet"), icon: Video, label: t("Réunions", "الاجتماعات", "Meetings"), locked: !can("meet.host") }] : []),
+          { to: to("whiteboard"), icon: PenLine, label: t("Tableau blanc", "السبورة البيضاء", "Whiteboard") },
+        ],
+      },
+      {
+        id: "manage",
+        icon: FolderKanban,
+        label: t("Organisation", "التنظيم", "Organisation"),
+        items: [
+          ...(show("lessonLog") ? [{ to: to("lesson-log"), icon: BookOpenCheck, label: t("Cahier de textes", "دفتر النصوص", "Lesson log") }] : []),
+          ...(show("calendar") ? [{ to: to("calendar"), icon: CalendarDays, label: t("Calendrier", "اليومية", "Calendar"), locked: !can("class.calendar") }] : []),
+          { to: to("permissions"), icon: ShieldCheck, label: t("Habilitations", "صلاحيات التلاميذ", "Student access"), locked: !can("class.edit") },
+        ],
+      },
+    ];
+  };
+
   const handleLogout = async () => {
     try {
       await logout();
@@ -405,9 +493,6 @@ const Sidebar = () => {
                       />
                     </CollapsibleTrigger>
                     <CollapsibleContent className="ms-[17px] space-y-0.5 border-s ps-2 pt-0.5">
-                      {show("students") && (
-                        <NavItem nested to={`/rooms/${room.id}/students`} icon={Users} label={t("Élèves", "التلاميذ", "Students")} />
-                      )}
                       {show("chat") && chat?.enabled && (
                         <NavItem
                           nested
@@ -418,104 +503,9 @@ const Sidebar = () => {
                           trailing={<RoomUnread n={(chat.contacts || []).filter((c) => contactInRoom(c, room.id, room.name)).reduce((n, c) => n + (c.unread || 0), 0)} />}
                         />
                       )}
-                      {show("courses") && (
-                        <NavItem nested to={`/rooms/${room.id}/courses`} icon={BookOpen} label={t("Cours", "الدروس", "Courses")} />
-                      )}
-                      {show("courses") && (
-                        <NavItem nested to={`/rooms/${room.id}/proposed-courses`} icon={Lightbulb} label={t("Cours proposés", "الدروس المقترحة", "Suggested courses")} />
-                      )}
-                      {show("exercises") && (
-                        <NavItem nested to={`/rooms/${room.id}/exercises`} icon={FileText} label={t("Exercices", "التمارين", "Exercises")} />
-                      )}
-                      {show("exercises") && (
-                        <NavItem nested to={`/rooms/${room.id}/proposed-exercises`} icon={Lightbulb} label={t("Exercices proposés", "التمارين المقترحة", "Suggested exercises")} />
-                      )}
-                      {show("exams") && (
-                        <SubMenu
-                          nested
-                          isRtl={isRtl}
-                          icon={CalendarClock}
-                          label={t("Exams programmés", "الامتحانات المبرمجة", "Scheduled exams")}
-                          items={[
-                            { to: `/rooms/${room.id}/exams`, icon: ClipboardCheck, label: t("Exams", "الامتحانات", "Exams") },
-                            { to: `/rooms/${room.id}/quizzes`, icon: Timer, label: t("Quiz programmés", "الاختبارات المبرمجة", "Scheduled quizzes") },
-                          ]}
-                        />
-                      )}
-                      {show("homework") && (
-                        <SubMenu
-                          nested
-                          isRtl={isRtl}
-                          icon={GraduationCap}
-                          label={t("Exams", "الامتحانات", "Exams")}
-                          items={[
-                            { to: `/rooms/${room.id}/homework`, icon: House, label: t("Devoirs maison", "الفروض المنزلية", "Homework"), locked: !can("homework.manage") },
-                            { to: `/rooms/${room.id}/exam-examples`, icon: FolderOpen, label: t("Exemples devoirs", "نماذج الفروض", "Sample exams"), locked: !can("homework.manage") },
-                          ]}
-                        />
-                      )}
-                      {show("exams") && (
-                        <NavItem nested to={`/rooms/${room.id}/proposed-exams`} icon={Lightbulb} label={t("Exams proposés", "الامتحانات المقترحة", "Suggested exams")} />
-                      )}
-                      {show("meet") && (
-                        <NavItem
-                          nested
-                          to={`/rooms/${room.id}/meet`}
-                          icon={Video}
-                          label={t("Réunions", "الاجتماعات", "Meetings")}
-                          locked={!can("meet.host")}
-                        />
-                      )}
-                      <NavItem nested to={`/rooms/${room.id}/whiteboard`} icon={PenLine} label={t("Tableau blanc", "السبورة البيضاء", "Whiteboard")} />
-                      {show("studentActivities") && (
-                        <NavItem
-                          nested
-                          to={`/rooms/${room.id}/students-activities`}
-                          icon={Activity}
-                          label={t("Suivi et classement", "التتبع والترتيب", "Tracking & ranking")}
-                          locked={!can("student.activity_view")}
-                        />
-                      )}
-                      {show("attendance") && (
-                        <NavItem
-                          nested
-                          to={`/rooms/${room.id}/attendance`}
-                          icon={CalendarCheck}
-                          label={t("Appel", "الحضور والغياب", "Attendance")}
-                          locked={!can("attendance.manage")}
-                        />
-                      )}
-                      {show("followUp") && (
-                        <NavItem
-                          nested
-                          to={`/rooms/${room.id}/follow-up`}
-                          icon={Layers}
-                          label={t("Groupes et bilans", "المجموعات والحصائل", "Groups & reports")}
-                          locked={!can("student.view")}
-                        />
-                      )}
-                      {show("gradebook") && (
-                        <NavItem
-                          nested
-                          to={`/rooms/${room.id}/gradebook`}
-                          icon={Table2}
-                          label={t("Carnet de notes", "دفتر النقط", "Gradebook")}
-                          locked={!can("gradebook.manage")}
-                        />
-                      )}
-                      {show("lessonLog") && (
-                        <NavItem nested to={`/rooms/${room.id}/lesson-log`} icon={BookOpenCheck} label={t("Cahier de textes", "دفتر النصوص", "Lesson log")} />
-                      )}
-                      {show("calendar") && (
-                        <NavItem nested to={`/rooms/${room.id}/calendar`} icon={CalendarDays} label={t("Calendrier", "اليومية", "Calendar")} locked={!can("class.calendar")} />
-                      )}
-                      <NavItem
-                        nested
-                        to={`/rooms/${room.id}/permissions`}
-                        icon={ShieldCheck}
-                        label={t("Habilitations", "صلاحيات التلاميذ", "Student access")}
-                        locked={!can("class.edit")}
-                      />
+                      {classMenuGroups(room.id).map((g) => (
+                        <SubMenu key={g.id} nested isRtl={isRtl} icon={g.icon} label={g.label} items={g.items} />
+                      ))}
                     </CollapsibleContent>
                   </Collapsible>
                 );
