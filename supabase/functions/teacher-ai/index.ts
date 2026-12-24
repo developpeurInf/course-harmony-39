@@ -267,7 +267,22 @@ function splitSchema(schema: any, part?: string): Record<string, unknown>[] {
 }
 
 class AiError extends Error {
-  constructor(public status: number, message: string) { super(message); }
+  /** retryAfterMs : délai demandé par le fournisseur (429) ; code : AI_QUOTA quand le quota du jour est épuisé */
+  constructor(public status: number, message: string, public retryAfterMs?: number, public code?: string) { super(message); }
+}
+
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+/** Réponse 429 de Gemini : délai demandé (RetryInfo ou « retry in 9.4s ») et quota du jour épuisé ou non */
+async function quotaInfo(res: Response) {
+  const d = await res.clone().json().catch(() => ({}));
+  const details: any[] = Array.isArray(d?.error?.details) ? d.error.details : [];
+  const message = String(d?.error?.message || `Gemini HTTP ${res.status}`);
+  let s = parseFloat(String(details.find((x) => String(x?.["@type"] || "").includes("RetryInfo"))?.retryDelay ?? ""));
+  if (!Number.isFinite(s)) { const m = /retry in ([\d.]+)\s*s/i.exec(message); s = m ? parseFloat(m[1]) : NaN; }
+  const ids = details.flatMap((x) => (Array.isArray(x?.violations) ? x.violations : [])).map((v: any) => String(v?.quotaId || ""));
+  const daily = ids.some((q) => /PerDay/i.test(q)) && !ids.some((q) => /PerMinute/i.test(q));
+  return { ms: Number.isFinite(s) ? Math.ceil(s * 1000) + 500 : undefined, daily, message };
 }
 
 async function callGemini(apiKey: string, model: string, content: any[], schema: Record<string, unknown>, deadline: number, maxTokens = 8192) {
@@ -301,14 +316,21 @@ async function callGemini(apiKey: string, model: string, content: any[], schema:
     });
   };
   // Modèle principal : avec un modèle de secours, on ne lui laisse que 60 s (lent = saturé).
-  // Saturé (503 / 429) ou trop lent : nouvelles tentatives courtes, puis GEMINI_FALLBACK_MODEL.
+  // Saturé (503) : nouvelles tentatives courtes. Limite par minute (429) : on attend le délai
+  // demandé par Google (s'il reste assez de temps). Quota du jour épuisé : inutile de réessayer.
   let res: Response | null = null;
   try {
     res = await send(model, useFallback ? 60000 : Infinity);
-    for (const wait of [2000, 5000]) {
+    for (const base of [2000, 5000, 5000]) {
       if (res.status !== 503 && res.status !== 429) break;
+      let wait = base;
+      if (res.status === 429) {
+        const q = await quotaInfo(res);
+        if (q.daily) throw new AiError(429, q.message, q.ms, "AI_QUOTA");
+        if (q.ms) wait = Math.min(q.ms, 60000);
+      }
       if (deadline - Date.now() < wait + 30000) break;
-      await new Promise((r) => setTimeout(r, wait));
+      await sleep(wait);
       res = await send(model, useFallback ? 40000 : Infinity);
     }
   } catch (e) {
@@ -320,8 +342,11 @@ async function callGemini(apiKey: string, model: string, content: any[], schema:
     res = await send(fallback!);
   }
   if (!res) throw new AiError(504, "AI_TIMEOUT");
+  const q = res.status === 429 ? await quotaInfo(res) : null;
   const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new AiError(res.status, data?.error?.message || `Gemini HTTP ${res.status}`);
+  if (!res.ok) {
+    throw new AiError(res.status, data?.error?.message || `Gemini HTTP ${res.status}`, q?.ms, q?.daily ? "AI_QUOTA" : undefined);
+  }
   const cand = data?.candidates?.[0];
   const finish = cand?.finishReason;
   const text = (cand?.content?.parts || []).map((p: any) => p.text || "").join("");
@@ -405,7 +430,7 @@ async function remediation(admin: any, uid: string, body: any, provider: string,
 
 // ---- Exams créés avec l'IA (action "exam") ----
 // Le professeur choisit les chapitres, puis pour chaque exercice : le type (QCM, vrai/faux, à rédiger)
-// et le nombre de questions faciles / moyennes / difficiles. Un appel IA par exercice, en parallèle.
+// et le nombre de questions faciles / moyennes / difficiles. Un appel IA par exercice, quelques-uns à la fois.
 const EXAM_EX_SCHEMA = {
   type: "object",
   additionalProperties: false,
@@ -503,8 +528,10 @@ async function examAi(admin: any, caller: any, uid: string, body: any, provider:
     return s;
   });
   if (!specs.length || specs.some((s) => s.easy + s.medium + s.hard < 1 || s.easy + s.medium + s.hard > EXAM_MAX_QUESTIONS)) return json({ error: "INVALID_EXAM" }, 400);
-  // only : régénérer un seul exercice (index)
-  const only = Number.isInteger(body?.only) && body.only >= 0 && body.only < specs.length ? body.only as number : null;
+  // only : régénérer un seul exercice (index) ; indexes : reprendre les exercices qui ont échoué
+  const valid = (x: unknown) => Number.isInteger(x) && (x as number) >= 0 && (x as number) < specs.length;
+  const only = valid(body?.only) ? body.only as number : null;
+  const wanted = Array.isArray(body?.indexes) ? [...new Set((body.indexes as unknown[]).filter(valid) as number[])] : [];
 
   // Résumés de cours (PDF) envoyés par l'appli, pour rester dans le programme et les notations
   const docs: any[] = [];
@@ -527,17 +554,51 @@ async function examAi(admin: any, caller: any, uid: string, body: any, provider:
     const r = provider === "gemini" ? await callGemini(apiKey, model, content, EXAM_EX_SCHEMA, deadline, 24576) : await callAnthropic(apiKey, model, content, EXAM_EX_SCHEMA);
     return { i, r };
   };
-  const indexes = only !== null ? [only] : specs.map((_, i) => i);
-  const results = await Promise.all(indexes.map(run));
-  if (results.some(({ r }) => r.refused)) return json({ error: "REFUSED" }, 422);
-  if (results.some(({ r }) => r.truncated)) return json({ error: "TOO_LONG" }, 422);
-  const exercises = results.map(({ i, r }) => ({ index: i, ...normalizeExamExercise(JSON.parse(r.text), specs[i]) }));
-  const usage = {
-    input_tokens: results.reduce((n, { r }) => n + (r.usage.input_tokens || 0), 0),
-    output_tokens: results.reduce((n, { r }) => n + (r.usage.output_tokens || 0), 0),
+  const indexes = only !== null ? [only] : wanted.length ? wanted : specs.map((_, i) => i);
+  // Quelques exercices à la fois (offre gratuite de Gemini : 5 demandes par minute) ; un échec
+  // ne fait pas perdre les exercices réussis : ils sont renvoyés avec la liste de ceux à reprendre.
+  const pool = Math.max(1, Number(Deno.env.get("EXAM_CONCURRENCY") || 4));
+  type Done = { i: number; exercise?: ReturnType<typeof normalizeExamExercise>; usage?: { input_tokens: number | null; output_tokens: number | null }; error?: string; retryAfterMs?: number };
+  const done: Done[] = [];
+  let next = 0;
+  const worker = async () => {
+    while (next < indexes.length) {
+      const i = indexes[next++];
+      try {
+        const { r } = await run(i);
+        if (r.refused) done.push({ i, error: "REFUSED" });
+        else if (r.truncated) done.push({ i, error: "TOO_LONG" });
+        else done.push({ i, exercise: normalizeExamExercise(JSON.parse(r.text), specs[i]), usage: r.usage });
+      } catch (e) {
+        console.error(`teacher-ai exam ${i + 1}:`, e);
+        const code = e instanceof AiError
+          ? e.code === "AI_QUOTA" ? "AI_QUOTA" : e.status === 504 ? "AI_TIMEOUT" : [429, 503, 529].includes(e.status) ? "AI_BUSY" : "AI_ERROR"
+          : "AI_ERROR";
+        done.push({ i, error: code, retryAfterMs: e instanceof AiError ? e.retryAfterMs : undefined });
+      }
+    }
   };
-  await admin.from("ai_usage").insert({ user_id: uid, kind: "exam", ...usage }).then(() => undefined, () => undefined);
-  return json({ exam: { exercises } });
+  await Promise.all(Array.from({ length: Math.min(pool, indexes.length) }, worker));
+  const ok = done.filter((d) => d.exercise).sort((a, b) => a.i - b.i);
+  const failed = done.filter((d) => d.error).sort((a, b) => a.i - b.i).map((d) => ({ index: d.i, error: d.error!, retry_after_ms: d.retryAfterMs ?? null }));
+  if (!ok.length) {
+    const f = failed[0];
+    const status = f?.error === "AI_QUOTA" ? 429 : f?.error === "AI_BUSY" ? 503 : f?.error === "AI_TIMEOUT" ? 504 : f?.error === "REFUSED" || f?.error === "TOO_LONG" ? 422 : 502;
+    return json({ error: f?.error || "AI_ERROR", retry_after_ms: f?.retry_after_ms ?? null }, status);
+  }
+  const usage = {
+    input_tokens: ok.reduce((n, d) => n + (d.usage?.input_tokens || 0), 0),
+    output_tokens: ok.reduce((n, d) => n + (d.usage?.output_tokens || 0), 0),
+  };
+  // Une reprise (resume) des exercices manquants ne compte pas comme un nouvel exam
+  let countIt = true;
+  if (body?.resume === true) {
+    const recent = new Date(Date.now() - 15 * 60 * 1000).toISOString();
+    const { count: n } = await admin.from("ai_usage").select("id", { count: "exact", head: true }).eq("user_id", uid).eq("kind", "exam").gte("created_at", recent);
+    countIt = !n;
+  }
+  if (countIt) await admin.from("ai_usage").insert({ user_id: uid, kind: "exam", ...usage }).then(() => undefined, () => undefined);
+  return json({ exam: { exercises: ok.map((d) => ({ index: d.i, ...d.exercise! })) }, failed });
 }
 
 Deno.serve(async (req) => {
@@ -749,7 +810,8 @@ Deno.serve(async (req) => {
   } catch (error) {
     console.error(error);
     if (error instanceof AiError && error.status === 504) return json({ error: "AI_TIMEOUT" }, 504);
-    if (error instanceof AiError && (error.status === 429 || error.status === 503 || error.status === 529)) return json({ error: "AI_BUSY", detail: String(error.message).slice(0, 300) }, 503);
+    if (error instanceof AiError && error.code === "AI_QUOTA") return json({ error: "AI_QUOTA", detail: String(error.message).slice(0, 300) }, 429);
+    if (error instanceof AiError && (error.status === 429 || error.status === 503 || error.status === 529)) return json({ error: "AI_BUSY", retry_after_ms: error.retryAfterMs ?? null, detail: String(error.message).slice(0, 300) }, 503);
     if (error instanceof AiError) return json({ error: "AI_ERROR", status: error.status, detail: String((error as Error).message).slice(0, 300) }, 502);
     return json({ error: String((error as Error)?.message || error) }, 500);
   }

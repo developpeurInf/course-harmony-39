@@ -59,15 +59,21 @@ export interface AiExamRequest {
   /** PDF (base64) des résumés de cours des chapitres choisis */
   docs?: { name: string; data: string }[];
   only?: number;
+  /** reprise : seulement ces exercices (ceux qui ont échoué) */
+  indexes?: number[];
+  resume?: boolean;
 }
 
-export async function generateAiExam(r: AiExamRequest): Promise<(AiExercise & { index: number })[]> {
-  const res = await callTeacherAi<{ exam: { exercises: (AiExercise & { index: number })[] } }>({
+export interface AiExamFailure { index: number; error: string; retry_after_ms: number | null }
+
+/** Exercices créés, et ceux qui ont échoué (limite de demandes, délai…) à reprendre */
+export async function generateAiExam(r: AiExamRequest): Promise<{ exercises: (AiExercise & { index: number })[]; failed: AiExamFailure[] }> {
+  const res = await callTeacherAi<{ exam: { exercises: (AiExercise & { index: number })[] }; failed?: AiExamFailure[] }>({
     action: "exam", language: r.language, level: r.level, subject: r.subject, exam_type: r.examType,
-    chapters: r.chapters, notes: r.notes || "", docs: r.docs || [], only: r.only,
+    chapters: r.chapters, notes: r.notes || "", docs: r.docs || [], only: r.only, indexes: r.indexes, resume: r.resume,
     exercises: r.exercises.map((e) => ({ type: e.type, easy: e.easy, medium: e.medium, hard: e.hard, chapters: e.chapters })),
   });
-  return res.exam?.exercises || [];
+  return { exercises: res.exam?.exercises || [], failed: res.failed || [] };
 }
 
 /** PDF du site (résumés de cours) en base64, pour guider l'IA ; ignoré s'il est trop lourd */

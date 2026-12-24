@@ -78,6 +78,7 @@ export function AiExamBuilder({ level, subject, chapters, teacher, school, roomN
   const [editScale, setEditScale] = useState(true);
   useEffect(() => { save("aiExam:layout", layout); }, [layout]);
   const [startedAt, setStartedAt] = useState<number | null>(null);
+  const [waitNote, setWaitNote] = useState<string | null>(null);
   const [finishing, setFinishing] = useState(false);
   const [redoing, setRedoing] = useState<number | null>(null);
   const elapsed = useElapsed(startedAt);
@@ -155,21 +156,67 @@ export function AiExamBuilder({ level, subject, chapters, teacher, school, roomN
     notes, docs: await courseDocs(), only,
   });
 
+  /** attente avant une reprise, avec compte à rebours affiché sous la progression */
+  const waitFor = async (ms: number, ready: number) => {
+    for (let left = Math.ceil(ms / 1000); left > 0; left--) {
+      setWaitNote(tr(
+        `Limite de demandes à l'IA atteinte (offre gratuite). Reprise automatique dans ${left} s : ${ready} exercice(s) sur ${specs.length} déjà prêts.`,
+        `تم بلوغ حد الطلبات. استئناف تلقائي بعد ${left} ث : ${ready} من ${specs.length} تمارين جاهزة.`,
+        `AI request limit reached. Resuming in ${left} s: ${ready} of ${specs.length} exercises ready.`,
+      ));
+      await new Promise((r) => setTimeout(r, 1000));
+    }
+    setWaitNote(null);
+  };
+
   const generate = async () => {
     if (busy || invalid) return;
     if (!accessStore.guard("ai.exam_generator")) return;
-    setStartedAt(Date.now()); setFinishing(false);
+    setStartedAt(Date.now()); setFinishing(false); setWaitNote(null);
+    // Un appel par exercice côté serveur. Les exercices réussis sont gardés ; ceux qui ont échoué
+    // (limite de 5 demandes par minute de l'offre gratuite, délai dépassé) sont repris après le délai demandé.
+    const got = new Map<number, AiExercise>();
+    let todo = specs.map((_, i) => i);
+    let lastError = "";
     try {
-      const res = await generateAiExam(await request());
-      const list: AiExercise[] = specs.map((s, i) => fitToSpec(res.find((e) => e.index === i) || { type: s.type, title: "", intro: "", questions: [] }, s));
+      const req = await request();
+      for (let round = 0; round < 4 && todo.length; round++) {
+        let wait = 0;
+        try {
+          const res = await generateAiExam(round ? { ...req, indexes: todo, resume: true } : req);
+          res.exercises.forEach((e) => got.set(e.index, e));
+          todo = todo.filter((i) => !got.has(i));
+          if (!todo.length) break;
+          const retry = res.failed.filter((f) => f.error === "AI_BUSY" || f.error === "AI_TIMEOUT");
+          lastError = res.failed[0]?.error || "AI_ERROR";
+          if (!retry.length) break;
+          wait = Math.max(0, ...retry.map((f) => f.retry_after_ms || 0));
+        } catch (e: any) {
+          lastError = String(e?.message || "");
+          if (lastError !== "AI_BUSY" && lastError !== "AI_TIMEOUT") break;
+          wait = Number(e?.retryAfterMs) || 0;
+        }
+        if (round === 3) break;
+        await waitFor(Math.min(65000, Math.max(wait, 12000)), got.size);
+      }
+      if (!got.size) {
+        toast.error(aiErrorMessage(lastError, tr));
+        return;
+      }
+      const list: AiExercise[] = specs.map((s, i) => fitToSpec(got.get(i) || { type: s.type, title: "", intro: "", questions: [] }, s));
       setFinishing(true);
       setExercises(list); setCustom([]); setLines([]);
       save(LAST_KEY(level, subject), { chapters: picked, specs, lang, exercises: list, custom: [], lines: [] } satisfies Saved);
-      if (list.some((e) => !e.questions.length)) toast.warning(tr("Un exercice est vide : régénérez-le.", "تمرين فارغ: أعد توليده.", "One exercise is empty: regenerate it."));
+      const empty = list.filter((e) => !e.questions.length).length;
+      if (empty) toast.warning(tr(
+        `${empty} exercice(s) n'ont pas pu être créés (${aiErrorMessage(lastError, tr)}) Les autres sont gardés : utilisez « Régénérer » sur la ligne vide.`,
+        `تعذر إنشاء ${empty} تمرين. الباقي محفوظ: استعمل «إعادة التوليد» على السطر الفارغ.`,
+        `${empty} exercise(s) could not be created. The others are kept: use Regenerate on the empty row.`,
+      ), { duration: 10000 });
     } catch (e: any) {
       toast.error(aiErrorMessage(String(e?.message || ""), tr));
     } finally {
-      setStartedAt(null);
+      setStartedAt(null); setWaitNote(null);
     }
   };
 
@@ -178,7 +225,8 @@ export function AiExamBuilder({ level, subject, chapters, teacher, school, roomN
     setRedoing(i);
     try {
       const res = await generateAiExam(await request(i));
-      const ex = res.find((e) => e.index === i);
+      const ex = res.exercises.find((e) => e.index === i);
+      if (!ex && res.failed[0]) toast.error(aiErrorMessage(res.failed[0].error, tr));
       if (ex) {
         const next = exercises.map((x, j) => (j === i ? fitToSpec(ex, specs[i]) : x));
         const c = exercises.map((_, j) => (j === i ? null : custom[j] || null));
@@ -421,6 +469,7 @@ export function AiExamBuilder({ level, subject, chapters, teacher, school, roomN
               { at: 65, label: tr("Corrigés détaillés", "التصحيح المفصل", "Detailed solutions") },
               { at: 88, label: tr("Barème et mise en page", "سلم التنقيط والتنسيق", "Marking scheme and layout") },
             ]} />
+          {waitNote && <p className="mb-4 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900" role="status">{waitNote}</p>}
         </div>
       )}
 

@@ -42,7 +42,8 @@ export function aiErrorMessage(code: string, tr: Tr) {
     case "AI_TIMEOUT": return tr("L'IA a mis trop de temps à répondre (serveur saturé). Réessayez dans quelques minutes.", "استغرق الذكاء الاصطناعي وقتاً طويلاً (الخادم مشغول). أعد المحاولة بعد دقائق.", "The AI took too long (server busy). Try again in a few minutes.");
     case "NOTHING_TO_REMEDIATE": return tr("Aucune erreur dans ce quiz : bravo !", "لا توجد أخطاء في هذا الاختبار: أحسنت!", "No mistakes in this quiz: well done!");
     case "STUDENTS_ONLY": return tr("Réservé aux élèves.", "خاص بالتلاميذ.", "Students only.");
-    case "AI_BUSY": return tr("L'IA est très sollicitée, réessayez dans une minute.", "الذكاء الاصطناعي مشغول، أعد المحاولة بعد دقيقة.", "The AI is busy, retry in a minute.");
+    case "AI_BUSY": return tr("Limite de demandes à l'IA atteinte pour le moment. Réessayez dans une minute.", "تم بلوغ حد الطلبات إلى الذكاء الاصطناعي حالياً. أعد المحاولة بعد دقيقة.", "AI request limit reached for now. Retry in a minute.");
+    case "AI_QUOTA": return tr("Quota de l'IA atteint pour aujourd'hui (clé Google). Réessayez demain ou augmentez le quota de la clé.", "تم استنفاد حصة الذكاء الاصطناعي لهذا اليوم. أعد المحاولة غداً.", "Today's AI quota is used up. Try again tomorrow.");
     default: return tr("La génération a échoué. Réessayez.", "فشل التوليد. أعد المحاولة.", "Generation failed. Try again.");
   }
 }
@@ -52,17 +53,21 @@ export async function callTeacherAi<T>(body: Record<string, unknown>): Promise<T
   if (error) {
     // Corps de l'erreur HTTP : { error: "CODE" }
     let code = "AI_ERROR";
+    let retryAfterMs = NaN;
     try {
       const ctx: any = (error as any).context;
       const j = ctx && typeof ctx.json === "function" ? await ctx.json() : null;
       if (j?.error) code = j.error;
+      if (j?.retry_after_ms) retryAfterMs = Number(j.retry_after_ms);
       if (j?.detail) console.error("teacher-ai:", j.status, j.detail);
       if (j?.code && !j?.error) console.error("teacher-ai:", j.code, j.message);
     } catch {
       /* corps illisible */
     }
     if (/Failed to send|not found|404/i.test(String(error.message)) && code === "AI_ERROR") code = "AI_NOT_CONFIGURED";
-    throw new Error(code);
+    const err = new Error(code) as Error & { retryAfterMs?: number };
+    if (Number.isFinite(retryAfterMs)) err.retryAfterMs = retryAfterMs;
+    throw err;
   }
   if (data?.error) throw new Error(data.error);
   return data as T;
