@@ -16,6 +16,8 @@
 //   AI_PROVIDER (optionnel) : "gemini" ou "anthropic" ; par défaut gemini si GEMINI_API_KEY existe.
 //   TEACHER_AI_MODEL (optionnel) : défaut gemini-3.8-flash (Gemini) / claude-opus-5-5 (Anthropic).
 //   GEMINI_FALLBACK_MODEL (optionnel) : modèle Gemini essayé quand le principal est saturé.
+//   GEMINI_QUOTA_MODEL (optionnel) : modèle utilisé quand le quota du jour du principal est épuisé
+//     (les quotas gratuits sont comptés par modèle) ; gemini-3.5-flash-lite par défaut, "" pour désactiver.
 //   AI_TIME_BUDGET_MS (optionnel) : durée maximale d'une génération, 135000 par défaut.
 // Habilitations : ai.quiz_generator / ai.lesson_plan / ai.omr ; par professeur et par jour :
 // 40 générations (quiz, fiches) et 400 lectures de feuilles.
@@ -302,6 +304,7 @@ async function callGemini(apiKey: string, model: string, content: any[], schema:
   // gratuite) pour renvoyer une erreur claire au lieu d'un arrêt brutal (546).
   const fallback = Deno.env.get("GEMINI_FALLBACK_MODEL");
   const useFallback = !!fallback && fallback !== model;
+  const quotaModel = Deno.env.get("GEMINI_QUOTA_MODEL") ?? "gemini-3.5-flash-lite";
   const send = (m: string, maxMs = Infinity) => {
     const left = Math.min(deadline - Date.now(), maxMs);
     if (left < 8000) throw new AiError(504, "AI_TIMEOUT");
@@ -326,7 +329,13 @@ async function callGemini(apiKey: string, model: string, content: any[], schema:
       let wait = base;
       if (res.status === 429) {
         const q = await quotaInfo(res);
-        if (q.daily) throw new AiError(429, q.message, q.ms, "AI_QUOTA");
+        // Quota du jour épuisé : modèle de relais (son quota gratuit est séparé), sinon erreur
+        if (q.daily) {
+          if (!quotaModel || quotaModel === model) throw new AiError(429, q.message, q.ms, "AI_QUOTA");
+          console.log(`teacher-ai: quota du jour de ${model} épuisé, essai de ${quotaModel}`);
+          res = await send(quotaModel);
+          break;
+        }
         if (q.ms) wait = Math.min(q.ms, 60000);
       }
       if (deadline - Date.now() < wait + 30000) break;
