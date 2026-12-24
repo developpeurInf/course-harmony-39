@@ -240,7 +240,7 @@ export default function ProposedResources({ kind }: { kind: ProposedKind }) {
                         <div className="flex flex-wrap gap-2">
                           {docs.map((d) => (
                             <span key={d.file} className="flex flex-wrap items-center gap-2">
-                              {d.variant && <Tag tone={d.variant === "full" ? "primary" : "neutral"}>{d.variant === "full" ? tr("Cours complet", "درس كامل", "Full course") : tr("Résumé", "ملخص", "Summary")}</Tag>}
+                              {d.variant && <Tag tone={d.variant === "full" ? "primary" : "neutral"}>{d.variant === "full" ? tr("Cours complet", "درس كامل", "Full course") : d.variant === "astuces" ? (d.kind === "course" ? tr("À surveiller", "نقط للانتباه", "Watch out") : tr("Astuces", "حيل وطرق سريعة", "Tips")) : tr("Résumé", "ملخص", "Summary")}</Tag>}
                               {d.withSolution && <Tag tone="success">{tr("Avec corrigé", "مع التصحيح", "With solution")}</Tag>}
                               <button type="button" disabled={!!busy} onClick={() => open(d, c, "view")} className={btn.secondary}>
                                 {busy === d.file + "view" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Eye className="h-4 w-4" />}{tr("Voir", "عرض", "View")}

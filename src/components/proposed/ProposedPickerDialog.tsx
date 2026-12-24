@@ -73,7 +73,8 @@ export function ProposedPickerDialog({ open, onOpenChange, defaultKind = "course
   const toggle = (file: string) => setPicked((p) => { const n = new Set(p); if (n.has(file)) n.delete(file); else n.add(file); return n; });
 
   const docLabel = (d: ProposedDoc) => d.kind === "course"
-    ? (d.variant === "full" ? tr("Cours complet", "درس كامل", "Full course") : tr("Résumé", "ملخص", "Summary"))
+    ? (d.variant === "full" ? tr("Cours complet", "درس كامل", "Full course") : d.variant === "astuces" ? tr("Points à surveiller", "نقط للانتباه", "Watch out") : tr("Résumé", "ملخص", "Summary"))
+    : d.kind === "exercise" && d.variant === "astuces" ? tr("Astuces pour les exercices", "حيل وطرق سريعة للتمارين", "Exercise tips")
     : d.kind === "exercise" ? tr("Série d'exercices corrigés", "سلسلة تمارين مصححة", "Exercises with solutions") : tr("Exam", "امتحان", "Exam");
 
   const confirm = async () => {
