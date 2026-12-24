@@ -11,7 +11,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Link, useParams } from "@/lib/router";
 import { useCourses } from "@/contexts/CourseContext";
 import { useLanguage } from "@/contexts/LanguageContext";
-import { ArrowDown, ArrowRight, ArrowUp, BookOpen, ListOrdered, RotateCcw, ClipboardCheck, Download, Eye, FileText, Loader2, Pencil, Search, X } from "lucide-react";
+import { ArrowDown, ArrowRight, ArrowUp, BookOpen, ListOrdered, RotateCcw, ClipboardCheck, Download, FileText, Lightbulb, Loader2, NotebookText, Pencil, Search, X } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { ClassSetupDialog } from "@/components/classes/ClassSetupDialog";
 import { useTeacherSchool } from "@/lib/proposed/teacherSchool";
@@ -30,6 +30,26 @@ const KIND_ICON = { course: BookOpen, exercise: FileText, exam: ClipboardCheck }
 /** page de chaque type de document, pour passer de l'un à l'autre */
 const KIND_PATH: Record<ProposedKind, string> = { course: "proposed-courses", exercise: "proposed-exercises", exam: "proposed-exams" };
 const KINDS: ProposedKind[] = ["course", "exercise", "exam"];
+/** colonnes de documents : même largeur sur chaque ligne pour que les cases restent alignées */
+const DOC_GRID: Record<ProposedKind, string> = {
+  course: "sm:grid-cols-3 lg:w-[564px]",
+  exercise: "sm:grid-cols-2 lg:w-[440px]",
+  exam: "sm:grid-cols-2 lg:w-[440px]",
+};
+
+/** nom court et icône d'un document dans sa case */
+function docFace(d: ProposedDoc): { icon: typeof BookOpen; label: [string, string, string] } {
+  if (d.kind === "course") {
+    if (d.variant === "full") return { icon: BookOpen, label: ["Cours complet", "درس كامل", "Full course"] };
+    if (d.variant === "astuces") return { icon: Lightbulb, label: ["À surveiller", "نقط للانتباه", "Watch out"] };
+    return { icon: NotebookText, label: ["Résumé", "ملخص", "Summary"] };
+  }
+  if (d.kind === "exercise") {
+    if (d.variant === "astuces") return { icon: Lightbulb, label: ["Astuces", "حيل وطرق سريعة", "Tips"] };
+    return { icon: FileText, label: d.withSolution ? ["Exercices corrigés", "تمارين مصححة", "Solved exercises"] : ["Exercices", "تمارين", "Exercises"] };
+  }
+  return { icon: ClipboardCheck, label: d.withSolution ? ["Sujet corrigé", "موضوع مع التصحيح", "Paper with solution"] : ["Sujet", "موضوع", "Paper"] };
+}
 const storeKey = (roomId: string) => `proposed:${roomId}`;
 
 function readChoice(roomId: string): { level?: LevelKey; subject?: SubjectKey } {
@@ -176,7 +196,7 @@ export default function ProposedResources({ kind }: { kind: ProposedKind }) {
         <Section
           title={tr("Programme", "البرنامج", "Curriculum")}
           description={<>
-            {tr(`${order.chapters.length} chapitres · ${ready} document(s) disponible(s)`, `${order.chapters.length} درسا · ${ready} وثيقة متاحة`, `${order.chapters.length} chapters · ${ready} document(s) available`)}
+            {tr(`${order.chapters.length} chapitres · ${ready} documents`, `${order.chapters.length} درسا · ${ready} وثيقة متاحة`, `${order.chapters.length} chapters · ${ready} documents`)}
             {order.custom && <> · {tr("ordre personnalisé", "ترتيب شخصي", "custom order")}</>}
           </>}
           actions={<>
@@ -211,8 +231,8 @@ export default function ProposedResources({ kind }: { kind: ProposedKind }) {
                 const docs = (c.docs || []).filter((d) => d.kind === kind);
                 const others = KINDS.filter((k) => k !== kind).map((k) => ({ k, n: (c.docs || []).filter((d) => d.kind === k).length })).filter((o) => o.n > 0);
                   return (
-                    <li key={c.id} id={`ch-${c.id}`} className={`flex scroll-mt-24 flex-col gap-3 px-4 py-3 sm:flex-row sm:items-center sm:justify-between ${focusCh === c.id ? "bg-primary/5 ring-2 ring-inset ring-primary/40" : ""}`}>
-                      <span className="flex items-start gap-3">
+                    <li key={c.id} id={`ch-${c.id}`} className={`flex scroll-mt-24 flex-col gap-3 px-4 py-3 lg:flex-row lg:items-center lg:justify-between lg:gap-6 ${focusCh === c.id ? "bg-primary/5 ring-2 ring-inset ring-primary/40" : ""}`}>
+                      <span className="flex min-w-0 items-start gap-3 lg:flex-1">
                         {reorder && !query && (
                           <span className="flex flex-col">
                             <button type="button" disabled={idx === 0} onClick={() => order.move(c.id, -1)} aria-label={tr("Monter", "إلى الأعلى", "Move up")} className="inline-flex h-7 w-7 items-center justify-center rounded-md hover:bg-accent disabled:opacity-30"><ArrowUp className="h-4 w-4" /></button>
@@ -220,36 +240,40 @@ export default function ProposedResources({ kind }: { kind: ProposedKind }) {
                           </span>
                         )}
                         <span className="mt-0.5 inline-flex h-6 min-w-[24px] shrink-0 items-center justify-center rounded border bg-background px-1 text-xs font-medium tabular-nums text-muted-foreground">{c.num}</span>
-                      <span className="flex flex-col gap-1">
+                      <span className="flex min-w-0 flex-col gap-0.5">
                         <span className="text-sm font-medium">{c.title}</span>
-                        <span className="text-[11px] text-muted-foreground">{c.part}</span>
-                        {others.length > 0 && (
-                          <span className="flex flex-wrap gap-x-3 gap-y-1">
-                            {others.map(({ k, n }) => (
-                              <Link key={k} to={`/rooms/${roomId}/${KIND_PATH[k]}?ch=${encodeURIComponent(c.id)}`} className="inline-flex min-h-[28px] items-center gap-1 text-xs text-primary hover:underline">
-                                {L(KIND_LABEL[k])} ({n})<ArrowRight className="h-3 w-3 rtl:rotate-180" />
-                              </Link>
-                            ))}
-                          </span>
-                        )}
+                        <span className="flex flex-wrap items-center gap-x-2 text-xs text-muted-foreground">
+                          <span>{c.part}</span>
+                          {others.map(({ k, n }) => (
+                            <Link key={k} to={`/rooms/${roomId}/${KIND_PATH[k]}?ch=${encodeURIComponent(c.id)}`} className="inline-flex min-h-[28px] items-center gap-1 text-primary hover:underline">
+                              {L(KIND_LABEL[k])} ({n})<ArrowRight className="h-3 w-3 rtl:rotate-180" />
+                            </Link>
+                          ))}
+                        </span>
                       </span>
                       </span>
                       {reorder ? null : docs.length === 0 ? (
                         <Tag className="w-fit">{tr("Bientôt", "قريبا", "Soon")}</Tag>
                       ) : (
-                        <div className="flex flex-wrap gap-2">
-                          {docs.map((d) => (
-                            <span key={d.file} className="flex flex-wrap items-center gap-2">
-                              {d.variant && <Tag tone={d.variant === "full" ? "primary" : "neutral"}>{d.variant === "full" ? tr("Cours complet", "درس كامل", "Full course") : d.variant === "astuces" ? (d.kind === "course" ? tr("À surveiller", "نقط للانتباه", "Watch out") : tr("Astuces", "حيل وطرق سريعة", "Tips")) : tr("Résumé", "ملخص", "Summary")}</Tag>}
-                              {d.withSolution && <Tag tone="success">{tr("Avec corrigé", "مع التصحيح", "With solution")}</Tag>}
-                              <button type="button" disabled={!!busy} onClick={() => open(d, c, "view")} className={btn.secondary}>
-                                {busy === d.file + "view" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Eye className="h-4 w-4" />}{tr("Voir", "عرض", "View")}
-                              </button>
-                              <button type="button" disabled={!!busy} onClick={() => open(d, c, "download")} className={btn.primary}>
-                                {busy === d.file + "download" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}PDF
-                              </button>
-                            </span>
-                          ))}
+                        <div className={cn("grid w-full gap-2 lg:shrink-0", DOC_GRID[kind])}>
+                          {docs.map((d) => {
+                            const face = docFace(d);
+                            const label = L(face.label);
+                            const Icon = busy === d.file + "view" ? Loader2 : face.icon;
+                            return (
+                              <div key={d.file} className="flex min-w-0 overflow-hidden rounded-md border bg-background transition-colors focus-within:border-primary/50 hover:border-primary/50">
+                                <button type="button" disabled={!!busy} onClick={() => open(d, c, "view")} title={`${tr("Voir", "عرض", "View")} · ${d.title}`} aria-label={`${tr("Voir", "عرض", "View")} : ${d.title}`}
+                                  className="flex h-10 min-w-0 flex-1 items-center gap-2 ps-3 pe-2 text-start text-sm font-medium text-foreground outline-none transition-colors hover:bg-primary/5 hover:text-primary focus-visible:bg-primary/5 focus-visible:text-primary disabled:pointer-events-none">
+                                  <Icon className={cn("h-4 w-4 shrink-0 text-primary", busy === d.file + "view" && "animate-spin")} />
+                                  <span className="truncate">{label}</span>
+                                </button>
+                                <button type="button" disabled={!!busy} onClick={() => open(d, c, "download")} title={tr("Télécharger le PDF", "تحميل PDF", "Download PDF")} aria-label={`${tr("Télécharger le PDF", "تحميل PDF", "Download PDF")} : ${d.title}`}
+                                  className="flex h-10 w-10 shrink-0 items-center justify-center border-s text-muted-foreground outline-none transition-colors hover:bg-primary hover:text-primary-foreground focus-visible:bg-primary focus-visible:text-primary-foreground disabled:pointer-events-none">
+                                  {busy === d.file + "download" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}
+                                </button>
+                              </div>
+                            );
+                          })}
                         </div>
                       )}
                     </li>
