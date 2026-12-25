@@ -9,6 +9,7 @@
 //                          avec questions faciles / moyennes / difficiles et corrigés détaillés ; avec un
 //                          exam modèle (body.model), exercices semblables au modèle, valeurs changées
 //   action "exam_model"  → analyse d'un exam modèle (PDF ou photos) : exercices, types, nombre de questions
+//   action "exam_job_start" / "exam_job_resume" → même génération d'exam, suivie dans la table ai_exam_jobs
 //   action "diagnostic"  → analyse d'une évaluation diagnostique : constats, propositions, analyse par
 //                          ressource, besoins par groupe et plan de remédiation (statistiques
 //                          anonymes + test de l'appli ou document ; aucun nom d'élève n'est envoyé)
@@ -630,18 +631,13 @@ function normalizeExamExercise(raw: any, spec: ExamExSpec) {
   return { type: spec.type, title: String(raw?.title || "").trim(), intro: String(raw?.intro || "").trim(), questions: qs };
 }
 
-async function examAi(admin: any, caller: any, uid: string, body: any, provider: string, apiKey: string, deadline: number) {
-  const { data: allowed, error: permErr } = await caller.rpc("has_permission", { p_key: "ai.exam_generator" });
-  if (!permErr && allowed === false) return json({ error: "PERMISSION_DENIED" }, 403);
-  const since = new Date(Date.now() - 24 * 3600 * 1000).toISOString();
-  const { count, error: cntErr } = await admin.from("ai_usage").select("id", { count: "exact", head: true }).eq("user_id", uid).eq("kind", "exam").gte("created_at", since);
-  if (!cntErr && (count || 0) >= DAILY_LIMIT.exam) return json({ error: "DAILY_LIMIT" }, 429);
-
+/** Lit et valide une demande d'exam : chapitres, exercices, résumés de cours et exam modèle */
+function prepareExam(body: any) {
   const language: "ar" | "fr" = body?.language === "ar" ? "ar" : "fr";
   const clip = (s: unknown, n: number) => String(s ?? "").replace(/\s+/g, " ").trim().slice(0, n);
   const allChapters: string[] = (Array.isArray(body?.chapters) ? body.chapters : []).slice(0, 12).map((c: unknown) => clip(c, 160)).filter(Boolean);
   const modelDocs = modelBlocks(body);
-  if (!allChapters.length && !modelDocs.length) return json({ error: "NO_SOURCE" }, 400);
+  if (!allChapters.length && !modelDocs.length) return { error: "NO_SOURCE" as const };
   const specs: ExamExSpec[] = (Array.isArray(body?.exercises) ? body.exercises : []).slice(0, EXAM_MAX_EXERCISES).map((e: any) => {
     const k = (x: unknown) => Math.min(EXAM_MAX_QUESTIONS, Math.max(0, Math.floor(Number(x) || 0)));
     const s: ExamExSpec = {
@@ -652,12 +648,7 @@ async function examAi(admin: any, caller: any, uid: string, body: any, provider:
     };
     return s;
   });
-  if (!specs.length || specs.some((s) => s.easy + s.medium + s.hard < 1 || s.easy + s.medium + s.hard > EXAM_MAX_QUESTIONS)) return json({ error: "INVALID_EXAM" }, 400);
-  // only : régénérer un seul exercice (index) ; indexes : reprendre les exercices qui ont échoué
-  const valid = (x: unknown) => Number.isInteger(x) && (x as number) >= 0 && (x as number) < specs.length;
-  const only = valid(body?.only) ? body.only as number : null;
-  const wanted = Array.isArray(body?.indexes) ? [...new Set((body.indexes as unknown[]).filter(valid) as number[])] : [];
-
+  if (!specs.length || specs.some((s) => s.easy + s.medium + s.hard < 1 || s.easy + s.medium + s.hard > EXAM_MAX_QUESTIONS)) return { error: "INVALID_EXAM" as const };
   // Résumés de cours (PDF) envoyés par l'appli, pour rester dans le programme et les notations
   const docs: any[] = [];
   let docBytes = 0;
@@ -667,7 +658,15 @@ async function examAi(admin: any, caller: any, uid: string, body: any, provider:
     docBytes += data.length;
     docs.push({ type: "document", source: { type: "base64", media_type: "application/pdf", data } });
   }
+  return { language, clip, allChapters, modelDocs, specs, docs };
+}
 
+type ExamPrep = Exclude<ReturnType<typeof prepareExam>, { error: string }>;
+type ExamDone = { i: number; exercise?: ReturnType<typeof normalizeExamExercise>; usage?: { input_tokens: number | null; output_tokens: number | null }; error?: string; retryAfterMs?: number };
+
+/** Rédige les exercices demandés (quelques-uns à la fois) ; onDone est appelé dès qu'un exercice est fini */
+async function runExamExercises(body: any, prep: ExamPrep, indexes: number[], provider: string, apiKey: string, deadline: number, onDone?: (d: ExamDone) => Promise<void> | void) {
+  const { language, clip, allChapters, modelDocs, specs, docs } = prep;
   const model = Deno.env.get("TEACHER_AI_MODEL") || (provider === "gemini" ? "gemini-3.8-flash" : "claude-opus-5-5");
   const examKind = body?.exam_type === "dm" ? "homework assignment (devoir maison)" : "in-class test (devoir surveillé)";
   const run = async (i: number) => {
@@ -676,34 +675,56 @@ async function examAi(admin: any, caller: any, uid: string, body: any, provider:
       allChapters, spec: specs[i], index: i, all: specs, notes: clip(body?.notes, 1000), withDocs: docs.length > 0, withModel: modelDocs.length > 0,
     });
     const content = [...docs, ...modelDocs, { type: "text", text: prompt }];
-    const r = provider === "gemini" ? await callGemini(apiKey, model, content, EXAM_EX_SCHEMA, deadline, 24576) : await callAnthropic(apiKey, model, content, EXAM_EX_SCHEMA);
-    return { i, r };
+    return provider === "gemini" ? await callGemini(apiKey, model, content, EXAM_EX_SCHEMA, deadline, 24576) : await callAnthropic(apiKey, model, content, EXAM_EX_SCHEMA);
   };
-  const indexes = only !== null ? [only] : wanted.length ? wanted : specs.map((_, i) => i);
   // Quelques exercices à la fois (offre gratuite de Gemini : 5 demandes par minute) ; un échec
   // ne fait pas perdre les exercices réussis : ils sont renvoyés avec la liste de ceux à reprendre.
   const pool = Math.max(1, Number(Deno.env.get("EXAM_CONCURRENCY") || 4));
-  type Done = { i: number; exercise?: ReturnType<typeof normalizeExamExercise>; usage?: { input_tokens: number | null; output_tokens: number | null }; error?: string; retryAfterMs?: number };
-  const done: Done[] = [];
+  const done: ExamDone[] = [];
   let next = 0;
   const worker = async () => {
     while (next < indexes.length) {
       const i = indexes[next++];
+      let d: ExamDone;
       try {
-        const { r } = await run(i);
-        if (r.refused) done.push({ i, error: "REFUSED" });
-        else if (r.truncated) done.push({ i, error: "TOO_LONG" });
-        else done.push({ i, exercise: normalizeExamExercise(JSON.parse(r.text), specs[i]), usage: r.usage });
+        const r = await run(i);
+        d = r.refused ? { i, error: "REFUSED" } : r.truncated ? { i, error: "TOO_LONG" } : { i, exercise: normalizeExamExercise(JSON.parse(r.text), specs[i]), usage: r.usage };
       } catch (e) {
         console.error(`teacher-ai exam ${i + 1}:`, e);
         const code = e instanceof AiError
           ? e.code === "AI_QUOTA" ? "AI_QUOTA" : e.status === 504 ? "AI_TIMEOUT" : [429, 503, 529].includes(e.status) ? "AI_BUSY" : "AI_ERROR"
           : "AI_ERROR";
-        done.push({ i, error: code, retryAfterMs: e instanceof AiError ? e.retryAfterMs : undefined });
+        d = { i, error: code, retryAfterMs: e instanceof AiError ? e.retryAfterMs : undefined };
       }
+      done.push(d);
+      if (onDone) await Promise.resolve(onDone(d)).catch((e) => console.error("teacher-ai job:", e));
     }
   };
   await Promise.all(Array.from({ length: Math.min(pool, indexes.length) }, worker));
+  return done;
+}
+
+async function examGuard(admin: any, caller: any, uid: string) {
+  const { data: allowed, error: permErr } = await caller.rpc("has_permission", { p_key: "ai.exam_generator" });
+  if (!permErr && allowed === false) return json({ error: "PERMISSION_DENIED" }, 403);
+  const since = new Date(Date.now() - 24 * 3600 * 1000).toISOString();
+  const { count, error: cntErr } = await admin.from("ai_usage").select("id", { count: "exact", head: true }).eq("user_id", uid).eq("kind", "exam").gte("created_at", since);
+  if (!cntErr && (count || 0) >= DAILY_LIMIT.exam) return json({ error: "DAILY_LIMIT" }, 429);
+  return null;
+}
+
+async function examAi(admin: any, caller: any, uid: string, body: any, provider: string, apiKey: string, deadline: number) {
+  const denied = await examGuard(admin, caller, uid);
+  if (denied) return denied;
+  const prep = prepareExam(body);
+  if ("error" in prep) return json({ error: prep.error }, 400);
+  const { specs } = prep;
+  // only : régénérer un seul exercice (index) ; indexes : reprendre les exercices qui ont échoué
+  const valid = (x: unknown) => Number.isInteger(x) && (x as number) >= 0 && (x as number) < specs.length;
+  const only = valid(body?.only) ? body.only as number : null;
+  const wanted = Array.isArray(body?.indexes) ? [...new Set((body.indexes as unknown[]).filter(valid) as number[])] : [];
+  const indexes = only !== null ? [only] : wanted.length ? wanted : specs.map((_, i) => i);
+  const done = await runExamExercises(body, prep, indexes, provider, apiKey, deadline);
   const ok = done.filter((d) => d.exercise).sort((a, b) => a.i - b.i);
   const failed = done.filter((d) => d.error).sort((a, b) => a.i - b.i).map((d) => ({ index: d.i, error: d.error!, retry_after_ms: d.retryAfterMs ?? null }));
   if (!ok.length) {
@@ -724,6 +745,93 @@ async function examAi(admin: any, caller: any, uid: string, body: any, provider:
   }
   if (countIt) await admin.from("ai_usage").insert({ user_id: uid, kind: "exam", ...usage }).then(() => undefined, () => undefined);
   return json({ exam: { exercises: ok.map((d) => ({ index: d.i, ...d.exercise! })) }, failed });
+}
+
+// ---- Génération suivie sur le serveur (table ai_exam_jobs) ----
+// L'appli démarre une tâche (exam_job_start) et lit son avancement dans la table : le professeur
+// retrouve le même avancement après un rafraîchissement, dans un autre onglet ou sur un autre appareil.
+// Les exercices refusés pour la limite par minute sont repris (exam_job_resume) après le délai demandé.
+const JOB_MAX_ROUNDS = 4;
+const JOB_STALE_MS = 170_000;
+
+async function runExamJob(admin: any, jobId: string, body: any, indexes: number[], round: number, provider: string, apiKey: string, deadline: number) {
+  try {
+    const prep = prepareExam(body);
+    if ("error" in prep) {
+      await admin.from("ai_exam_jobs").update({ status: "failed", error: prep.error, model: null, finished_at: new Date().toISOString(), updated_at: new Date().toISOString() }).eq("id", jobId);
+      return;
+    }
+    const { data: row } = await admin.from("ai_exam_jobs").select("exercises").eq("id", jobId).maybeSingle();
+    const exercises: any[] = Array.from({ length: prep.specs.length }, (_, i) => (Array.isArray(row?.exercises) ? row.exercises[i] ?? null : null));
+    let chain = Promise.resolve();
+    const done = await runExamExercises(body, prep, indexes, provider, apiKey, deadline, (d) => {
+      if (!d.exercise) return;
+      exercises[d.i] = d.exercise;
+      const snapshot = exercises.slice();
+      chain = chain.then(() => admin.from("ai_exam_jobs").update({ exercises: snapshot, updated_at: new Date().toISOString() }).eq("id", jobId)).then(() => undefined);
+      return chain;
+    });
+    await chain;
+    const failed = done.filter((d) => d.error).map((d) => ({ index: d.i, error: d.error!, retry_after_ms: d.retryAfterMs ?? null }));
+    const missing = exercises.map((e, i) => (e ? -1 : i)).filter((i) => i >= 0);
+    const retry = failed.filter((f) => f.error === "AI_BUSY" || f.error === "AI_TIMEOUT");
+    const now = Date.now();
+    const patch: Record<string, unknown> = { failed, updated_at: new Date(now).toISOString() };
+    if (!missing.length) Object.assign(patch, { status: "done", model: null, finished_at: patch.updated_at, error: null });
+    else if (retry.length && round + 1 < JOB_MAX_ROUNDS) {
+      const wait = Math.min(65000, Math.max(12000, ...retry.map((f) => f.retry_after_ms || 0)));
+      Object.assign(patch, { status: "waiting", retry_at: new Date(now + wait).toISOString(), error: retry[0].error });
+    } else Object.assign(patch, { status: exercises.some(Boolean) ? "done" : "failed", model: null, finished_at: patch.updated_at, error: failed[0]?.error || "AI_ERROR" });
+    await admin.from("ai_exam_jobs").update(patch).eq("id", jobId);
+    const usage = {
+      input_tokens: done.reduce((n, d) => n + (d.usage?.input_tokens || 0), 0),
+      output_tokens: done.reduce((n, d) => n + (d.usage?.output_tokens || 0), 0),
+    };
+    if (round === 0) await admin.from("ai_usage").insert({ user_id: body.__uid, kind: "exam", ...usage }).then(() => undefined, () => undefined);
+  } catch (e) {
+    console.error("teacher-ai job:", e);
+    await admin.from("ai_exam_jobs").update({ status: "waiting", retry_at: new Date(Date.now() + 15000).toISOString(), error: "AI_ERROR", updated_at: new Date().toISOString() }).eq("id", jobId).then(() => undefined, () => undefined);
+  }
+}
+
+function background(p: Promise<unknown>) {
+  const rt = (globalThis as any).EdgeRuntime;
+  if (rt?.waitUntil) rt.waitUntil(p);
+}
+
+async function examJobStart(admin: any, caller: any, uid: string, body: any, provider: string, apiKey: string, deadline: number) {
+  const denied = await examGuard(admin, caller, uid);
+  if (denied) return denied;
+  const prep = prepareExam(body);
+  if ("error" in prep) return json({ error: prep.error }, 400);
+  const { model, docs, setup, scope, ...request } = body || {};
+  const { data: job, error } = await admin.from("ai_exam_jobs").insert({
+    user_id: uid, room_id: /^[0-9a-f-]{36}$/i.test(String(body?.room_id || "")) ? body.room_id : null,
+    scope: String(scope || "").slice(0, 80), status: "running", total: prep.specs.length,
+    request, setup: setup ?? null, model: { model: model || [], docs: docs || [] },
+    exercises: prep.specs.map(() => null),
+  }).select("id").single();
+  if (error || !job) return json({ error: "JOB_UNAVAILABLE" }, 503);
+  background(runExamJob(admin, job.id, { ...body, __uid: uid }, prep.specs.map((_, i) => i), 0, provider, apiKey, deadline));
+  return json({ job_id: job.id });
+}
+
+async function examJobResume(admin: any, uid: string, body: any, provider: string, apiKey: string, deadline: number) {
+  const id = String(body?.job_id || "");
+  const { data: job } = await admin.from("ai_exam_jobs").select("id, user_id, status, retry_at, updated_at, rounds, request, model, exercises").eq("id", id).maybeSingle();
+  if (!job || job.user_id !== uid) return json({ error: "ACCESS_DENIED" }, 403);
+  const now = Date.now();
+  const due = job.status === "waiting" && (!job.retry_at || Date.parse(job.retry_at) <= now + 1500);
+  const stale = job.status === "running" && Date.parse(job.updated_at) < now - JOB_STALE_MS;
+  if (!due && !stale) return json({ status: job.status });
+  // Une seule reprise à la fois, même si plusieurs onglets ou appareils la demandent
+  const { data: claimed } = await admin.from("ai_exam_jobs").update({ status: "running", rounds: (job.rounds || 0) + 1, updated_at: new Date().toISOString() })
+    .eq("id", id).eq("status", job.status).eq("updated_at", job.updated_at).select("id").maybeSingle();
+  if (!claimed) return json({ status: "running" });
+  const full = { ...(job.request || {}), model: job.model?.model || [], docs: job.model?.docs || [], __uid: uid };
+  const missing = (Array.isArray(job.exercises) ? job.exercises : []).map((e: unknown, i: number) => (e ? -1 : i)).filter((i: number) => i >= 0);
+  background(runExamJob(admin, id, full, missing, (job.rounds || 0) + 1, provider, apiKey, deadline));
+  return json({ status: "running" });
 }
 
 Deno.serve(async (req) => {
@@ -757,6 +865,8 @@ Deno.serve(async (req) => {
     if (prof?.role !== "professor") return json({ error: "PROFESSORS_ONLY" }, 403);
     if (body?.action === "exam") return await examAi(admin, caller, uid, body, provider, apiKey, deadline);
     if (body?.action === "exam_model") return await examModelAi(admin, caller, uid, body, provider, apiKey, deadline);
+    if (body?.action === "exam_job_start") return await examJobStart(admin, caller, uid, body, provider, apiKey, deadline);
+    if (body?.action === "exam_job_resume") return await examJobResume(admin, uid, body, provider, apiKey, deadline);
 
     if (body?.material_id && body?.action === "omr") delete body.material_id;
     const action = body?.action;

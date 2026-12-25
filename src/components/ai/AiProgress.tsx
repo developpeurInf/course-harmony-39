@@ -1,7 +1,7 @@
 /**
  * Avancement d'une génération IA : barre, secondes écoulées et étapes cochées.
- * L'avancement est estimé d'après le temps écoulé (la fonction teacher-ai répond en une fois) :
- * la barre tend vers 95 % autour de la durée attendue, puis passe à 100 % à la réception.
+ * Sans `pct`, l'avancement est estimé d'après le temps écoulé : la barre tend vers 95 % autour de
+ * la durée attendue, puis passe à 100 % à la réception. Avec `pct`, la barre suit l'avancement réel.
  */
 import { useEffect, useState } from "react";
 import { Check, Loader2, Sparkles } from "lucide-react";
@@ -20,7 +20,7 @@ export function useElapsed(startedAt: number | null) {
 }
 
 export function AiProgress({
-  elapsed, finishing, expected, title, stages, note, lateLabel, className,
+  elapsed, finishing, expected, title, stages, note, lateLabel, className, pct: real, compact,
 }: {
   elapsed: number;
   finishing: boolean;
@@ -32,11 +32,15 @@ export function AiProgress({
   note?: string;
   lateLabel?: string;
   className?: string;
+  /** avancement réel (0 à 100), quand il est connu */
+  pct?: number;
+  /** version réduite, dans une section de formulaire */
+  compact?: boolean;
 }) {
-  const pct = finishing ? 100 : Math.min(95, Math.round(95 * (1 - Math.exp((-2.3 * elapsed) / expected))));
+  const pct = finishing ? 100 : real != null ? Math.max(0, Math.min(99, Math.round(real))) : Math.min(95, Math.round(95 * (1 - Math.exp((-2.3 * elapsed) / expected))));
   const current = stages.reduce((acc, s, i) => (pct >= s.at ? i : acc), 0);
   return (
-    <div className={cn("mx-auto flex max-w-md flex-col gap-4 py-12", className)}>
+    <div className={cn(compact ? "flex flex-col gap-3" : "mx-auto flex max-w-md flex-col gap-4 py-12", className)}>
       <div className="flex items-center gap-2 text-sm font-medium"><Sparkles className="h-4 w-4 text-muted-foreground" />{title}</div>
       <div>
         <div className="h-2.5 overflow-hidden rounded-full bg-muted" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct}>
@@ -47,7 +51,7 @@ export function AiProgress({
           <span>{Math.floor(elapsed)} s{!finishing && elapsed > expected && lateLabel ? ` · ${lateLabel}` : ""}</span>
         </div>
       </div>
-      <ul className="space-y-2 text-sm">
+      <ul className={cn("space-y-2", compact ? "text-xs" : "text-sm")}>
         {stages.map((s, i) => (
           <li key={i} className={cn("flex items-center gap-2", i > current && "text-muted-foreground/60")}>
             {i < current ? (

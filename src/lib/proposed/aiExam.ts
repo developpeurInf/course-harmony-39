@@ -8,6 +8,7 @@
  * fonctions, valeurs et paramètres changés.
  */
 import { callTeacherAi } from "@/lib/teacherAi";
+import { supabase } from "@/integrations/supabase/client";
 import { loadKatex, renderLatexToString, splitMath } from "@/lib/mathRender";
 import { PDF_SCRIPT } from "./examPdfScript";
 import { scale } from "./examGen";
@@ -121,14 +122,91 @@ export async function readModelFile(file: File): Promise<ModelFile> {
 export interface AiExamFailure { index: number; error: string; retry_after_ms: number | null }
 
 /** Exercices créés, et ceux qui ont échoué (limite de demandes, délai…) à reprendre */
-export async function generateAiExam(r: AiExamRequest): Promise<{ exercises: (AiExercise & { index: number })[]; failed: AiExamFailure[] }> {
-  const res = await callTeacherAi<{ exam: { exercises: (AiExercise & { index: number })[] }; failed?: AiExamFailure[] }>({
-    action: "exam", language: r.language, level: r.level, subject: r.subject, exam_type: r.examType,
+function examBody(r: AiExamRequest) {
+  return {
+    language: r.language, level: r.level, subject: r.subject, exam_type: r.examType,
     chapters: r.chapters, notes: r.notes || "", docs: r.docs || [], only: r.only, indexes: r.indexes, resume: r.resume,
     model: r.model?.length ? r.model.map(({ mime, data }) => ({ mime, data })) : undefined,
     exercises: r.exercises.map((e) => ({ type: e.type, easy: e.easy, medium: e.medium, hard: e.hard, chapters: e.chapters, model: r.model?.length ? e.model ?? null : null })),
-  });
+  };
+}
+
+export async function generateAiExam(r: AiExamRequest): Promise<{ exercises: (AiExercise & { index: number })[]; failed: AiExamFailure[] }> {
+  const res = await callTeacherAi<{ exam: { exercises: (AiExercise & { index: number })[] }; failed?: AiExamFailure[] }>({ action: "exam", ...examBody(r) });
   return { exercises: res.exam?.exercises || [], failed: res.failed || [] };
+}
+
+// ---------- génération suivie sur le serveur (table ai_exam_jobs) ----------
+// La génération continue sur le serveur : le professeur retrouve le même avancement après un
+// rafraîchissement, dans un autre onglet ou sur un autre appareil. Chaque ligne est aussi
+// gardée comme historique des sujets générés pour la classe.
+export type ExamJobStatus = "running" | "waiting" | "done" | "failed";
+/** réglages de la génération, pour rouvrir le sujet tel quel sur n'importe quel appareil */
+export interface ExamJobSetup {
+  chapters: string[];
+  chapterTitles?: string[];
+  specs: AiExSpec[];
+  lang: ExamLang;
+  notes?: string;
+  kind?: string;
+  number?: number;
+  modelTitle?: string | null;
+  modelChapters?: string[];
+  custom?: (number[] | null)[];
+  lines?: (number[] | null)[];
+}
+export interface ExamJob {
+  id: string;
+  room_id: string | null;
+  scope: string;
+  status: ExamJobStatus;
+  total: number;
+  rounds: number;
+  setup: ExamJobSetup | null;
+  exercises: (AiExercise | null)[];
+  failed: AiExamFailure[];
+  error: string | null;
+  retry_at: string | null;
+  created_at: string;
+  updated_at: string;
+  finished_at: string | null;
+}
+const JOB_COLS = "id, room_id, scope, status, total, rounds, setup, exercises, failed, error, retry_at, created_at, updated_at, finished_at";
+// table récente : pas encore dans les types générés de Supabase
+const jobs = () => (supabase as any).from("ai_exam_jobs");
+
+export async function startExamJob(r: AiExamRequest, opts: { scope: string; roomId?: string | null; setup: ExamJobSetup }): Promise<string> {
+  const res = await callTeacherAi<{ job_id: string }>({ action: "exam_job_start", ...examBody(r), scope: opts.scope, room_id: opts.roomId || null, setup: opts.setup });
+  if (!res?.job_id) throw new Error("AI_ERROR");
+  return res.job_id;
+}
+
+/** relance une tâche en attente (limite par minute) ou bloquée ; sans effet si elle tourne déjà */
+export async function resumeExamJob(id: string): Promise<void> {
+  await callTeacherAi({ action: "exam_job_resume", job_id: id });
+}
+
+export async function fetchExamJob(id: string): Promise<ExamJob | null> {
+  const { data } = await jobs().select(JOB_COLS).eq("id", id).maybeSingle();
+  return (data as ExamJob) || null;
+}
+
+/** sujets générés pour cette classe (ou ce niveau et cette matière), du plus récent au plus ancien */
+export async function listExamJobs(where: { roomId?: string | null; scope: string }, limit = 30): Promise<ExamJob[]> {
+  let q = jobs().select(JOB_COLS).order("created_at", { ascending: false }).limit(limit);
+  q = where.roomId ? q.eq("room_id", where.roomId) : q.eq("scope", where.scope);
+  const { data } = await q;
+  return (data as ExamJob[]) || [];
+}
+
+/** garde sur le serveur les retouches du professeur (barème, lignes, exercice régénéré) */
+export async function saveExamJob(id: string, patch: { setup?: ExamJobSetup; exercises?: (AiExercise | null)[] }): Promise<void> {
+  await jobs().update(patch).eq("id", id);
+}
+
+export async function deleteExamJob(id: string): Promise<boolean> {
+  const { error } = await jobs().delete().eq("id", id);
+  return !error;
 }
 
 /** PDF du site (résumés de cours) en base64, pour guider l'IA ; ignoré s'il est trop lourd */

@@ -6,9 +6,12 @@
  * l'en-tête (établissement, professeur, classe, durée…) et le barème sont réglés ici.
  * Exam modèle (facultatif) : un exam existant (PDF ou photos) est analysé pour pré-remplir les
  * exercices ; l'IA rédige alors des exercices semblables (mêmes questions, valeurs changées).
+ * La génération tourne sur le serveur (table ai_exam_jobs) : l'avancement reste visible après un
+ * rafraîchissement, dans un autre onglet ou sur un autre appareil, et chaque sujet généré est gardé
+ * dans l'historique de la classe.
  */
 import { useEffect, useMemo, useState, type ReactNode } from "react";
-import { ChevronDown, FileText, ImageIcon, Loader2, Minus, Plus, RefreshCw, ScanSearch, Sparkles, Trash2, Upload, X } from "lucide-react";
+import { ChevronDown, FileText, FolderOpen, History, ImageIcon, Loader2, Minus, Plus, RefreshCw, ScanSearch, Sparkles, Trash2, Upload, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Field, Section, Segmented, Tag, btn, inputCls, textareaCls } from "@/components/page/PageKit";
 import { toast } from "sonner";
@@ -21,8 +24,9 @@ import { currentSchoolYear } from "@/lib/proposed/examGen";
 import { LEVELS, SUBJECTS, type LevelKey, type SubjectKey } from "@/lib/proposed/catalog";
 import type { NumberedChapter } from "@/lib/proposed/order";
 import {
-  analyzeExamModel, defaultLines, fetchPdfBase64, finalScore, fitToSpec, generateAiExam, minTotal, openAiExam, readModelFile, rescalePoints,
-  type AiExSpec, type AiExType, type AiExercise, type ExamHeader, type ExamLang, type ExamModelInfo, type ModelFile,
+  analyzeExamModel, defaultLines, deleteExamJob, fetchExamJob, fetchPdfBase64, finalScore, fitToSpec, generateAiExam, listExamJobs, minTotal, openAiExam,
+  readModelFile, rescalePoints, resumeExamJob, saveExamJob, startExamJob,
+  type AiExSpec, type AiExType, type AiExercise, type ExamHeader, type ExamJob, type ExamJobSetup, type ExamLang, type ExamModelInfo, type ModelFile,
 } from "@/lib/proposed/aiExam";
 
 interface Props {
@@ -32,6 +36,8 @@ interface Props {
   teacher?: string | null;
   school?: string | null;
   roomName?: string;
+  /** classe : l'historique des sujets générés lui est rattaché */
+  roomId?: string;
 }
 
 const HEADER_KEY = "aiExam:header";
@@ -45,13 +51,13 @@ const DEFAULT_SPECS: AiExSpec[] = [
   { type: "open", easy: 1, medium: 2, hard: 1, chapters: [] },
 ];
 
-interface Saved { chapters: string[]; specs: AiExSpec[]; lang: ExamLang; exercises: AiExercise[]; custom?: (number[] | null)[]; lines?: (number[] | null)[] }
+interface Saved { chapters: string[]; specs: AiExSpec[]; lang: ExamLang; exercises: AiExercise[]; custom?: (number[] | null)[]; lines?: (number[] | null)[]; jobId?: string; savedAt?: number }
 type Layout = { pages: number; answerLines: boolean };
 
 function load<T>(k: string): T | null { try { const v = localStorage.getItem(k); return v ? (JSON.parse(v) as T) : null; } catch { return null; } }
 function save(k: string, v: unknown) { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* stockage plein */ } }
 
-export function AiExamBuilder({ level, subject, chapters, teacher, school, roomName }: Props) {
+export function AiExamBuilder({ level, subject, chapters, teacher, school, roomName, roomId }: Props) {
   const { language } = useLanguage();
   const L = (v: [string, string, string]) => (language === "ar" ? v[1] : language === "en" ? v[2] : v[0]);
   const tr = (fr: string, ar: string, en: string) => L([fr, ar, en]);
@@ -87,7 +93,16 @@ export function AiExamBuilder({ level, subject, chapters, teacher, school, roomN
   const [modelFiles, setModelFiles] = useState<ModelFile[]>([]);
   const [modelInfo, setModelInfo] = useState<ExamModelInfo | null>(null);
   const [modelBusy, setModelBusy] = useState(false);
+  const [modelStartedAt, setModelStartedAt] = useState<number | null>(null);
   const elapsed = useElapsed(startedAt);
+  const modelElapsed = useElapsed(modelStartedAt);
+  // génération suivie sur le serveur, sujet affiché (pour enregistrer les retouches) et historique de la classe
+  const [jobId, setJobId] = useState<string | null>(null);
+  const [job, setJob] = useState<ExamJob | null>(null);
+  const [active, setActive] = useState<{ id: string; setup: ExamJobSetup } | null>(null);
+  const [history, setHistory] = useState<ExamJob[]>([]);
+  const [showAll, setShowAll] = useState(false);
+  const scope = `${level}:${subject}`;
 
   // établissement et professeur arrivent après le premier rendu
   useEffect(() => { if (school) setHeader((h) => ({ ...h, school: h.school || school })); }, [school]);
@@ -104,7 +119,25 @@ export function AiExamBuilder({ level, subject, chapters, teacher, school, roomN
     const s = load<Saved>(LAST_KEY(level, subject));
     if (s?.exercises?.length) { setPicked(s.chapters); setSpecs(s.specs); setLang(s.lang); setExercises(s.exercises); setCustom(s.custom || []); setLines(s.lines || []); }
     else { setPicked([]); setSpecs(DEFAULT_SPECS); setExercises(null); setCustom([]); setLines([]); }
-  }, [level, subject]);
+    setActive(null); setJobId(null); setJob(null); setStartedAt(null);
+    if (!level || !subject) { setHistory([]); return; }
+    // côté serveur : une génération en cours (lancée ici ou sur un autre appareil) ou un sujet plus récent
+    let gone = false;
+    listExamJobs({ roomId, scope }).then((list) => {
+      if (gone) return;
+      setHistory(list);
+      const last = list[0];
+      if (!last || Date.now() - Date.parse(last.created_at) > 6 * 3600 * 1000) {
+        if (s?.jobId) { const j = list.find((x) => x.id === s.jobId); if (j?.setup) setActive({ id: j.id, setup: j.setup }); }
+        return;
+      }
+      if (last.status === "running" || last.status === "waiting") attachJob(last);
+      else if (last.status === "done" && (last.id === s?.jobId || Date.parse(last.finished_at || last.updated_at) > (s?.savedAt || 0))) applyJob(last, false);
+      else if (s?.jobId) { const j = list.find((x) => x.id === s.jobId); if (j?.setup) setActive({ id: j.id, setup: j.setup }); }
+    }).catch(() => undefined);
+    return () => { gone = true; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [level, subject, roomId]);
 
   const pickedChapters = useMemo(() => chapters.filter((c) => picked.includes(c.id)), [chapters, picked]);
   const chapterTitles = pickedChapters.map((c) => c.title);
@@ -112,7 +145,16 @@ export function AiExamBuilder({ level, subject, chapters, teacher, school, roomN
   const totalQuestions = specs.reduce((a, s) => a + s.easy + s.medium + s.hard, 0);
   const score = useMemo(() => (exercises ? finalScore(exercises, specs, header.total, custom) : null), [exercises, specs, header.total, custom]);
   const linesFor = (i: number) => (exercises && exercises[i]?.type === "open" ? (lines[i] && lines[i]!.length === exercises[i].questions.length ? lines[i]! : exercises[i].questions.map(defaultLines)) : []);
-  const persist = (next: Partial<Saved>) => save(LAST_KEY(level, subject), { chapters: picked, specs, lang, exercises: exercises || [], custom, lines, ...next } satisfies Saved);
+  const persist = (next: Partial<Saved>) => {
+    const v = { chapters: picked, specs, lang, exercises: exercises || [], custom, lines, ...next, jobId: active?.id, savedAt: Date.now() } satisfies Saved;
+    save(LAST_KEY(level, subject), v);
+    // retouches (barème, lignes, exercice régénéré) gardées avec le sujet dans l'historique
+    if (active) {
+      const setup = { ...active.setup, custom: v.custom || [], lines: v.lines || [] };
+      setActive({ id: active.id, setup });
+      void saveExamJob(active.id, { setup, exercises: v.exercises }).catch(() => undefined);
+    }
+  };
   const setQPoints = (i: number, j: number, v: number) => {
     if (!score) return;
     const next = score.qPts.map((q, k) => (k === i ? q.map((x, m) => (m === j ? v : x)) : custom[k] || null));
@@ -131,6 +173,75 @@ export function AiExamBuilder({ level, subject, chapters, teacher, school, roomN
   };
   const busy = startedAt !== null;
 
+  // ---------- génération suivie sur le serveur ----------
+  const refreshHistory = () => { if (level && subject) void listExamJobs({ roomId, scope }).then(setHistory).catch(() => undefined); };
+  const attachJob = (j: ExamJob) => {
+    setJob(j); setJobId(j.id); setFinishing(false);
+    setStartedAt(Math.min(Date.now(), Date.parse(j.created_at) || Date.now()));
+  };
+  /** affiche un sujet généré (fin de génération, autre appareil ou historique) avec ses réglages */
+  const applyJob = (j: ExamJob, announce: boolean) => {
+    const st = j.setup;
+    if (!st?.specs?.length) return;
+    const list: AiExercise[] = st.specs.map((sp, i) => fitToSpec(j.exercises?.[i] || { type: sp.type, title: "", intro: "", questions: [] }, sp));
+    const c = st.custom || [];
+    const l = st.lines || [];
+    setPicked(st.chapters || []); setSpecs(st.specs); setLang(st.lang); setNotes(st.notes || "");
+    if (st.kind === "ds" || st.kind === "dm" || st.kind === "cc") setHeader((h) => ({ ...h, kind: st.kind as ExamHeader["kind"], number: st.number || h.number }));
+    setExercises(list); setCustom(c); setLines(l); setActive({ id: j.id, setup: st });
+    save(LAST_KEY(level, subject), { chapters: st.chapters || [], specs: st.specs, lang: st.lang, exercises: list, custom: c, lines: l, jobId: j.id, savedAt: Date.now() } satisfies Saved);
+    const empty = list.filter((e) => !e.questions.length).length;
+    if (announce && empty) toast.warning(tr(
+      `${empty} exercice(s) n'ont pas pu être créés (${aiErrorMessage(j.error || "AI_ERROR", tr)}) Les autres sont gardés : utilisez « Régénérer » sur la ligne vide.`,
+      `تعذر إنشاء ${empty} تمرين. الباقي محفوظ: استعمل «إعادة التوليد» على السطر الفارغ.`,
+      `${empty} exercise(s) could not be created. The others are kept: use Regenerate on the empty row.`,
+    ), { duration: 10000 });
+  };
+  const finishJob = (j: ExamJob) => {
+    setFinishing(true);
+    if (j.exercises?.some(Boolean)) applyJob(j, true);
+    else toast.error(aiErrorMessage(j.error || "AI_ERROR", tr));
+    setJobId(null); setJob(null); setStartedAt(null);
+    refreshHistory();
+  };
+  // Lecture de l'avancement toutes les 2 s ; après la limite par minute de l'IA, la reprise est
+  // demandée au serveur (une seule reprise est faite, même si plusieurs onglets la demandent).
+  useEffect(() => {
+    if (!jobId) return;
+    let stop = false;
+    let resuming = false;
+    const tick = async () => {
+      if (stop) return;
+      const j = await fetchExamJob(jobId).catch(() => null);
+      if (stop || !j) return;
+      if (j.status === "done" || j.status === "failed") { stop = true; finishJob(j); return; }
+      setJob(j);
+      const due = j.status === "waiting" && (!j.retry_at || Date.parse(j.retry_at) <= Date.now());
+      const stale = j.status === "running" && Date.now() - Date.parse(j.updated_at) > 175_000;
+      if ((due || stale) && !resuming) {
+        resuming = true;
+        void resumeExamJob(j.id).catch(() => undefined).finally(() => { resuming = false; });
+      }
+    };
+    void tick();
+    const id = window.setInterval(() => void tick(), 2000);
+    return () => { stop = true; window.clearInterval(id); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [jobId]);
+
+  const openFromHistory = (j: ExamJob) => {
+    if (busy) return;
+    applyJob(j, false);
+    toast.success(tr("Sujet rouvert : il est affiché plus bas.", "تم فتح الموضوع أسفله.", "Paper reopened below."));
+    window.setTimeout(() => document.getElementById("ai-exam-result")?.scrollIntoView({ behavior: "smooth", block: "start" }), 50);
+  };
+  const removeFromHistory = async (j: ExamJob) => {
+    if (!window.confirm(tr("Supprimer ce sujet de l'historique ?", "حذف هذا الموضوع من السجل؟", "Delete this paper from the history?"))) return;
+    if (!(await deleteExamJob(j.id))) { toast.error(tr("Suppression impossible.", "تعذر الحذف.", "Could not delete.")); return; }
+    setHistory((h) => h.filter((x) => x.id !== j.id));
+    if (active?.id === j.id) setActive(null);
+  };
+
   const setH = <K extends keyof ExamHeader>(k: K, v: ExamHeader[K]) => setHeader((h) => ({ ...h, [k]: v }));
   const setSpec = (i: number, patch: Partial<AiExSpec>) => setSpecs((s) => s.map((x, j) => (j === i ? { ...x, ...patch } : x)));
   const setCount = (n: number) => setSpecs((s) => {
@@ -138,6 +249,7 @@ export function AiExamBuilder({ level, subject, chapters, teacher, school, roomN
     if (k <= s.length) return s.slice(0, k);
     return [...s, ...Array.from({ length: k - s.length }, () => ({ type: "open" as AiExType, easy: 1, medium: 2, hard: 1, chapters: [], model: null }))];
   });
+  const addExercise = (type: AiExType) => setSpecs((s) => (s.length >= MAX_EX ? s : [...s, type === "open" ? { type, easy: 1, medium: 2, hard: 1, chapters: [], model: null } : { type, easy: 2, medium: 2, hard: 0, chapters: [], model: null }]));
   const toggleChapter = (id: string) => setPicked((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id]));
 
   const hasModel = modelFiles.length > 0;
@@ -212,7 +324,7 @@ export function AiExamBuilder({ level, subject, chapters, teacher, school, roomN
   const analyzeModel = async () => {
     if (!hasModel || modelBusy || busy) return;
     if (!accessStore.guard("ai.exam_generator")) return;
-    setModelBusy(true); setWaitNote(null);
+    setModelBusy(true); setWaitNote(null); setModelStartedAt(Date.now());
     try {
       let info: ExamModelInfo | null = null;
       for (let round = 0; round < 3 && !info; round++) {
@@ -236,71 +348,27 @@ export function AiExamBuilder({ level, subject, chapters, teacher, school, roomN
     } catch (e: any) {
       toast.error(aiErrorMessage(String(e?.message || ""), tr));
     } finally {
-      setModelBusy(false); setWaitNote(null);
+      setModelBusy(false); setWaitNote(null); setModelStartedAt(null);
     }
-  };
-
-  /** attente avant une reprise, avec compte à rebours affiché sous la progression */
-  const waitFor = async (ms: number, ready: number) => {
-    for (let left = Math.ceil(ms / 1000); left > 0; left--) {
-      setWaitNote(tr(
-        `Limite de demandes à l'IA atteinte (offre gratuite). Reprise automatique dans ${left} s : ${ready} exercice(s) sur ${specs.length} déjà prêts.`,
-        `تم بلوغ حد الطلبات. استئناف تلقائي بعد ${left} ث : ${ready} من ${specs.length} تمارين جاهزة.`,
-        `AI request limit reached. Resuming in ${left} s: ${ready} of ${specs.length} exercises ready.`,
-      ));
-      await new Promise((r) => setTimeout(r, 1000));
-    }
-    setWaitNote(null);
   };
 
   const generate = async () => {
     if (busy || invalid) return;
     if (!accessStore.guard("ai.exam_generator")) return;
-    setStartedAt(Date.now()); setFinishing(false); setWaitNote(null);
-    // Un appel par exercice côté serveur. Les exercices réussis sont gardés ; ceux qui ont échoué
-    // (limite de 5 demandes par minute de l'offre gratuite, délai dépassé) sont repris après le délai demandé.
-    const got = new Map<number, AiExercise>();
-    let todo = specs.map((_, i) => i);
-    let lastError = "";
+    setStartedAt(Date.now()); setFinishing(false); setWaitNote(null); setJob(null);
     try {
       const req = await request();
-      for (let round = 0; round < 4 && todo.length; round++) {
-        let wait = 0;
-        try {
-          const res = await generateAiExam(round ? { ...req, indexes: todo, resume: true } : req);
-          res.exercises.forEach((e) => got.set(e.index, e));
-          todo = todo.filter((i) => !got.has(i));
-          if (!todo.length) break;
-          const retry = res.failed.filter((f) => f.error === "AI_BUSY" || f.error === "AI_TIMEOUT");
-          lastError = res.failed[0]?.error || "AI_ERROR";
-          if (!retry.length) break;
-          wait = Math.max(0, ...retry.map((f) => f.retry_after_ms || 0));
-        } catch (e: any) {
-          lastError = String(e?.message || "");
-          if (lastError !== "AI_BUSY" && lastError !== "AI_TIMEOUT") break;
-          wait = Number(e?.retryAfterMs) || 0;
-        }
-        if (round === 3) break;
-        await waitFor(Math.min(65000, Math.max(wait, 12000)), got.size);
-      }
-      if (!got.size) {
-        toast.error(aiErrorMessage(lastError, tr));
-        return;
-      }
-      const list: AiExercise[] = specs.map((s, i) => fitToSpec(got.get(i) || { type: s.type, title: "", intro: "", questions: [] }, s));
-      setFinishing(true);
-      setExercises(list); setCustom([]); setLines([]);
-      save(LAST_KEY(level, subject), { chapters: picked, specs, lang, exercises: list, custom: [], lines: [] } satisfies Saved);
-      const empty = list.filter((e) => !e.questions.length).length;
-      if (empty) toast.warning(tr(
-        `${empty} exercice(s) n'ont pas pu être créés (${aiErrorMessage(lastError, tr)}) Les autres sont gardés : utilisez « Régénérer » sur la ligne vide.`,
-        `تعذر إنشاء ${empty} تمرين. الباقي محفوظ: استعمل «إعادة التوليد» على السطر الفارغ.`,
-        `${empty} exercise(s) could not be created. The others are kept: use Regenerate on the empty row.`,
-      ), { duration: 10000 });
+      const setup: ExamJobSetup = {
+        chapters: picked, chapterTitles: examChapters, specs, lang, notes, kind: header.kind, number: header.number,
+        modelTitle: modelInfo ? modelInfo.title || tr("Exam modèle", "الامتحان النموذجي", "Model exam") : null, modelChapters: modelInfo?.chapters || [],
+      };
+      // La génération continue sur le serveur ; l'avancement est lu dans la table (voir l'effet plus haut)
+      const id = await startExamJob(req, { scope, roomId, setup });
+      setJobId(id);
+      refreshHistory();
     } catch (e: any) {
       toast.error(aiErrorMessage(String(e?.message || ""), tr));
-    } finally {
-      setStartedAt(null); setWaitNote(null);
+      setStartedAt(null);
     }
   };
 
@@ -343,6 +411,14 @@ export function AiExamBuilder({ level, subject, chapters, teacher, school, roomN
     { value: "open", label: tr("À rédiger", "تمرين محرر", "Written") },
   ];
   const typeLabel = (t: AiExType) => TYPES.find((x) => x.value === t)!.label;
+  /** types d'exercices demandés dans les consignes pour l'IA mais absents du tableau */
+  const notesMissing = (() => {
+    const n = notes.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+    const asked: AiExType[] = [];
+    if (/vrai\s*(ou|\/|-)?\s*faux|true\s*(or|\/)\s*false|صحيح\s*(أو|ام|أم|\/)?\s*خطأ/.test(n)) asked.push("tf");
+    if (/\bqcm\b|choix multiples?|multiple choice|اختيار من متعدد/.test(n)) asked.push("qcm");
+    return asked.filter((t) => !specs.some((x) => x.type === t));
+  })();
   const fmtPts = (x: number) => (Number.isInteger(x) ? String(x) : String(x).replace(".", ","));
   const diffLabel = (d: "easy" | "medium" | "hard") => (d === "hard" ? tr("Difficile", "صعب", "Hard") : d === "medium" ? tr("Moyen", "متوسط", "Medium") : tr("Facile", "سهل", "Easy"));
   const kindLabel = (k: ExamHeader["kind"]) => (k === "ds" ? tr("Devoir surveillé", "فرض محروس", "In-class test") : k === "dm" ? tr("Devoir maison", "فرض منزلي", "Homework") : tr("Contrôle continu", "مراقبة مستمرة", "Continuous assessment"));
@@ -356,6 +432,28 @@ export function AiExamBuilder({ level, subject, chapters, teacher, school, roomN
     });
     return out;
   }, [chapters]);
+  // avancement réel : exercices déjà rédigés par le serveur (rédigés en parallèle, 4 à la fois)
+  const jobTotal = job?.total || specs.length;
+  const jobReady = job ? (job.exercises || []).filter(Boolean).length : 0;
+  const jobPct = (() => {
+    const time = 95 * (1 - Math.exp((-2.3 * elapsed) / (45 + 6 * jobTotal)));
+    const inFlight = Math.min(4, jobTotal - jobReady);
+    return Math.max((95 * jobReady) / jobTotal, Math.min(time, (95 * (jobReady + 0.85 * inFlight)) / jobTotal));
+  })();
+  const jobWait = job?.status === "waiting" && job.retry_at ? Math.max(0, Math.ceil((Date.parse(job.retry_at) - Date.now()) / 1000)) : null;
+  const jobNote = jobWait === null ? null : jobWait > 0
+    ? tr(`Limite de demandes à l'IA atteinte (offre gratuite). Reprise automatique dans ${jobWait} s : ${jobReady} exercice(s) sur ${jobTotal} déjà prêts.`,
+      `تم بلوغ حد الطلبات. استئناف تلقائي بعد ${jobWait} ث : ${jobReady} من ${jobTotal} تمارين جاهزة.`,
+      `AI request limit reached. Resuming in ${jobWait} s: ${jobReady} of ${jobTotal} exercises ready.`)
+    : tr("Reprise en cours…", "جار الاستئناف…", "Resuming…");
+  const statusOf = (j: ExamJob) => {
+    const got = (j.exercises || []).filter(Boolean).length;
+    if (j.status === "running" || j.status === "waiting") return { label: tr("En cours", "جار", "In progress"), cls: "bg-violet-100 text-violet-800" };
+    if (j.status === "failed" || !got) return { label: tr("Échec", "فشل", "Failed"), cls: "bg-rose-100 text-rose-800" };
+    if (got < j.total) return { label: tr(`${got} sur ${j.total} exercices`, `${got} من ${j.total}`, `${got} of ${j.total} exercises`), cls: "bg-amber-100 text-amber-900" };
+    return { label: tr("Terminé", "منجز", "Done"), cls: "bg-emerald-100 text-emerald-800" };
+  };
+  const fmtDate = (iso: string) => new Date(iso).toLocaleString(language === "ar" ? "ar-MA" : language === "en" ? "en-GB" : "fr-FR", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
   const counts = specs.reduce((a, s) => ({ easy: a.easy + s.easy, medium: a.medium + s.medium, hard: a.hard + s.hard }), { easy: 0, medium: 0, hard: 0 });
 
   return (
@@ -396,7 +494,19 @@ export function AiExamBuilder({ level, subject, chapters, teacher, school, roomN
                 )}
                 {!hasModel && <span className="text-xs text-muted-foreground">{tr("Un PDF (4 Mo au plus) ou jusqu'à 4 photos des pages.", "ملف PDF (4 م.ب على الأكثر) أو حتى 4 صور.", "One PDF (4 MB max) or up to 4 page photos.")}</span>}
               </div>
-              {modelBusy && <p className="text-xs text-muted-foreground" role="status">{waitNote || tr("Lecture du modèle : exercices, types et nombre de questions…", "قراءة النموذج…", "Reading the model…")}</p>}
+              {modelBusy && (
+                <div className="rounded-md border bg-muted/20 p-3" role="status">
+                  <AiProgress compact elapsed={modelElapsed} finishing={false} expected={25}
+                    title={tr("Analyse du modèle", "تحليل النموذج", "Analysing the model")}
+                    lateLabel={tr("encore un instant", "لحظة من فضلك", "almost there")}
+                    stages={[
+                      { at: 0, label: tr("Lecture du fichier", "قراءة الملف", "Reading the file") },
+                      { at: 30, label: tr("Repérage des exercices", "تحديد التمارين", "Finding the exercises") },
+                      { at: 65, label: tr("Types et nombre de questions", "الأنواع وعدد الأسئلة", "Types and number of questions") },
+                    ]}
+                    note={waitNote || undefined} />
+                </div>
+              )}
               {modelInfo && (
                 <div className="rounded-md border bg-muted/30">
                   <p className="border-b px-3 py-2 text-xs font-medium">
@@ -450,7 +560,9 @@ export function AiExamBuilder({ level, subject, chapters, teacher, school, roomN
 
           {/* 2. Exercices */}
           <Section index={3} title={tr("Exercices", "التمارين", "Exercises")}
-            description={tr("Pour chaque exercice : le type et le nombre de questions par niveau de difficulté.", "لكل تمرين: النوع وعدد الأسئلة حسب الصعوبة.", "Type and number of questions per difficulty.")}
+            description={tr("Le sujet contient exactement les exercices de ce tableau : leur nombre, leur type et le nombre de questions par niveau de difficulté. Les consignes pour l'IA précisent le contenu, pas le nombre d'exercices.",
+              "يحتوي الموضوع بالضبط على تمارين هذا الجدول: عددها ونوعها وعدد الأسئلة حسب الصعوبة.",
+              "The paper contains exactly the exercises in this table: their number, type and questions per difficulty. AI instructions shape the content, not the number of exercises.")}
             actions={<Counter value={specs.length} min={1} max={MAX_EX} onChange={setCount} label={tr("Nombre d'exercices", "عدد التمارين", "Number of exercises")} />}
             bodyClassName="p-0">
             <ol className="divide-y">
@@ -509,6 +621,15 @@ export function AiExamBuilder({ level, subject, chapters, teacher, school, roomN
                 );
               })}
             </ol>
+            <div className="flex flex-wrap items-center gap-2 border-t bg-muted/20 px-4 py-3">
+              <span className="me-1 text-xs text-muted-foreground">{tr("Ajouter un exercice :", "إضافة تمرين:", "Add an exercise:")}</span>
+              {TYPES.map((t) => (
+                <button key={t.value} type="button" onClick={() => addExercise(t.value)} disabled={specs.length >= MAX_EX} className={cn(btn.secondary, "h-8 gap-1 px-2.5 text-xs")}>
+                  <Plus className="h-3.5 w-3.5" />{t.label}
+                </button>
+              ))}
+              {specs.length >= MAX_EX && <span className="text-xs text-muted-foreground">{tr(`${MAX_EX} exercices au plus.`, `${MAX_EX} تمارين على الأكثر.`, `${MAX_EX} exercises at most.`)}</span>}
+            </div>
           </Section>
 
           {/* 3. En-tête */}
@@ -575,6 +696,17 @@ export function AiExamBuilder({ level, subject, chapters, teacher, school, roomN
               <Field label={tr("Consignes pour l'IA (facultatif)", "تعليمات للذكاء الاصطناعي (اختياري)", "Instructions for the AI (optional)")}>
                 <textarea value={notes} onChange={(e) => setNotes(e.target.value)} rows={2} maxLength={1000} placeholder={tr("Ex. : insister sur les limites en l'infini.", "مثال: التركيز على النهايات عند اللانهاية.", "e.g. focus on limits at infinity.")} className={textareaCls} />
               </Field>
+              {notesMissing.length > 0 && (
+                <div className="flex flex-wrap items-center gap-2 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900" role="status">
+                  <span className="min-w-0 flex-1">{tr(
+                    `Vos consignes parlent d'un exercice ${notesMissing.map(typeLabel).join(" et ")}, mais le tableau des exercices n'en contient pas : l'IA ne fait que les exercices du tableau.`,
+                    `تعليماتك تذكر تمرين ${notesMissing.map(typeLabel).join(" و ")} غير موجود في جدول التمارين.`,
+                    `Your instructions mention a ${notesMissing.map(typeLabel).join(" and ")} exercise, but the exercise table has none: the AI only writes the exercises in the table.`)}</span>
+                  {notesMissing.map((t) => (
+                    <button key={t} type="button" onClick={() => addExercise(t)} disabled={specs.length >= MAX_EX} className={cn(btn.secondary, "h-7 gap-1 px-2 text-xs")}><Plus className="h-3.5 w-3.5" />{typeLabel(t)}</button>
+                  ))}
+                </div>
+              )}
             </div>
           </Section>
         </div>
@@ -619,21 +751,21 @@ export function AiExamBuilder({ level, subject, chapters, teacher, school, roomN
 
       {busy && (
         <div className="rounded-lg border bg-card px-4">
-          <AiProgress className="py-6" elapsed={elapsed} finishing={finishing} expected={45 + 6 * specs.length}
+          <AiProgress className="py-6" elapsed={elapsed} finishing={finishing} expected={45 + 6 * jobTotal} pct={jobPct}
             title={tr("Rédaction du sujet", "تحرير الموضوع", "Writing the paper")}
             lateLabel={tr("encore un instant", "لحظة من فضلك", "almost there")}
             stages={[
-              { at: 0, label: tr("Lecture des cours choisis", "قراءة الدروس المختارة", "Reading the lessons") },
-              { at: 20, label: tr(`Rédaction des ${specs.length} exercices`, `تحرير ${specs.length} تمارين`, `Writing ${specs.length} exercises`) },
-              { at: 65, label: tr("Corrigés détaillés", "التصحيح المفصل", "Detailed solutions") },
-              { at: 88, label: tr("Barème et mise en page", "سلم التنقيط والتنسيق", "Marking scheme and layout") },
-            ]} />
-          {waitNote && <p className="mb-4 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900" role="status">{waitNote}</p>}
+              { at: 0, label: tr("Préparation : cours, modèle et consignes", "التحضير: الدروس والنموذج والتعليمات", "Preparing: lessons, model and instructions") },
+              { at: 6, label: tr(`Rédaction des exercices et des corrigés : ${jobReady} sur ${jobTotal} prêts`, `تحرير التمارين والتصحيح: ${jobReady} من ${jobTotal} جاهزة`, `Writing exercises and solutions: ${jobReady} of ${jobTotal} ready`) },
+              { at: 97, label: tr("Barème et mise en page", "سلم التنقيط والتنسيق", "Marking scheme and layout") },
+            ]}
+            note={tr("La génération continue sur le serveur : vous pouvez changer d'onglet, rafraîchir la page ou ouvrir l'application sur un autre appareil.", "يستمر التوليد على الخادم: يمكنك تغيير التبويب أو تحديث الصفحة أو فتح التطبيق على جهاز آخر.", "Generation continues on the server: you can switch tabs, refresh or open the app on another device.")} />
+          {jobNote && <p className="mb-4 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900" role="status">{jobNote}</p>}
         </div>
       )}
 
       {exercises && score && !busy && (
-        <Section title={tr("Sujet généré", "الموضوع المنجز", "Generated paper")}
+        <div id="ai-exam-result" className="scroll-mt-20"><Section title={tr("Sujet généré", "الموضوع المنجز", "Generated paper")}
           description={tr("Modifiez le barème et les lignes ci-dessous, puis ouvrez l'énoncé ou le corrigé pour l'enregistrer en PDF.", "عدل سلم التنقيط والأسطر ثم افتح الموضوع أو التصحيح لحفظه PDF.", "Adjust, then open the paper or the solutions and save as PDF.")}
           actions={<>
             <button type="button" onClick={() => print(false)} className={btn.secondary}><FileText className="h-4 w-4" />{tr("Énoncé", "الموضوع", "Paper")}</button>
@@ -748,6 +880,58 @@ export function AiExamBuilder({ level, subject, chapters, teacher, school, roomN
               </div>
             )}
           </div>
+        </Section></div>
+      )}
+
+      {history.length > 0 && (
+        <Section title={tr("Historique des sujets générés", "سجل المواضيع المنجزة", "Generated papers history")}
+          description={roomName ? tr(`Chaque génération pour ${roomName} est gardée, avec sa date, ses cours et ses exercices. Ouvrez un sujet pour le relire, l'imprimer ou le retoucher.`, `يتم حفظ كل موضوع منجز لـ ${roomName} مع تاريخه ودروسه وتمارينه.`, `Every paper generated for ${roomName} is kept with its date, lessons and exercises.`)
+            : tr("Chaque génération est gardée, avec sa date, ses cours et ses exercices.", "يتم حفظ كل موضوع منجز مع تاريخه ودروسه وتمارينه.", "Every generated paper is kept with its date, lessons and exercises.")}
+          actions={<History className="h-4 w-4 text-muted-foreground" />}
+          bodyClassName="p-0">
+          <ul className="divide-y">
+            {(showAll ? history : history.slice(0, 6)).map((j) => {
+              const st = statusOf(j);
+              const sp = j.setup?.specs || [];
+              const types = (["qcm", "tf", "open"] as AiExType[]).map((t) => ({ t, n: sp.filter((x) => x.type === t).length })).filter((x) => x.n);
+              const q = sp.reduce((a, x) => a + x.easy + x.medium + x.hard, 0);
+              const topics = j.setup?.chapterTitles?.length ? j.setup.chapterTitles : j.setup?.modelChapters || [];
+              const running = j.status === "running" || j.status === "waiting";
+              const shown = active?.id === j.id && !!exercises;
+              return (
+                <li key={j.id} className={cn("flex flex-wrap items-start gap-x-4 gap-y-2 px-4 py-3", shown && "bg-primary/5")}>
+                  <div className="min-w-0 flex-1 space-y-1">
+                    <p className="flex flex-wrap items-center gap-2 text-sm">
+                      <span className="font-medium">{fmtDate(j.created_at)}</span>
+                      <span className={cn("rounded px-1.5 py-0.5 text-[11px] font-medium", st.cls)}>{st.label}</span>
+                      {j.setup?.kind && <span className="text-xs text-muted-foreground">{kindLabel(j.setup.kind as ExamHeader["kind"])}{j.setup.number ? ` ${tr("n°", "رقم ", "No. ")}${j.setup.number}` : ""}</span>}
+                      {shown && <span className="text-xs font-medium text-primary">{tr("affiché", "معروض", "shown")}</span>}
+                    </p>
+                    <p className="text-xs text-muted-foreground">
+                      {sp.length} {tr("exercice(s)", "تمارين", "exercise(s)")} · {types.map((x) => `${x.n} ${typeLabel(x.t)}`).join(", ")} · {q} {tr("questions", "أسئلة", "questions")}
+                      {j.setup?.modelTitle ? ` · ${tr("d'après", "حسب", "based on")} « ${j.setup.modelTitle} »` : ""}
+                    </p>
+                    {topics.length > 0 && <p className="line-clamp-2 text-xs text-muted-foreground">{topics.join(" · ")}</p>}
+                  </div>
+                  <div className="flex shrink-0 items-center gap-1.5">
+                    {!running && (j.exercises || []).some(Boolean) && (
+                      <button type="button" onClick={() => openFromHistory(j)} disabled={busy} className={cn(btn.secondary, "h-8 gap-1 px-2.5 text-xs")}><FolderOpen className="h-3.5 w-3.5" />{tr("Ouvrir", "فتح", "Open")}</button>
+                    )}
+                    {!running && (
+                      <button type="button" onClick={() => void removeFromHistory(j)} aria-label={tr("Supprimer de l'historique", "حذف من السجل", "Delete from history")} className={cn(btn.icon, "hover:text-destructive")}><Trash2 className="h-4 w-4" /></button>
+                    )}
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+          {history.length > 6 && (
+            <div className="border-t px-4 py-2">
+              <button type="button" onClick={() => setShowAll((v) => !v)} className={cn(btn.ghost, "h-8 text-xs")}>
+                {showAll ? tr("Afficher moins", "عرض أقل", "Show less") : tr(`Afficher les ${history.length} sujets`, `عرض ${history.length} مواضيع`, `Show all ${history.length}`)}
+              </button>
+            </div>
+          )}
         </Section>
       )}
     </div>

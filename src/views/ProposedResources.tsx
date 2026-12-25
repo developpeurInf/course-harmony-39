@@ -182,7 +182,7 @@ export default function ProposedResources({ kind }: { kind: ProposedKind }) {
               { value: "bank", label: tr("Banque d'exercices vérifiés", "بنك التمارين المراجعة", "Verified exercise bank") },
               { value: "docs", label: tr("Sujets prêts", "مواضيع جاهزة", "Ready-made papers") },
             ]} />
-          {examTab === "ai" && <AiExamBuilder level={level} subject={subject} chapters={order.chapters} teacher={user?.name} school={school} roomName={room?.name} />}
+          {examTab === "ai" && <AiExamBuilder level={level} subject={subject} chapters={order.chapters} teacher={user?.name} school={school} roomName={room?.name} roomId={room ? roomId : undefined} />}
           {examTab === "bank" && <ExamGenerator level={level} subject={subject} chapters={order.chapters} teacher={user?.name} school={school} roomName={room?.name} />}
         </div>
       )}
