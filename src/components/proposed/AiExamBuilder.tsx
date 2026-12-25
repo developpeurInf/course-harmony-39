@@ -311,33 +311,31 @@ export function AiExamBuilder({ level, subject, chapters, teacher, school, roomN
             description={tr("Pour chaque exercice : le type et le nombre de questions par niveau de difficulté.", "لكل تمرين: النوع وعدد الأسئلة حسب الصعوبة.", "Type and number of questions per difficulty.")}
             actions={<Counter value={specs.length} min={1} max={MAX_EX} onChange={setCount} label={tr("Nombre d'exercices", "عدد التمارين", "Number of exercises")} />}
             bodyClassName="p-0">
-            <div className="hidden grid-cols-[72px_minmax(250px,1fr)_repeat(3,96px)_80px_36px] items-center gap-3 border-b bg-muted/40 px-4 py-2 text-[11px] font-medium uppercase tracking-wide text-muted-foreground xl:grid">
-              <span>{tr("N°", "رقم", "No.")}</span><span>{tr("Type", "النوع", "Type")}</span>
-              <span className="text-center">{tr("Faciles", "سهلة", "Easy")}</span><span className="text-center">{tr("Moyennes", "متوسطة", "Medium")}</span><span className="text-center">{tr("Difficiles", "صعبة", "Hard")}</span>
-              <span className="text-center">{tr("Points", "النقط", "Points")}</span><span />
-            </div>
             <ol className="divide-y">
               {specs.map((s, i) => {
                 const n = s.easy + s.medium + s.hard;
                 return (
-                  <li key={i} className="space-y-3 px-4 py-3">
-                    <div className="flex flex-wrap items-center gap-3 xl:grid xl:grid-cols-[72px_minmax(250px,1fr)_repeat(3,96px)_80px_36px]">
-                      <span className="order-1 me-auto text-sm font-semibold xl:order-none xl:me-0">{tr("Ex.", "ت", "Ex.")} {i + 1}<span className={cn("block text-[11px] font-normal", n < 1 || n > MAX_Q ? "text-destructive" : "text-muted-foreground")}>{n} {tr("questions", "أسئلة", "questions")}</span></span>
-                      <Segmented size="sm" value={s.type} options={TYPES} onChange={(v) => setSpec(i, { type: v })} ariaLabel={tr("Type", "النوع", "Type")} className="order-3 w-full sm:w-auto xl:order-none [&>button]:flex-1 sm:[&>button]:flex-none" />
-                      <div className="order-4 grid w-full grid-cols-3 gap-3 xl:contents">
-                        <Counter value={s.easy} min={0} max={MAX_Q} onChange={(v) => setSpec(i, { easy: v })} label={tr("Faciles", "سهلة", "Easy")} tone="easy" />
-                        <Counter value={s.medium} min={0} max={MAX_Q} onChange={(v) => setSpec(i, { medium: v })} label={tr("Moyennes", "متوسطة", "Medium")} tone="medium" />
-                        <Counter value={s.hard} min={0} max={MAX_Q} onChange={(v) => setSpec(i, { hard: v })} label={tr("Difficiles", "صعبة", "Hard")} tone="hard" />
+                  <li key={i} className="space-y-3 px-4 py-4">
+                    <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+                      <div className="me-auto min-w-[5.5rem]">
+                        <p className="text-sm font-semibold">{tr("Exercice", "التمرين", "Exercise")} {i + 1}</p>
+                        <p className={cn("text-[11px]", n < 1 || n > MAX_Q ? "text-destructive" : "text-muted-foreground")}>{n} {tr("questions", "أسئلة", "questions")}</p>
                       </div>
-                      <label className="order-5 flex items-center gap-2 text-xs text-muted-foreground xl:order-none xl:block">
-                      <span className="xl:sr-only">{tr("Points", "النقط", "Points")}</span>
-                      <input type="number" min={0.5} step={0.5} value={s.points ?? ""} placeholder={tr("auto", "تلقائي", "auto")} aria-label={tr("Points de l'exercice", "نقط التمرين", "Exercise points")}
-                        onChange={(e) => setSpec(i, { points: e.target.value ? Math.max(0, Number(e.target.value)) : null })} className={cn(inputCls, "w-20 text-center xl:w-full")} />
+                      <Segmented size="sm" value={s.type} options={TYPES} onChange={(v) => setSpec(i, { type: v })} ariaLabel={tr("Type", "النوع", "Type")} className="order-last w-full sm:order-none sm:w-auto [&>button]:flex-1 sm:[&>button]:flex-none" />
+                      <button type="button" disabled={specs.length <= 1} onClick={() => setSpecs((x) => x.filter((_, j) => j !== i))} aria-label={tr("Supprimer l'exercice", "حذف التمرين", "Remove exercise")} className={cn(btn.icon, "hover:text-destructive")}><Trash2 className="h-4 w-4" /></button>
+                    </div>
+                    <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                      <Counter value={s.easy} min={0} max={MAX_Q} onChange={(v) => setSpec(i, { easy: v })} label={tr("Faciles", "سهلة", "Easy")} tone="easy" />
+                      <Counter value={s.medium} min={0} max={MAX_Q} onChange={(v) => setSpec(i, { medium: v })} label={tr("Moyennes", "متوسطة", "Medium")} tone="medium" />
+                      <Counter value={s.hard} min={0} max={MAX_Q} onChange={(v) => setSpec(i, { hard: v })} label={tr("Difficiles", "صعبة", "Hard")} tone="hard" />
+                      <label className="flex min-w-0 flex-col gap-1">
+                        <span className="text-[11px] text-muted-foreground">{tr("Points", "النقط", "Points")}</span>
+                        <input type="number" min={0.5} step={0.5} value={s.points ?? ""} placeholder={tr("auto", "تلقائي", "auto")} aria-label={tr("Points de l'exercice", "نقط التمرين", "Exercise points")}
+                          onChange={(e) => setSpec(i, { points: e.target.value ? Math.max(0, Number(e.target.value)) : null })} className={cn(inputCls, "h-8 w-full text-center")} />
                       </label>
-                      <button type="button" disabled={specs.length <= 1} onClick={() => setSpecs((x) => x.filter((_, j) => j !== i))} aria-label={tr("Supprimer l'exercice", "حذف التمرين", "Remove exercise")} className={cn(btn.icon, "order-2 justify-self-end hover:text-destructive xl:order-none")}><Trash2 className="h-4 w-4" /></button>
                     </div>
                     {pickedChapters.length > 1 && (
-                      <div className="flex flex-wrap items-center gap-1.5 xl:ps-[84px]">
+                      <div className="flex flex-wrap items-center gap-1.5 border-t border-dashed pt-3">
                         <span className="me-1 text-xs text-muted-foreground">{tr("Chapitres :", "الدروس:", "Chapters:")}</span>
                         <ScopeChip on={!s.chapters.length} onClick={() => setSpec(i, { chapters: [] })}>{tr("Tous", "الكل", "All")}</ScopeChip>
                         {pickedChapters.map((c) => {
@@ -599,9 +597,9 @@ export function AiExamBuilder({ level, subject, chapters, teacher, school, roomN
 function Counter({ value, min, max, onChange, label, tone }: { value: number; min: number; max: number; onChange: (n: number) => void; label: string; tone?: "easy" | "medium" | "hard" }) {
   const dot = tone === "easy" ? "bg-emerald-500" : tone === "medium" ? "bg-amber-500" : tone === "hard" ? "bg-rose-500" : "";
   return (
-    <div className="flex min-w-0 flex-col items-stretch gap-1 xl:items-center">
-      <span className={cn("flex items-center gap-1.5 text-[11px] text-muted-foreground", tone && "xl:sr-only")}>{tone && <span className={cn("h-1.5 w-1.5 rounded-full", dot)} />}{label}</span>
-      <div className="inline-flex h-8 items-stretch overflow-hidden rounded-md border border-input bg-background shadow-sm">
+    <div className="flex min-w-0 flex-col items-stretch gap-1">
+      <span className="flex items-center gap-1.5 text-[11px] text-muted-foreground">{tone && <span className={cn("h-1.5 w-1.5 rounded-full", dot)} />}{label}</span>
+      <div className="flex h-8 items-stretch overflow-hidden rounded-md border border-input bg-background shadow-sm">
         <button type="button" aria-label={`${label} −`} disabled={value <= min} onClick={() => onChange(Math.max(min, value - 1))} className="flex w-8 items-center justify-center text-muted-foreground hover:bg-muted disabled:opacity-40"><Minus className="h-3.5 w-3.5" /></button>
         <span className="flex min-w-[2rem] flex-1 items-center justify-center border-x text-sm font-medium tabular-nums">{value}</span>
         <button type="button" aria-label={`${label} +`} disabled={value >= max} onClick={() => onChange(Math.min(max, value + 1))} className="flex w-8 items-center justify-center text-muted-foreground hover:bg-muted disabled:opacity-40"><Plus className="h-3.5 w-3.5" /></button>
