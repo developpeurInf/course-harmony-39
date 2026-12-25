@@ -26,6 +26,13 @@ export interface LessonPlan {
   remediation: string;
 }
 
+/** Partie d'un cours proposée par l'IA (action course_parts) */
+export interface CoursePart {
+  course: string;
+  title: string;
+  details: string;
+}
+
 type Tr = (fr: string, ar: string, en: string) => string;
 
 /** Message lisible pour un code d'erreur renvoyé par la fonction */
@@ -71,6 +78,29 @@ export async function callTeacherAi<T>(body: Record<string, unknown>): Promise<T
   }
   if (data?.error) throw new Error(data.error);
   return data as T;
+}
+
+/**
+ * Appel avec reprise automatique, comme pour les exams : quand la limite de demandes par minute
+ * est atteinte (AI_BUSY) ou que l'IA est saturée (AI_TIMEOUT), on attend le délai demandé par
+ * Google (12 à 65 s) en affichant un compte à rebours via onWait, puis on réessaie. Le quota du
+ * jour épuisé (AI_QUOTA) et les autres erreurs sont renvoyés tout de suite.
+ */
+export async function callTeacherAiRetry<T>(body: Record<string, unknown>, onWait: (secondsLeft: number | null) => void, attempts = 3): Promise<T> {
+  for (let i = 0; ; i++) {
+    try {
+      return await callTeacherAi<T>(body);
+    } catch (e: any) {
+      const code = String(e?.message || "");
+      if (i >= attempts - 1 || (code !== "AI_BUSY" && code !== "AI_TIMEOUT")) throw e;
+      const ms = Math.min(65000, Math.max(Number(e?.retryAfterMs) || 0, 12000));
+      for (let left = Math.ceil(ms / 1000); left > 0; left--) {
+        onWait(left);
+        await new Promise((r) => setTimeout(r, 1000));
+      }
+      onWait(null);
+    }
+  }
 }
 
 /** Documents d'un cours utilisables par l'IA (PDF et images) */

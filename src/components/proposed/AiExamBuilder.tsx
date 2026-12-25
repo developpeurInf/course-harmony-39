@@ -4,9 +4,11 @@
  * le nombre d'exercices, puis pour chaque exercice le type (QCM, vrai ou faux, à rédiger) et le
  * nombre de questions faciles, moyennes et difficiles. L'IA rédige les exercices et leurs corrigés ;
  * l'en-tête (établissement, professeur, classe, durée…) et le barème sont réglés ici.
+ * Exam modèle (facultatif) : un exam existant (PDF ou photos) est analysé pour pré-remplir les
+ * exercices ; l'IA rédige alors des exercices semblables (mêmes questions, valeurs changées).
  */
 import { useEffect, useMemo, useState, type ReactNode } from "react";
-import { ChevronDown, FileText, Loader2, Minus, Plus, RefreshCw, Sparkles, Trash2 } from "lucide-react";
+import { ChevronDown, FileText, ImageIcon, Loader2, Minus, Plus, RefreshCw, ScanSearch, Sparkles, Trash2, Upload, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Field, Section, Segmented, Tag, btn, inputCls, textareaCls } from "@/components/page/PageKit";
 import { toast } from "sonner";
@@ -19,8 +21,8 @@ import { currentSchoolYear } from "@/lib/proposed/examGen";
 import { LEVELS, SUBJECTS, type LevelKey, type SubjectKey } from "@/lib/proposed/catalog";
 import type { NumberedChapter } from "@/lib/proposed/order";
 import {
-  defaultLines, fetchPdfBase64, finalScore, fitToSpec, generateAiExam, minTotal, openAiExam, rescalePoints,
-  type AiExSpec, type AiExType, type AiExercise, type ExamHeader, type ExamLang,
+  analyzeExamModel, defaultLines, fetchPdfBase64, finalScore, fitToSpec, generateAiExam, minTotal, openAiExam, readModelFile, rescalePoints,
+  type AiExSpec, type AiExType, type AiExercise, type ExamHeader, type ExamLang, type ExamModelInfo, type ModelFile,
 } from "@/lib/proposed/aiExam";
 
 interface Props {
@@ -81,6 +83,10 @@ export function AiExamBuilder({ level, subject, chapters, teacher, school, roomN
   const [waitNote, setWaitNote] = useState<string | null>(null);
   const [finishing, setFinishing] = useState(false);
   const [redoing, setRedoing] = useState<number | null>(null);
+  // Exam modèle (non mémorisé : fichiers trop lourds pour le stockage du navigateur)
+  const [modelFiles, setModelFiles] = useState<ModelFile[]>([]);
+  const [modelInfo, setModelInfo] = useState<ExamModelInfo | null>(null);
+  const [modelBusy, setModelBusy] = useState(false);
   const elapsed = useElapsed(startedAt);
 
   // établissement et professeur arrivent après le premier rendu
@@ -102,7 +108,7 @@ export function AiExamBuilder({ level, subject, chapters, teacher, school, roomN
 
   const pickedChapters = useMemo(() => chapters.filter((c) => picked.includes(c.id)), [chapters, picked]);
   const chapterTitles = pickedChapters.map((c) => c.title);
-  const examChapters = pickedChapters.map((c) => (lang === "ar" ? `الدرس ${c.num} : ${c.title}` : `Ch. ${c.num} · ${c.title}`));
+  const examChapters = pickedChapters.length ? pickedChapters.map((c) => (lang === "ar" ? `الدرس ${c.num} : ${c.title}` : `Ch. ${c.num} · ${c.title}`)) : modelInfo?.chapters || [];
   const totalQuestions = specs.reduce((a, s) => a + s.easy + s.medium + s.hard, 0);
   const score = useMemo(() => (exercises ? finalScore(exercises, specs, header.total, custom) : null), [exercises, specs, header.total, custom]);
   const linesFor = (i: number) => (exercises && exercises[i]?.type === "open" ? (lines[i] && lines[i]!.length === exercises[i].questions.length ? lines[i]! : exercises[i].questions.map(defaultLines)) : []);
@@ -130,11 +136,13 @@ export function AiExamBuilder({ level, subject, chapters, teacher, school, roomN
   const setCount = (n: number) => setSpecs((s) => {
     const k = Math.min(MAX_EX, Math.max(1, n));
     if (k <= s.length) return s.slice(0, k);
-    return [...s, ...Array.from({ length: k - s.length }, () => ({ type: "open" as AiExType, easy: 1, medium: 2, hard: 1, chapters: [] }))];
+    return [...s, ...Array.from({ length: k - s.length }, () => ({ type: "open" as AiExType, easy: 1, medium: 2, hard: 1, chapters: [], model: null }))];
   });
   const toggleChapter = (id: string) => setPicked((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id]));
 
-  const invalid = !picked.length ? tr("Choisissez au moins un cours.", "اختر درسا واحدا على الأقل.", "Pick at least one lesson.")
+  const hasModel = modelFiles.length > 0;
+  const invalid = !picked.length && !hasModel ? tr("Choisissez au moins un cours, ou donnez un exam modèle.", "اختر درسا واحدا على الأقل أو أضف امتحانا نموذجيا.", "Pick at least one lesson, or give a model exam.")
+    : hasModel && !modelInfo ? tr("Analysez l'exam modèle avant de générer.", "حلل الامتحان النموذجي قبل التوليد.", "Analyse the model exam first.")
     : specs.some((s) => s.easy + s.medium + s.hard < 1) ? tr("Chaque exercice doit avoir au moins une question.", "كل تمرين يجب أن يحتوي على سؤال واحد على الأقل.", "Each exercise needs at least one question.")
     : specs.some((s) => s.easy + s.medium + s.hard > MAX_Q) ? tr(`${MAX_Q} questions au plus par exercice.`, `${MAX_Q} سؤالا على الأكثر لكل تمرين.`, `At most ${MAX_Q} questions per exercise.`)
     : minTotal(specs.map((s) => s.easy + s.medium + s.hard)) > header.total ? tr(`Trop de questions pour une note sur ${header.total} (0,25 point au moins par question).`, `عدد الأسئلة كبير بالنسبة لنقطة على ${header.total}.`, `Too many questions for a mark out of ${header.total}.`)
@@ -153,8 +161,84 @@ export function AiExamBuilder({ level, subject, chapters, teacher, school, roomN
   const request = async (only?: number) => ({
     language: lang, level: levelOf(lang), subject: subjectOf(lang), examType: header.kind === "dm" ? "dm" as const : "ds" as const,
     chapters: chapterTitles, exercises: specs.map((s) => ({ ...s, chapters: s.chapters.filter((c) => chapterTitles.includes(c)) })),
-    notes, docs: await courseDocs(), only,
+    // avec un modèle, les résumés de cours ne sont pas envoyés (le modèle suffit et la requête reste légère)
+    notes, docs: hasModel ? [] : await courseDocs(), only, model: hasModel ? modelFiles : undefined,
   });
+
+  // ---------- exam modèle ----------
+  /**
+   * Chaque exercice reprend un exercice du modèle de même type (QCM ↔ QCM, à rédiger ↔ à rédiger).
+   * Un choix encore valable est gardé ; sinon on prend le premier exercice de ce type pas encore
+   * repris (puis on recommence la liste) ; s'il n'y en a aucun, c'est un nouvel exercice.
+   */
+  useEffect(() => {
+    if (!modelInfo) return;
+    const used = new Map<number, number>();
+    const fixed = specs.map((s) => {
+      const ok = s.model != null && modelInfo.exercises[s.model]?.type === s.type;
+      const same = modelInfo.exercises.map((e, k) => (e.type === s.type ? k : -1)).filter((k) => k >= 0);
+      let m: number | null = ok ? s.model! : null;
+      if (!ok && same.length) m = [...same].sort((a, b) => (used.get(a) || 0) - (used.get(b) || 0) || a - b)[0];
+      if (m !== null) used.set(m, (used.get(m) || 0) + 1);
+      return m === (s.model ?? null) ? s : { ...s, model: m };
+    });
+    if (fixed.some((x, i) => x !== specs[i])) setSpecs(fixed);
+  }, [specs, modelInfo]);
+
+  const addModelFiles = async (list: FileList | null) => {
+    if (!list?.length) return;
+    const room = 4 - modelFiles.length;
+    if (room <= 0) { toast.error(tr("4 fichiers au plus.", "4 ملفات على الأكثر.", "4 files at most.")); return; }
+    const out: ModelFile[] = [];
+    for (const f of Array.from(list).slice(0, room)) {
+      try { out.push(await readModelFile(f)); }
+      catch (e: any) {
+        toast.error(String(e?.message) === "MODEL_TOO_LARGE"
+          ? tr(`« ${f.name} » dépasse 4 Mo. Envoyez des photos des pages à la place.`, `« ${f.name} » يتجاوز 4 م.ب. أرسل صور الصفحات بدلا منه.`, `"${f.name}" is over 4 MB. Send photos of the pages instead.`)
+          : tr(`« ${f.name} » n'est ni un PDF ni une photo.`, `« ${f.name} » ليس PDF ولا صورة.`, `"${f.name}" is not a PDF or a photo.`));
+      }
+    }
+    const pdf = [...modelFiles, ...out].find((m) => m.mime === "application/pdf");
+    const next = pdf ? [pdf] : [...modelFiles, ...out];
+    if (pdf && modelFiles.length + out.length > 1) toast.info(tr("Un PDF ou des photos : seul le PDF est gardé.", "PDF أو صور: تم الاحتفاظ بملف PDF فقط.", "A PDF or photos: only the PDF is kept."));
+    if (next.reduce((a, m) => a + m.data.length, 0) > 9_000_000) { toast.error(tr("Fichiers trop lourds (6 Mo au plus en tout).", "الملفات ثقيلة جدا.", "Files too large (6 MB max in total).")); return; }
+    setModelFiles(next); setModelInfo(null);
+  };
+  const removeModel = (k?: number) => {
+    const next = k === undefined ? [] : modelFiles.filter((_, j) => j !== k);
+    setModelFiles(next); setModelInfo(null);
+    if (!next.length) setSpecs((s) => s.map((x) => ({ ...x, model: null })));
+  };
+  const analyzeModel = async () => {
+    if (!hasModel || modelBusy || busy) return;
+    if (!accessStore.guard("ai.exam_generator")) return;
+    setModelBusy(true); setWaitNote(null);
+    try {
+      let info: ExamModelInfo | null = null;
+      for (let round = 0; round < 3 && !info; round++) {
+        try { info = await analyzeExamModel(modelFiles, lang, levelOf(lang), subjectOf(lang)); }
+        catch (e: any) {
+          const code = String(e?.message || "");
+          if (round === 2 || (code !== "AI_BUSY" && code !== "AI_TIMEOUT")) throw e;
+          const ms = Math.min(65000, Math.max(Number(e?.retryAfterMs) || 0, 12000));
+          for (let left = Math.ceil(ms / 1000); left > 0; left--) {
+            setWaitNote(tr(`Limite de demandes à l'IA atteinte. Nouvel essai automatique dans ${left} s.`, `تم بلوغ حد الطلبات. محاولة جديدة بعد ${left} ث.`, `AI request limit reached. Retrying in ${left} s.`));
+            await new Promise((r) => setTimeout(r, 1000));
+          }
+          setWaitNote(null);
+        }
+      }
+      if (!info?.exercises.length) { toast.error(tr("Aucun exercice trouvé dans ce fichier. Vérifiez qu'il s'agit bien d'un exam lisible.", "لم يتم العثور على أي تمرين في هذا الملف.", "No exercise found in this file.")); return; }
+      setModelInfo(info);
+      // le tableau des exercices reprend le modèle ; le professeur peut ensuite tout modifier
+      setSpecs(info.exercises.map((e, i) => ({ type: e.type, easy: e.easy, medium: e.medium, hard: e.hard, chapters: [], points: null, model: i })));
+      toast.success(tr(`${info.exercises.length} exercice(s) repris du modèle. Ajustez le nombre de questions ou le type si besoin.`, `تم استخراج ${info.exercises.length} تمرين من النموذج.`, `${info.exercises.length} exercise(s) taken from the model.`));
+    } catch (e: any) {
+      toast.error(aiErrorMessage(String(e?.message || ""), tr));
+    } finally {
+      setModelBusy(false); setWaitNote(null);
+    }
+  };
 
   /** attente avant une reprise, avec compte à rebours affiché sous la progression */
   const waitFor = async (ms: number, ready: number) => {
@@ -278,9 +362,67 @@ export function AiExamBuilder({ level, subject, chapters, teacher, school, roomN
     <div className="space-y-6">
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_288px]">
         <div className="min-w-0 space-y-4">
-          {/* 1. Cours */}
-          <Section index={1} title={tr("Cours évalués", "الدروس المعنية", "Lessons covered")}
-            description={tr("Un ou plusieurs chapitres. L'IA s'appuie sur le résumé de cours de chaque chapitre.", "درس أو أكثر. يعتمد الذكاء الاصطناعي على ملخص كل درس.", "One or more chapters.")}
+          {/* 1. Exam modèle */}
+          <Section index={1} title={tr("Exam modèle (facultatif)", "امتحان نموذجي (اختياري)", "Model exam (optional)")}
+            description={tr("Donnez un exam existant, en PDF ou en photos. L'IA reprend ses exercices et ses questions, mais change les fonctions, les valeurs et les paramètres. Vous pouvez ensuite changer le nombre d'exercices, de questions et leur type.",
+              "أضف امتحانا موجودا (PDF أو صور). يعيد الذكاء الاصطناعي نفس التمارين والأسئلة مع تغيير الدوال والقيم والمعاملات.",
+              "Give an existing exam (PDF or photos). The AI keeps its exercises and questions but changes the functions, values and parameters.")}
+            actions={hasModel && <button type="button" onClick={() => removeModel()} className={btn.ghost} disabled={modelBusy}>{tr("Retirer", "إزالة", "Remove")}</button>}>
+            <div className="space-y-3">
+              {modelFiles.length > 0 && (
+                <ul className="flex flex-wrap gap-2">
+                  {modelFiles.map((m, k) => (
+                    <li key={k} className="inline-flex max-w-full items-center gap-2 rounded-md border bg-muted/40 px-2.5 py-1.5 text-xs">
+                      {m.mime === "application/pdf" ? <FileText className="h-3.5 w-3.5 shrink-0 text-muted-foreground" /> : <ImageIcon className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />}
+                      <span className="max-w-[14rem] truncate">{m.name}</span>
+                      <button type="button" onClick={() => removeModel(k)} disabled={modelBusy} aria-label={tr("Retirer le fichier", "إزالة الملف", "Remove file")} className="text-muted-foreground hover:text-destructive"><X className="h-3.5 w-3.5" /></button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              <div className="flex flex-wrap items-center gap-2">
+                {(modelFiles.length === 0 || (modelFiles.length < 4 && modelFiles[0].mime !== "application/pdf")) && (
+                  <label className={cn(btn.secondary, "cursor-pointer gap-1.5", modelBusy && "pointer-events-none opacity-50")}>
+                    <Upload className="h-4 w-4" />
+                    {modelFiles.length ? tr("Ajouter une page", "إضافة صفحة", "Add a page") : tr("Choisir un PDF ou des photos", "اختيار PDF أو صور", "Choose a PDF or photos")}
+                    <input type="file" accept="application/pdf,image/*" multiple className="sr-only" onChange={(e) => { void addModelFiles(e.target.files); e.target.value = ""; }} />
+                  </label>
+                )}
+                {hasModel && (
+                  <button type="button" onClick={() => void analyzeModel()} disabled={modelBusy || busy} className={cn(modelInfo ? btn.secondary : btn.primary, "gap-1.5")}>
+                    {modelBusy ? <Loader2 className="h-4 w-4 animate-spin" /> : <ScanSearch className="h-4 w-4" />}
+                    {modelInfo ? tr("Analyser à nouveau", "تحليل من جديد", "Analyse again") : tr("Analyser le modèle", "تحليل النموذج", "Analyse the model")}
+                  </button>
+                )}
+                {!hasModel && <span className="text-xs text-muted-foreground">{tr("Un PDF (4 Mo au plus) ou jusqu'à 4 photos des pages.", "ملف PDF (4 م.ب على الأكثر) أو حتى 4 صور.", "One PDF (4 MB max) or up to 4 page photos.")}</span>}
+              </div>
+              {modelBusy && <p className="text-xs text-muted-foreground" role="status">{waitNote || tr("Lecture du modèle : exercices, types et nombre de questions…", "قراءة النموذج…", "Reading the model…")}</p>}
+              {modelInfo && (
+                <div className="rounded-md border bg-muted/30">
+                  <p className="border-b px-3 py-2 text-xs font-medium">
+                    {modelInfo.title || tr("Exam modèle", "الامتحان النموذجي", "Model exam")}
+                    <span className="font-normal text-muted-foreground"> · {tr(`${modelInfo.exercises.length} exercice(s)`, `${modelInfo.exercises.length} تمارين`, `${modelInfo.exercises.length} exercise(s)`)}{modelInfo.chapters.length ? ` · ${modelInfo.chapters.join(", ")}` : ""}</span>
+                  </p>
+                  <ol className="divide-y text-xs">
+                    {modelInfo.exercises.map((e, k) => (
+                      <li key={k} className="flex gap-3 px-3 py-2">
+                        <span className="w-12 shrink-0 font-semibold">{tr("Ex.", "ت", "Ex.")} {k + 1}</span>
+                        <span className="min-w-0 flex-1">
+                          <span className="font-medium">{e.title}</span>
+                          <span className="text-muted-foreground"> · {typeLabel(e.type)} · {e.easy + e.medium + e.hard} {tr("questions", "أسئلة", "questions")}</span>
+                          {e.summary && <span className="mt-0.5 block text-muted-foreground">{e.summary}</span>}
+                        </span>
+                      </li>
+                    ))}
+                  </ol>
+                </div>
+              )}
+            </div>
+          </Section>
+
+          {/* 2. Cours */}
+          <Section index={2} title={tr("Cours évalués", "الدروس المعنية", "Lessons covered")}
+            description={hasModel ? tr("Facultatif avec un exam modèle : les chapitres cochés précisent le programme à respecter.", "اختياري مع امتحان نموذجي.", "Optional with a model exam.") : tr("Un ou plusieurs chapitres. L'IA s'appuie sur le résumé de cours de chaque chapitre.", "درس أو أكثر. يعتمد الذكاء الاصطناعي على ملخص كل درس.", "One or more chapters.")}
             actions={picked.length > 0 && <button type="button" onClick={() => setPicked([])} className={btn.ghost}>{tr("Tout désélectionner", "إلغاء التحديد", "Clear")}</button>}
             bodyClassName="p-0">
             <div className="max-h-80 overflow-y-auto">
@@ -307,7 +449,7 @@ export function AiExamBuilder({ level, subject, chapters, teacher, school, roomN
           </Section>
 
           {/* 2. Exercices */}
-          <Section index={2} title={tr("Exercices", "التمارين", "Exercises")}
+          <Section index={3} title={tr("Exercices", "التمارين", "Exercises")}
             description={tr("Pour chaque exercice : le type et le nombre de questions par niveau de difficulté.", "لكل تمرين: النوع وعدد الأسئلة حسب الصعوبة.", "Type and number of questions per difficulty.")}
             actions={<Counter value={specs.length} min={1} max={MAX_EX} onChange={setCount} label={tr("Nombre d'exercices", "عدد التمارين", "Number of exercises")} />}
             bodyClassName="p-0">
@@ -334,6 +476,25 @@ export function AiExamBuilder({ level, subject, chapters, teacher, school, roomN
                           onChange={(e) => setSpec(i, { points: e.target.value ? Math.max(0, Number(e.target.value)) : null })} className={cn(inputCls, "h-8 w-full text-center")} />
                       </label>
                     </div>
+                    {modelInfo && (
+                      <div className="flex flex-wrap items-center gap-2 border-t border-dashed pt-3 text-xs">
+                        <span className="text-muted-foreground">{tr("D'après le modèle :", "حسب النموذج:", "From the model:")}</span>
+                        <select value={s.model ?? -1} onChange={(e) => setSpec(i, { model: Number(e.target.value) < 0 ? null : Number(e.target.value) })}
+                          className="h-7 rounded border border-input bg-background px-2 text-xs" aria-label={tr("Exercice du modèle repris", "تمرين النموذج", "Model exercise")}>
+                          {modelInfo.exercises.map((e, k) => (e.type === s.type ? <option key={k} value={k}>{tr("Ex.", "ت", "Ex.")} {k + 1} · {e.title.slice(0, 40)}</option> : null))}
+                          <option value={-1}>{tr("Nouvel exercice (même style)", "تمرين جديد", "New exercise (same style)")}</option>
+                        </select>
+                        {(() => {
+                          const inModel = modelInfo.exercises.filter((e) => e.type === s.type).length;
+                          const asked = specs.filter((x) => x.type === s.type).length;
+                          if (!inModel) return <span className="text-muted-foreground">{tr(`le modèle n'a pas d'exercice de ce type : l'IA en écrit un nouveau dans le même style`, "لا يوجد تمرين من هذا النوع في النموذج", "no exercise of this type in the model")}</span>;
+                          if (asked < inModel) return <span className="text-amber-700">{tr(`le modèle a ${inModel} exercices de ce type : choisissez celui à reprendre`, `في النموذج ${inModel} تمارين من هذا النوع: اختر التمرين`, `the model has ${inModel} exercises of this type: pick one`)}</span>;
+                          const m = s.model != null ? modelInfo.exercises[s.model] : null;
+                          if (m && s.easy + s.medium + s.hard !== m.easy + m.medium + m.hard) return <span className="text-muted-foreground">{tr(`${m.easy + m.medium + m.hard} questions dans le modèle : l'IA ajuste le nombre`, "تعديل عدد الأسئلة", "the AI adjusts the number of questions")}</span>;
+                          return null;
+                        })()}
+                      </div>
+                    )}
                     {pickedChapters.length > 1 && (
                       <div className="flex flex-wrap items-center gap-1.5 border-t border-dashed pt-3">
                         <span className="me-1 text-xs text-muted-foreground">{tr("Chapitres :", "الدروس:", "Chapters:")}</span>
@@ -351,7 +512,7 @@ export function AiExamBuilder({ level, subject, chapters, teacher, school, roomN
           </Section>
 
           {/* 3. En-tête */}
-          <Section index={3} title={tr("En-tête du sujet", "رأس الموضوع", "Paper header")}
+          <Section index={4} title={tr("En-tête du sujet", "رأس الموضوع", "Paper header")}
             description={tr("Ces informations sont mémorisées pour vos prochains sujets.", "تحفظ هذه المعلومات لمواضيعك القادمة.", "Saved for your next papers.")}>
             <div className="space-y-5">
               <fieldset className="space-y-3">
@@ -387,7 +548,7 @@ export function AiExamBuilder({ level, subject, chapters, teacher, school, roomN
           </Section>
 
           {/* 4. Mise en page */}
-          <Section index={4} title={tr("Mise en page", "التنسيق", "Layout")}>
+          <Section index={5} title={tr("Mise en page", "التنسيق", "Layout")}>
             <div className="space-y-4">
               <div className="grid gap-3 sm:grid-cols-3">
                 <Field label={tr("Langue du sujet", "لغة الموضوع", "Paper language")}>

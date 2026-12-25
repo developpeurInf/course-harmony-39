@@ -1,5 +1,6 @@
 import { useEffect, useState, useMemo, useCallback } from "react";
 import { useClassModule } from "@/lib/classModules";
+import { groupCourses, isAssessmentTitle } from "@/lib/courseGroups";
 import { useAuth } from "@/contexts/AuthContext";
 import { useAccess } from "@/contexts/AccessContext";
 import { supabase } from "@/integrations/supabase/client";
@@ -150,6 +151,13 @@ const Dashboard = () => {
   }, [courses, user, isProfessor, professorRooms, selectedRoomId, getVisibleCoursesForStudent]);
 
   const displayCourseIds = useMemo(() => new Set(displayCourses.map(c => c.id)), [displayCourses]);
+
+  // Professeur : une seule carte par cours (copié dans plusieurs classes), sans les devoirs
+  const courseGroups = useMemo(() => {
+    if (!isProfessor) return [];
+    const roomName = (id?: string | null) => rooms.find(r => r.id === id)?.name ?? "";
+    return groupCourses(displayCourses.filter(c => !isAssessmentTitle(c.title)), roomName);
+  }, [displayCourses, isProfessor, rooms]);
 
   const displayExercises = useMemo(() => {
     if (isProfessor) return exercises.filter(ex => displayCourseIds.has(ex.course_id));
@@ -534,7 +542,7 @@ const Dashboard = () => {
         {isProfessor && (
           <StatCard tone="amber" icon={<Users className="h-5 w-5" />} label={tr("Élèves", "التلاميذ", "Students")} value={totalStudents} hint={tr("élèves inscrits", "تلميذ مسجل", "enrolled students")} />
         )}
-        {hasCourses && <StatCard tone="blue" icon={<BookOpen className="h-5 w-5" />} label={tr("Cours", "الدروس", "Courses")} value={displayCourses.length} hint={isProfessor ? tr("cours publiés", "دروس منشورة", "published courses") : tr("cours suivis", "دروس متابعة", "courses followed")} onClick={() => navigate("/courses")} />}
+        {hasCourses && <StatCard tone="blue" icon={<BookOpen className="h-5 w-5" />} label={tr("Cours", "الدروس", "Courses")} value={isProfessor ? courseGroups.length : displayCourses.length} hint={isProfessor ? tr("cours publiés", "دروس منشورة", "published courses") : tr("cours suivis", "دروس متابعة", "courses followed")} onClick={() => navigate("/courses")} />}
         {hasExercises && <StatCard tone="violet" icon={<FileText className="h-5 w-5" />} label={tr("Exercices", "التمارين", "Exercises")} value={displayExercises.length} hint={tr(`${upcomingExercises.length} à rendre sous 14 j`, `${upcomingExercises.length} للتسليم خلال 14 يوماً`, `${upcomingExercises.length} due within 14 days`)} onClick={() => navigate("/exercises")} />}
         {hasExams && <StatCard tone="cyan" icon={<ClipboardList className="h-5 w-5" />} label={tr("Évaluations", "التقويمات", "Assessments")} value={displayExams.length} hint={tr(`${submissionsCount} copie(s) rendue(s)`, `${submissionsCount} ورقة مسلَّمة`, `${submissionsCount} submission(s)`)} onClick={() => navigate("/exams")} />}
         {hasExams && <StatCard
@@ -750,7 +758,7 @@ const Dashboard = () => {
           <div>
             <CardTitle>{t("dashboard.your.courses")}</CardTitle>
             <CardDescription className="mt-1.5">
-              {isProfessor ? tr("Vos cours actifs, leurs élèves et leurs évaluations", "دروسك النشطة وتلاميذها وتقويماتها", "Your active courses, students and assessments") : t("dashboard.your.courses.student")}
+              {isProfessor ? tr("Vos cours actifs, les classes qui les suivent et leurs élèves", "دروسك النشطة والأقسام التي تتابعها وتلاميذها", "Your active courses, the classes that have them and their students") : t("dashboard.your.courses.student")}
             </CardDescription>
           </div>
           {isProfessor && (
@@ -762,16 +770,70 @@ const Dashboard = () => {
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3" aria-busy="true">
               {[0, 1, 2].map(i => <Pulse key={i} className="h-28 w-full" />)}
             </div>
-          ) : displayCourses.length > 0 ? (
+          ) : isProfessor && courseGroups.length > 0 ? (
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
+              {courseGroups.map((group) => {
+                const copies = group.copies.map(course => ({
+                  course,
+                  room: rooms.find(r => r.id === course.room_id)?.name ?? tr("Sans classe", "بدون قسم", "No class"),
+                  students: enrollments.filter(e => e.course_id === course.id).map(e => e.student_id),
+                  nEx: exercises.filter(e => e.course_id === course.id).length,
+                  nExams: exams.filter(e => e.course_id === course.id).length,
+                }));
+                const nStudents = new Set(copies.flatMap(c => c.students)).size;
+                // Les exercices sont copiés avec le cours : on ne les additionne pas d'une classe à l'autre
+                const nEx = Math.max(...copies.map(c => c.nEx));
+                const nExams = Math.max(...copies.map(c => c.nExams));
+                const allHidden = group.copies.every(c => !c.is_visible);
+                return (
+                  <div key={group.key} className="flex h-full flex-col rounded-lg border bg-card p-4">
+                    <div className="flex items-start justify-between gap-2">
+                      <p className="truncate text-sm font-semibold" title={group.title}>{group.title}</p>
+                      {allHidden && (
+                        <Tag tone="warning" className="shrink-0 gap-1"><EyeOff className="h-3 w-3" />{t("dashboard.hidden")}</Tag>
+                      )}
+                    </div>
+                    <p className="mt-0.5 line-clamp-2 min-h-[32px] text-xs text-muted-foreground">
+                      {group.description || tr("Aucune description", "لا يوجد وصف", "No description")}
+                    </p>
+                    <div className="mb-3 mt-3 flex flex-wrap gap-1.5">
+                      {copies.map(({ course, room, students, nEx: roomEx, nExams: roomExams }) => (
+                        <Link
+                          key={course.id}
+                          to={course.room_id ? `/rooms/${course.room_id}/courses` : "/courses"}
+                          title={[
+                            `${students.length} ${tr("élèves", "تلميذ", "students")}`,
+                            hasExercises && `${roomEx} ${tr("exercices", "تمارين", "exercises")}`,
+                            hasExams && `${roomExams} ${tr("évaluations", "تقويمات", "assessments")}`,
+                            !course.is_visible && t("dashboard.hidden"),
+                          ].filter(Boolean).join(" · ")}
+                          className="inline-flex min-h-[28px] items-center gap-1.5 rounded-md bg-muted px-2 py-1 text-xs font-medium transition-colors hover:bg-primary/10 hover:text-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                        >
+                          {!course.is_visible && !allHidden && <EyeOff className="h-3 w-3 text-muted-foreground" aria-label={t("dashboard.hidden")} />}
+                          <bdi>{room}</bdi>
+                          <span className="inline-flex items-center gap-0.5 text-muted-foreground"><Users className="h-3 w-3" aria-hidden />{students.length}</span>
+                        </Link>
+                      ))}
+                    </div>
+                    <div className="mt-auto flex flex-wrap gap-1.5 border-t pt-3 text-[11px] font-medium">
+                      <span className="inline-flex items-center gap-1 rounded-md border px-1.5 py-0.5 text-muted-foreground"><Building className="h-3 w-3" />{copies.length} {copies.length > 1 ? tr("classes", "أقسام", "classes") : tr("classe", "قسم", "class")}</span>
+                      <span className="inline-flex items-center gap-1 rounded-md border px-1.5 py-0.5 text-muted-foreground"><Users className="h-3 w-3" />{nStudents} {tr("élèves", "تلميذ", "students")}</span>
+                      {hasExercises && <span className="inline-flex items-center gap-1 rounded-md border px-1.5 py-0.5 text-muted-foreground"><FileText className="h-3 w-3" />{nEx} {tr("exercices", "تمارين", "exercises")}</span>}
+                      {hasExams && <span className="inline-flex items-center gap-1 rounded-md border px-1.5 py-0.5 text-muted-foreground"><Target className="h-3 w-3" />{nExams} {tr("évaluations", "تقويمات", "assessments")}</span>}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          ) : !isProfessor && displayCourses.length > 0 ? (
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
               {displayCourses.map((course) => {
-                const nStudents = enrollments.filter(e => e.course_id === course.id).length;
-                const nEx = (isProfessor ? exercises : displayExercises).filter(e => e.course_id === course.id).length;
-                const nExams = (isProfessor ? exams : displayExams).filter(e => e.course_id === course.id).length;
+                const nEx = displayExercises.filter(e => e.course_id === course.id).length;
+                const nExams = displayExams.filter(e => e.course_id === course.id).length;
                 return (
                   <Link
                     key={course.id}
-                    to={isProfessor && course.room_id ? `/rooms/${course.room_id}/courses` : "/courses"}
+                    to="/courses"
                     className="block rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                   >
                   <div className="card-hover h-full overflow-hidden rounded-lg border bg-card">
@@ -790,7 +852,6 @@ const Dashboard = () => {
                         </div>
                       </div>
                       <div className="mt-3 flex flex-wrap gap-1.5 border-t pt-3 text-[11px] font-medium">
-                        {isProfessor && <span className="inline-flex items-center gap-1 rounded-md border px-1.5 py-0.5 text-muted-foreground"><Users className="h-3 w-3" />{nStudents} {tr("élèves", "تلميذ", "students")}</span>}
                         {hasExercises && <span className="inline-flex items-center gap-1 rounded-md border px-1.5 py-0.5 text-muted-foreground"><FileText className="h-3 w-3" />{nEx} {tr("exercices", "تمارين", "exercises")}</span>}
                         {hasExams && <span className="inline-flex items-center gap-1 rounded-md border px-1.5 py-0.5 text-muted-foreground"><Target className="h-3 w-3" />{nExams} {tr("évaluations", "تقويمات", "assessments")}</span>}
                       </div>

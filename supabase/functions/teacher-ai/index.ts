@@ -1,10 +1,14 @@
 // Supabase Edge Function : teacher-ai
 // Outils IA pour les professeurs (Claude ou Gemini) :
 //   action "quiz"        → questions de quiz (QCM, vrai/faux, réponse courte) à partir d'un cours
-//   action "lesson_plan" → fiche pédagogique d'une séance (déroulement, activités, évaluation)
+//   action "lesson_plan" → fiche pédagogique d'une séance (déroulement, activités, évaluation), sur un
+//                          ou plusieurs cours d'une classe, ou seulement certaines parties de ces cours
+//   action "course_parts"→ parties des cours choisis (d'après leurs documents), à cocher pour une fiche
 //   action "omr"         → lecture de la photo d'une feuille-réponse de QCM (cases cochées)
 //   action "exam"        → exam créé avec l'IA : chapitres choisis, exercices (QCM, vrai/faux, à rédiger)
-//                          avec questions faciles / moyennes / difficiles et corrigés détaillés
+//                          avec questions faciles / moyennes / difficiles et corrigés détaillés ; avec un
+//                          exam modèle (body.model), exercices semblables au modèle, valeurs changées
+//   action "exam_model"  → analyse d'un exam modèle (PDF ou photos) : exercices, types, nombre de questions
 //   action "diagnostic"  → analyse d'une évaluation diagnostique : constats, propositions, analyse par
 //                          ressource, besoins par groupe et plan de remédiation (statistiques
 //                          anonymes + test de l'appli ou document ; aucun nom d'élève n'est envoyé)
@@ -34,7 +38,7 @@ const corsHeaders = {
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, "Content-Type": "application/json" } });
 
-const DAILY_LIMIT = { quiz: 40, lesson_plan: 40, omr: 400, diagnostic: 120, remediation: 6, exam: 40 } as const; // diagnostic : 4 parties par analyse
+const DAILY_LIMIT = { quiz: 40, lesson_plan: 40, course_parts: 60, exam_model: 40, omr: 400, diagnostic: 120, remediation: 6, exam: 40 } as const; // diagnostic : 4 parties par analyse
 const MAX_TEXT = 60000;
 const MAX_FILE_BYTES = 20 * 1024 * 1024;
 const LANG = { ar: "Arabic (Modern Standard Arabic, as used in Moroccan schools)", fr: "French", en: "English" } as const;
@@ -193,6 +197,23 @@ const DIAG_SCHEMA = {
     },
   },
 };
+
+const PARTS_SCHEMA = {
+  type: "object",
+  additionalProperties: false,
+  required: ["parts"],
+  properties: {
+    parts: {
+      type: "array",
+      items: {
+        type: "object",
+        additionalProperties: false,
+        required: ["course", "title", "details"],
+        properties: { course: { type: "string" }, title: { type: "string" }, details: { type: "string" } },
+      },
+    },
+  },
+} as const;
 
 const PLAN_SCHEMA = {
   type: "object",
@@ -465,13 +486,91 @@ const EXAM_EX_SCHEMA = {
   },
 } as const;
 
-type ExamExSpec = { type: "qcm" | "tf" | "open"; easy: number; medium: number; hard: number; chapters: string[] };
+type ExamExSpec = { type: "qcm" | "tf" | "open"; easy: number; medium: number; hard: number; chapters: string[]; model: number | null };
+
+// Exam modèle donné par le professeur : PDF ou photos (4 fichiers au plus, environ 6,5 Mo en tout)
+const MODEL_SCHEMA = {
+  type: "object",
+  additionalProperties: false,
+  required: ["title", "chapters", "exercises"],
+  properties: {
+    title: { type: "string" },
+    chapters: { type: "array", items: { type: "string" } },
+    exercises: {
+      type: "array",
+      items: {
+        type: "object",
+        additionalProperties: false,
+        required: ["title", "type", "easy", "medium", "hard", "summary"],
+        properties: {
+          title: { type: "string" },
+          type: { type: "string", enum: ["qcm", "tf", "open"] },
+          easy: { type: "integer" },
+          medium: { type: "integer" },
+          hard: { type: "integer" },
+          summary: { type: "string" },
+        },
+      },
+    },
+  },
+} as const;
+
+function modelBlocks(body: any) {
+  const out: any[] = [];
+  let total = 0;
+  for (const f of (Array.isArray(body?.model) ? body.model : []).slice(0, 4)) {
+    const data = String(f?.data || "");
+    const mime = String(f?.mime || "");
+    if (!data || !/^(application\/pdf|image\/(jpeg|png|webp))$/.test(mime) || total + data.length > 9_000_000) continue;
+    total += data.length;
+    out.push(mime === "application/pdf"
+      ? { type: "document", source: { type: "base64", media_type: mime, data } }
+      : { type: "image", source: { type: "base64", media_type: mime, data } });
+  }
+  return out;
+}
+
+/** Analyse de l'exam modèle : exercices dans l'ordre, type, nombre de questions par difficulté */
+async function examModelAi(admin: any, caller: any, uid: string, body: any, provider: string, apiKey: string, deadline: number) {
+  const { data: allowed, error: permErr } = await caller.rpc("has_permission", { p_key: "ai.exam_generator" });
+  if (!permErr && allowed === false) return json({ error: "PERMISSION_DENIED" }, 403);
+  const since = new Date(Date.now() - 24 * 3600 * 1000).toISOString();
+  const { count, error: cntErr } = await admin.from("ai_usage").select("id", { count: "exact", head: true }).eq("user_id", uid).eq("kind", "exam_model").gte("created_at", since);
+  if (!cntErr && (count || 0) >= DAILY_LIMIT.exam_model) return json({ error: "DAILY_LIMIT" }, 429);
+  const blocks = modelBlocks(body);
+  if (!blocks.length) return json({ error: "NO_SOURCE" }, 400);
+  const language: "ar" | "fr" = body?.language === "ar" ? "ar" : "fr";
+  const clip = (s: unknown, n: number) => String(s ?? "").replace(/\s+/g, " ").trim().slice(0, n);
+  const prompt =
+    `The attached file(s) are an exam given by a Moroccan ${clip(body?.subject, 80) || ""} teacher (level: ${clip(body?.level, 120) || "unspecified"}). ` +
+    "Describe its structure so that a similar exam can be written. " +
+    `title: the exam title (e.g. \"Devoir surveillé n°1\"). chapters: the lessons it covers, short titles in ${LANG[language]}. ` +
+    "exercises: one entry per exercise, in order (8 at most). type: \"qcm\" if its questions are multiple-choice, \"tf\" if they are true/false statements, \"open\" otherwise (written exercise). " +
+    "easy / medium / hard: the number of questions of the exercise (count each numbered question or sub-question such as 1), 2-a), 2-b) as one question, 15 at most in total) split by difficulty for that level. " +
+    `title: short title of the exercise naming its notions, without the word Exercise. summary: one or two sentences in ${LANG[language]} on what it asks (object studied and the questions). ` +
+    "If the files are not an exam, return an empty exercises array. Do NOT use LaTeX: write mathematics in plain Unicode.";
+  const content = [...blocks, { type: "text", text: prompt }];
+  const model = Deno.env.get("TEACHER_AI_MODEL") || (provider === "gemini" ? "gemini-3.8-flash" : "claude-opus-5-5");
+  const r = provider === "gemini" ? await callGemini(apiKey, model, content, MODEL_SCHEMA, deadline, 4096) : await callAnthropic(apiKey, model, content, MODEL_SCHEMA);
+  if (r.refused) return json({ error: "REFUSED" }, 422);
+  if (r.truncated) return json({ error: "TOO_LONG" }, 422);
+  const raw = JSON.parse(r.text);
+  const n = (x: unknown) => Math.min(EXAM_MAX_QUESTIONS, Math.max(0, Math.floor(Number(x) || 0)));
+  const exercises = (Array.isArray(raw?.exercises) ? raw.exercises : []).slice(0, EXAM_MAX_EXERCISES).map((e: any) => {
+    const q = { easy: n(e?.easy), medium: n(e?.medium), hard: n(e?.hard) };
+    if (q.easy + q.medium + q.hard < 1) q.medium = 1;
+    while (q.easy + q.medium + q.hard > EXAM_MAX_QUESTIONS) { if (q.easy) q.easy--; else if (q.medium) q.medium--; else q.hard--; }
+    return { title: clip(e?.title, 160), type: e?.type === "qcm" || e?.type === "tf" ? e.type : "open", ...q, summary: clip(e?.summary, 400) };
+  });
+  await admin.from("ai_usage").insert({ user_id: uid, kind: "exam_model", input_tokens: r.usage.input_tokens, output_tokens: r.usage.output_tokens }).then(() => undefined, () => undefined);
+  return json({ model: { title: clip(raw?.title, 160), chapters: (Array.isArray(raw?.chapters) ? raw.chapters : []).slice(0, 12).map((c: unknown) => clip(c, 160)).filter(Boolean), exercises } });
+}
 const EXAM_MAX_EXERCISES = 8;
 const EXAM_MAX_QUESTIONS = 15;
 
 function examExercisePrompt(o: {
   language: "ar" | "fr"; level: string; subject: string; examKind: string; allChapters: string[];
-  spec: ExamExSpec; index: number; all: ExamExSpec[]; notes: string; withDocs: boolean;
+  spec: ExamExSpec; index: number; all: ExamExSpec[]; notes: string; withDocs: boolean; withModel: boolean;
 }) {
   const { spec } = o;
   const n = spec.easy + spec.medium + spec.hard;
@@ -486,9 +585,24 @@ function examExercisePrompt(o: {
   return (
     `You are an expert ${o.subject} teacher writing an official ${o.examKind} for Moroccan students, level: ${o.level}. ` +
     `Write ONLY exercise ${o.index + 1} of ${o.all.length}, in ${LANG[o.language]}. ` +
-    `Chapters (lessons) covered by this exercise: ${(spec.chapters.length ? spec.chapters : o.allChapters).join(" ; ")}. ` +
-    `The whole exam covers: ${o.allChapters.join(" ; ")}. ` +
-    (others.length ? `The other exercises of the exam are: ${others.join(" ; ")}. Do not overlap with them: pick different notions or skills. ` : "") +
+    (o.allChapters.length
+      ? `Chapters (lessons) covered by this exercise: ${(spec.chapters.length ? spec.chapters : o.allChapters).join(" ; ")}. ` +
+        `The whole exam covers: ${o.allChapters.join(" ; ")}. `
+      : "Chapters: the same as the model exam. ") +
+    (o.withModel && spec.model !== null
+      ? (o.all.some((x, i) => i !== o.index && x.model === spec.model) ? "Another exercise of this exam follows the same model exercise: choose functions and values clearly different from the model and from any other version. " : "")
+      : others.length ? `The other exercises of the exam are: ${others.join(" ; ")}. Do not overlap with them: pick different notions or skills. ` : "") +
+    (o.withModel
+      ? spec.model !== null
+        ? `The teacher attached a MODEL exam (the attached file(s)). This exercise is modeled on exercise ${spec.model + 1} of the model. ` +
+          (spec.type === "open"
+            ? "Reproduce that exercise very closely: the same structure, the same questions in the same order, the same methods, skills and difficulty, so that a student who solved the model would recognise it immediately. " +
+              "It must NOT be identical: change the functions, expressions, numbers, coefficients, parameters, values and data (and the context or names if any), keep the results reasonable (integer or simple values when the model has them), then solve everything again with the new values. "
+            : "Write questions similar to the questions of that exercise: the same notions, the same kinds of questions, the same level of difficulty and the same style of options, " +
+              "but new statements: change the functions, numbers and values, and do not copy any question word for word. ") +
+          "If the model exercise has another type than the one requested below, turn its questions into that type. If more questions are requested than the model exercise has, add new questions in the same style after the model ones; if fewer, keep the most important ones. "
+        : "The teacher attached a MODEL exam (the attached file(s)). This exercise is NOT in the model: write a new exercise in the same style, notation and level as the model. "
+      : "") +
     `Type: ${typeLabel(spec.type)}. ` + kind + " " +
     `Write exactly ${n} questions: ${spec.easy} easy, then ${spec.medium} medium, then ${spec.hard} hard (in this order, set difficulty accordingly). ` +
     "easy = direct application of the course (definition, formula, simple calculation); medium = several steps or a classic method; hard = reasoning, synthesis or proof that distinguishes the best students, still within the official curriculum of that level. " +
@@ -526,13 +640,15 @@ async function examAi(admin: any, caller: any, uid: string, body: any, provider:
   const language: "ar" | "fr" = body?.language === "ar" ? "ar" : "fr";
   const clip = (s: unknown, n: number) => String(s ?? "").replace(/\s+/g, " ").trim().slice(0, n);
   const allChapters: string[] = (Array.isArray(body?.chapters) ? body.chapters : []).slice(0, 12).map((c: unknown) => clip(c, 160)).filter(Boolean);
-  if (!allChapters.length) return json({ error: "NO_SOURCE" }, 400);
+  const modelDocs = modelBlocks(body);
+  if (!allChapters.length && !modelDocs.length) return json({ error: "NO_SOURCE" }, 400);
   const specs: ExamExSpec[] = (Array.isArray(body?.exercises) ? body.exercises : []).slice(0, EXAM_MAX_EXERCISES).map((e: any) => {
     const k = (x: unknown) => Math.min(EXAM_MAX_QUESTIONS, Math.max(0, Math.floor(Number(x) || 0)));
     const s: ExamExSpec = {
       type: e?.type === "qcm" || e?.type === "tf" ? e.type : "open",
       easy: k(e?.easy), medium: k(e?.medium), hard: k(e?.hard),
       chapters: (Array.isArray(e?.chapters) ? e.chapters : []).map((c: unknown) => clip(c, 160)).filter((c: string) => allChapters.includes(c)),
+      model: modelDocs.length && Number.isInteger(e?.model) && e.model >= 0 && e.model < 20 ? e.model : null,
     };
     return s;
   });
@@ -557,9 +673,9 @@ async function examAi(admin: any, caller: any, uid: string, body: any, provider:
   const run = async (i: number) => {
     const prompt = examExercisePrompt({
       language, level: clip(body?.level, 120) || "unspecified", subject: clip(body?.subject, 80) || "unspecified", examKind,
-      allChapters, spec: specs[i], index: i, all: specs, notes: clip(body?.notes, 1000), withDocs: docs.length > 0,
+      allChapters, spec: specs[i], index: i, all: specs, notes: clip(body?.notes, 1000), withDocs: docs.length > 0, withModel: modelDocs.length > 0,
     });
-    const content = [...docs, { type: "text", text: prompt }];
+    const content = [...docs, ...modelDocs, { type: "text", text: prompt }];
     const r = provider === "gemini" ? await callGemini(apiKey, model, content, EXAM_EX_SCHEMA, deadline, 24576) : await callAnthropic(apiKey, model, content, EXAM_EX_SCHEMA);
     return { i, r };
   };
@@ -640,13 +756,14 @@ Deno.serve(async (req) => {
     }
     if (prof?.role !== "professor") return json({ error: "PROFESSORS_ONLY" }, 403);
     if (body?.action === "exam") return await examAi(admin, caller, uid, body, provider, apiKey, deadline);
+    if (body?.action === "exam_model") return await examModelAi(admin, caller, uid, body, provider, apiKey, deadline);
 
     if (body?.material_id && body?.action === "omr") delete body.material_id;
     const action = body?.action;
-    if (action !== "quiz" && action !== "lesson_plan" && action !== "omr" && action !== "diagnostic") return json({ error: "INVALID_ACTION" }, 400);
+    if (action !== "quiz" && action !== "lesson_plan" && action !== "course_parts" && action !== "omr" && action !== "diagnostic") return json({ error: "INVALID_ACTION" }, 400);
     const language: "ar" | "fr" | "en" = body?.language === "ar" ? "ar" : body?.language === "en" && action === "diagnostic" ? "en" : "fr";
 
-    const perm = action === "quiz" ? "ai.quiz_generator" : action === "omr" ? "ai.omr" : action === "diagnostic" ? "ai.diagnostic" : "ai.lesson_plan";
+    const perm = action === "quiz" ? "ai.quiz_generator" : action === "omr" ? "ai.omr" : action === "diagnostic" ? "ai.diagnostic" : "ai.lesson_plan"; // course_parts : fiches
     const { data: allowed, error: permErr } = await caller.rpc("has_permission", { p_key: perm });
     if (!permErr && allowed === false) return json({ error: "PERMISSION_DENIED" }, 403);
 
@@ -658,15 +775,27 @@ Deno.serve(async (req) => {
     // Contenu du cours : texte collé + document (PDF / image) du professeur
     const text = String(body?.text || "").slice(0, MAX_TEXT).trim();
     const content: any[] = [];
-    if (body?.material_id) {
-      const { data: m } = await admin.from("course_materials").select("file_path, file_name, course_id").eq("id", body.material_id).maybeSingle();
+    // Un document (material_id) ou plusieurs (material_ids, fiches sur plusieurs cours : 3 au plus, 20 Mo en tout)
+    const materialIds: string[] = [...new Set([
+      ...(Array.isArray(body?.material_ids) ? body.material_ids : []),
+      ...(body?.material_id ? [body.material_id] : []),
+    ].map((x: unknown) => String(x || "")).filter(Boolean))].slice(0, action === "lesson_plan" || action === "course_parts" ? 3 : 1);
+    let fileBytes = 0;
+    for (const id of materialIds) {
+      const { data: m } = await admin.from("course_materials").select("file_path, file_name, course_id").eq("id", id).maybeSingle();
       if (!m) return json({ error: "MATERIAL_NOT_FOUND" }, 404);
       const { data: c } = await admin.from("courses").select("professor_id").eq("id", m.course_id).maybeSingle();
       if (c?.professor_id !== uid) return json({ error: "ACCESS_DENIED" }, 403);
-      if (/^https?:\/\//i.test(m.file_path)) return json({ error: "UNSUPPORTED_MATERIAL" }, 400);
+      if (/^https?:\/\//i.test(m.file_path)) {
+        if (materialIds.length === 1) return json({ error: "UNSUPPORTED_MATERIAL" }, 400);
+        continue;
+      }
       const { data: file, error: dlErr } = await admin.storage.from("course-materials").download(m.file_path);
       if (dlErr || !file) return json({ error: "MATERIAL_DOWNLOAD_FAILED" }, 502);
-      if (file.size > (action === "diagnostic" ? MAX_FILE_BYTES / 2 : MAX_FILE_BYTES)) return json({ error: "MATERIAL_TOO_LARGE" }, 413);
+      const cap = action === "diagnostic" ? MAX_FILE_BYTES / 2 : MAX_FILE_BYTES;
+      if (file.size > cap) return json({ error: "MATERIAL_TOO_LARGE" }, 413);
+      if (fileBytes + file.size > cap) continue;
+      fileBytes += file.size;
       const data = toBase64(await file.arrayBuffer());
       const name = `${m.file_path} ${m.file_name}`.toLowerCase();
       if (/\.pdf\b/.test(name)) {
@@ -676,6 +805,14 @@ Deno.serve(async (req) => {
         content.push({ type: "image", source: { type: "base64", media_type: `image/${ext}`, data } });
       }
     }
+    // Cours de la classe choisis par le professeur (titre + description) et parties retenues
+    const clipS = (x: unknown, n: number) => String(x ?? "").replace(/\s+/g, " ").trim().slice(0, n);
+    const courseList: { title: string; description: string }[] = (Array.isArray(body?.courses) ? body.courses : []).slice(0, 8)
+      .map((c: any) => ({ title: clipS(c?.title ?? c, 200), description: clipS(c?.description, 400) })).filter((c: { title: string }) => c.title);
+    const partList: string[] = (Array.isArray(body?.parts) ? body.parts : []).slice(0, 30).map((x: unknown) => clipS(x, 300)).filter(Boolean);
+    const courseBlock = courseList.length
+      ? "\n\n<courses>\n" + courseList.map((c, i) => `${i + 1}. ${c.title}${c.description ? ` — ${c.description}` : ""}`).join("\n") + "\n</courses>"
+      : "";
     if (!text && !content.length && action === "quiz") return json({ error: "NO_SOURCE" }, 400);
 
     let prompt: string;
@@ -775,18 +912,38 @@ Deno.serve(async (req) => {
         (content.length ? "\n\nThe attached document is the diagnostic test or the related course." : "") +
         (DIAG_PARTS[String(body?.part || "")] ? `\n\nWrite ONLY these fields now: ${DIAG_PARTS[String(body.part)].join(", ")}. Be concise.` : "");
       schema = DIAG_SCHEMA;
+    } else if (action === "course_parts") {
+      if (!courseList.length && !content.length && !text) return json({ error: "NO_SOURCE" }, 400);
+      prompt =
+        `List the parts of the course(s) below, in ${LANG[language]}, so that a teacher can pick the part(s) a lesson will cover. ` +
+        `Level: ${clipS(body?.level, 120) || "unspecified"}. ` +
+        (content.length
+          ? "The attached documents are the course documents: follow their structure and order (sections and sub-sections: definitions, properties, theorems, methods, applications), keep their numbering (e.g. \"1) ...\", \"II- ...\") and their wording. "
+          : "There is no course document: propose the usual parts of these lessons in the official Moroccan curriculum for that level, in the usual teaching order. ") +
+        "Give 3 to 12 parts per course, each one small enough for one or two sessions. " +
+        "course: the course title exactly as listed below (or the document title if no list); title: the short title of the part; details: one short line on what the part contains. " +
+        "Do NOT use LaTeX: write mathematics in plain Unicode (x², √x, ≤, ℝ, f(x))." +
+        courseBlock +
+        (text ? `\n\n<course>\n${text}\n</course>` : "");
+      schema = PARTS_SCHEMA;
     } else {
       const topic = String(body?.topic || "").slice(0, 300).trim();
-      if (!topic && !text && !content.length) return json({ error: "NO_SOURCE" }, 400);
+      if (!topic && !text && !content.length && !courseList.length) return json({ error: "NO_SOURCE" }, 400);
       prompt =
         `Write a lesson plan (fiche pédagogique / جذاذة) in ${LANG[language]} for one lesson. ` +
-        `Topic: ${topic || "the course material provided"}. Level: ${String(body?.level || "unspecified").slice(0, 80)}. ` +
+        `Topic: ${topic || (courseList.length ? courseList.map((c) => c.title).join(" + ") : "the course material provided")}. Level: ${String(body?.level || "unspecified").slice(0, 120)}. ` +
         `Duration: ${Math.min(240, Math.max(15, Number(body?.duration) || 55))} minutes. ` +
+        (courseList.length > 1 ? "The lesson covers several courses (listed below): plan one coherent session that links them. " : "") +
+        (partList.length
+          ? `The lesson covers ONLY these parts of the course${courseList.length > 1 ? "s" : ""}: ${partList.map((x, i) => `(${i + 1}) ${x}`).join(" ; ")}. Do not plan the other parts; the prerequisites may refer to them. `
+          : courseList.length ? "The lesson covers the whole course content. " : "") +
         (body?.notes ? `Teacher's notes: ${String(body.notes).slice(0, 1000)}. ` : "") +
         "Follow the Moroccan competency-based approach: competencies, measurable objectives, prerequisites, teaching materials, " +
         "then steps (phase name such as warm-up / discovery / construction / consolidation / evaluation, duration, " +
         "what the teacher does, what the students do, formative evaluation for that step). " +
         "Step durations must add up to the lesson duration. End with the final assessment, homework and a remediation idea for struggling students." +
+        (content.length ? " The attached documents are the course documents: use their content, examples and notation." : "") +
+        courseBlock +
         (text ? `\n\n<course>\n${text}\n</course>` : "");
       schema = PLAN_SCHEMA;
     }
@@ -815,7 +972,7 @@ Deno.serve(async (req) => {
       output_tokens: result.usage.output_tokens,
     }).then(() => undefined, () => undefined);
 
-    return json(action === "quiz" ? { quiz: parsed } : action === "omr" ? { sheet: parsed } : action === "diagnostic" ? { analysis: parsed } : { plan: parsed });
+    return json(action === "quiz" ? { quiz: parsed } : action === "omr" ? { sheet: parsed } : action === "diagnostic" ? { analysis: parsed } : action === "course_parts" ? { parts: parsed.parts || [] } : { plan: parsed });
   } catch (error) {
     console.error(error);
     if (error instanceof AiError && error.status === 504) return json({ error: "AI_TIMEOUT" }, 504);

@@ -3,6 +3,9 @@
  * d'exercices et, pour chacun, le type (QCM, vrai/faux, à rédiger) et le nombre de questions
  * faciles / moyennes / difficiles. La fonction teacher-ai (action « exam ») rédige les exercices ;
  * l'appli calcule le barème et met en page l'énoncé, ou l'énoncé + corrigé, prêt à imprimer en PDF.
+ * Exam modèle : le professeur peut donner un exam existant (PDF ou photos). L'IA l'analyse (action
+ * « exam_model ») pour pré-remplir les exercices, puis rédige un exam semblable : mêmes questions,
+ * fonctions, valeurs et paramètres changés.
  */
 import { callTeacherAi } from "@/lib/teacherAi";
 import { loadKatex, renderLatexToString, splitMath } from "@/lib/mathRender";
@@ -22,6 +25,8 @@ export interface AiExSpec {
   chapters: string[];
   /** points imposés par le professeur (vide = calcul automatique) */
   points?: number | null;
+  /** exercice de l'exam modèle repris par cet exercice (index à partir de 0 ; null = nouvel exercice) */
+  model?: number | null;
 }
 
 export interface AiQuestion { difficulty: Difficulty; text: string; options: string[]; correct: number; solution: string }
@@ -62,6 +67,55 @@ export interface AiExamRequest {
   /** reprise : seulement ces exercices (ceux qui ont échoué) */
   indexes?: number[];
   resume?: boolean;
+  /** exam modèle donné par le professeur (PDF ou photos, en base64) */
+  model?: ModelFile[];
+}
+
+/** Fichier de l'exam modèle : PDF ou photo (JPEG compressée dans le navigateur) */
+export interface ModelFile { name: string; mime: string; data: string }
+
+/** Ce que l'IA a lu dans l'exam modèle, pour pré-remplir le tableau des exercices */
+export interface ExamModelInfo {
+  title: string;
+  chapters: string[];
+  exercises: { title: string; type: AiExType; easy: number; medium: number; hard: number; summary: string }[];
+}
+
+export async function analyzeExamModel(files: ModelFile[], language: ExamLang, level: string, subject: string): Promise<ExamModelInfo> {
+  const r = await callTeacherAi<{ model: ExamModelInfo }>({ action: "exam_model", language, level, subject, model: files.map(({ mime, data }) => ({ mime, data })) });
+  const m = r.model || { title: "", chapters: [], exercises: [] };
+  return { title: m.title || "", chapters: m.chapters || [], exercises: (m.exercises || []).slice(0, 8) };
+}
+
+/** Lit un fichier choisi par le professeur : PDF tel quel (4 Mo au plus), photo réduite à 1600 px en JPEG */
+export async function readModelFile(file: File): Promise<ModelFile> {
+  const toB64 = (buf: ArrayBuffer) => {
+    const b = new Uint8Array(buf);
+    let s = "";
+    for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode(...b.subarray(i, i + 0x8000));
+    return btoa(s);
+  };
+  if (file.type === "application/pdf" || /\.pdf$/i.test(file.name)) {
+    if (file.size > 4 * 1024 * 1024) throw new Error("MODEL_TOO_LARGE");
+    return { name: file.name, mime: "application/pdf", data: toB64(await file.arrayBuffer()) };
+  }
+  if (!file.type.startsWith("image/")) throw new Error("MODEL_UNSUPPORTED");
+  const url = URL.createObjectURL(file);
+  try {
+    const img = await new Promise<HTMLImageElement>((ok, ko) => { const i = new Image(); i.onload = () => ok(i); i.onerror = ko; i.src = url; });
+    const k = Math.min(1, 1600 / Math.max(img.naturalWidth, img.naturalHeight));
+    const c = document.createElement("canvas");
+    c.width = Math.round(img.naturalWidth * k);
+    c.height = Math.round(img.naturalHeight * k);
+    const ctx = c.getContext("2d");
+    if (!ctx) throw new Error("MODEL_UNSUPPORTED");
+    ctx.fillStyle = "#fff";
+    ctx.fillRect(0, 0, c.width, c.height);
+    ctx.drawImage(img, 0, 0, c.width, c.height);
+    return { name: file.name, mime: "image/jpeg", data: c.toDataURL("image/jpeg", 0.85).split(",")[1] || "" };
+  } finally {
+    URL.revokeObjectURL(url);
+  }
 }
 
 export interface AiExamFailure { index: number; error: string; retry_after_ms: number | null }
@@ -71,7 +125,8 @@ export async function generateAiExam(r: AiExamRequest): Promise<{ exercises: (Ai
   const res = await callTeacherAi<{ exam: { exercises: (AiExercise & { index: number })[] }; failed?: AiExamFailure[] }>({
     action: "exam", language: r.language, level: r.level, subject: r.subject, exam_type: r.examType,
     chapters: r.chapters, notes: r.notes || "", docs: r.docs || [], only: r.only, indexes: r.indexes, resume: r.resume,
-    exercises: r.exercises.map((e) => ({ type: e.type, easy: e.easy, medium: e.medium, hard: e.hard, chapters: e.chapters })),
+    model: r.model?.length ? r.model.map(({ mime, data }) => ({ mime, data })) : undefined,
+    exercises: r.exercises.map((e) => ({ type: e.type, easy: e.easy, medium: e.medium, hard: e.hard, chapters: e.chapters, model: r.model?.length ? e.model ?? null : null })),
   });
   return { exercises: res.exam?.exercises || [], failed: res.failed || [] };
 }

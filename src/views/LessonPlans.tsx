@@ -1,9 +1,11 @@
 /**
- * Fiches pédagogiques (جذاذات) rédigées avec l'IA : sujet, niveau, durée, document du cours
- * éventuel → déroulement complet modifiable, impression A4, enregistrement.
+ * Fiches pédagogiques (جذاذات) rédigées avec l'IA. Le professeur choisit une classe, puis un ou
+ * plusieurs cours de cette classe ; la fiche porte sur les cours complets ou sur certaines parties,
+ * proposées par l'IA d'après les documents des cours ou saisies à la main. Déroulement complet
+ * modifiable, impression A4, enregistrement. Limite de demandes atteinte : reprise automatique.
  */
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Eye, FileText, Loader2, Pencil, Plus, Printer, Save, Sparkles, Trash2 } from "lucide-react";
+import { Eye, Loader2, Pencil, Plus, Printer, Save, Sparkles, Trash2, Wand2, X } from "lucide-react";
 import { PublishToLibraryButton } from "@/components/library/LibraryShared";
 import { toast } from "sonner";
 import { Navigate } from "@/lib/router";
@@ -23,8 +25,16 @@ import { getReportBranding } from "@/lib/reportBranding";
 import { loadKatex } from "@/lib/mathRender";
 import { buildLessonPlanHtml, readPlanHeader } from "@/lib/lessonPlanPrint";
 import { openPrintable } from "@/lib/appreciations";
-import { aiErrorMessage, callTeacherAi, loadAiMaterials, type LessonPlan } from "@/lib/teacherAi";
+import { aiErrorMessage, callTeacherAiRetry, loadAiMaterials, type CoursePart, type LessonPlan } from "@/lib/teacherAi";
+import { Segmented } from "@/components/page/PageKit";
+import { LEVELS, SUBJECTS, guessFromRoom } from "@/lib/proposed/catalog";
 import type { CourseMaterialLike } from "@/lib/courseMedia";
+
+interface RoomCourse { id: string; title: string; description: string | null; room_id: string | null; position: number | null; created_at: string }
+
+const ROOM_KEY = "lessonPlans.room";
+const partKey = (p: CoursePart) => (p.course ? `${p.course} — ${p.title}` : p.title);
+const plain = (h: string | null | undefined) => String(h || "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
 
 interface Saved { id: string; title: string; level: string | null; language: string; content: LessonPlan; created_at: string }
 
@@ -35,7 +45,7 @@ const LABELS = {
 
 const LessonPlans = () => {
   const { user } = useAuth();
-  const { courses } = useCourses();
+  const { rooms } = useCourses();
   const { language } = useLanguage();
   const tr = useCallback((fr: string, ar: string, en: string) => (language === "ar" ? ar : language === "fr" ? fr : en), [language]);
 
@@ -45,7 +55,18 @@ const LessonPlans = () => {
   const [duration, setDuration] = useState(55);
   const [notes, setNotes] = useState("");
   const [materials, setMaterials] = useState<(CourseMaterialLike & { course_id: string })[]>([]);
-  const [materialId, setMaterialId] = useState("none");
+  // Classe, cours de la classe et parties retenues
+  const [roomId, setRoomId] = useState<string>(() => { try { return localStorage.getItem(ROOM_KEY) || ""; } catch { return ""; } });
+  const [allCourses, setAllCourses] = useState<RoomCourse[]>([]);
+  const [courseIds, setCourseIds] = useState<string[]>([]);
+  const [scope, setScope] = useState<"full" | "parts">("full");
+  const [aiParts, setAiParts] = useState<CoursePart[] | null>(null);
+  const [pickedParts, setPickedParts] = useState<string[]>([]);
+  const [manualParts, setManualParts] = useState<string[]>([]);
+  const [manualInput, setManualInput] = useState("");
+  const [partsBusy, setPartsBusy] = useState(false);
+  const [useDocs, setUseDocs] = useState(true);
+  const [waitNote, setWaitNote] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [plan, setPlan] = useState<LessonPlan | null>(null);
   const [planId, setPlanId] = useState<string | null>(null);
@@ -58,10 +79,91 @@ const LessonPlans = () => {
   const elapsed = useElapsed(startedAt);
   const [finishing, setFinishing] = useState(false);
 
-  const myCourses = useMemo(() => courses.filter((c) => c.professor_id === user?.id), [courses, user?.id]);
+  const myRooms = useMemo(() => rooms.filter((r) => r.professor_id === user?.id && !r.archived_at).sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true })), [rooms, user?.id]);
   useEffect(() => {
-    void loadAiMaterials(myCourses.map((c) => c.id)).then(setMaterials);
-  }, [myCourses]);
+    if (myRooms.length && !myRooms.some((r) => r.id === roomId)) setRoomId(myRooms[0].id);
+  }, [myRooms, roomId]);
+  const room = myRooms.find((r) => r.id === roomId);
+
+  // Tous les cours du professeur, lus directement (la liste du contexte peut être limitée à une classe)
+  useEffect(() => {
+    if (!user?.id) return;
+    void (supabase as any).from("courses").select("id, title, description, room_id, position, created_at").eq("professor_id", user.id)
+      .then(({ data }: { data: RoomCourse[] | null }) => {
+        const list = data || [];
+        setAllCourses(list);
+        void loadAiMaterials(list.map((c) => c.id)).then(setMaterials);
+      });
+  }, [user?.id]);
+  const roomCourses = useMemo(() => allCourses.filter((c) => c.room_id === roomId)
+    .sort((a, b) => (a.position ?? 1e9) - (b.position ?? 1e9) || a.created_at.localeCompare(b.created_at)), [allCourses, roomId]);
+  const chosen = useMemo(() => roomCourses.filter((c) => courseIds.includes(c.id)), [roomCourses, courseIds]);
+
+  // Niveau proposé d'après la classe (niveau et matière enregistrés, sinon devinés d'après son nom)
+  useEffect(() => {
+    if (!room) return;
+    const g = room.level ? { level: room.level, subject: room.subject } : guessFromRoom(room.name, room.description);
+    const k = planLang === "ar" ? 1 : 0;
+    const label = [LEVELS.find((l) => l.key === g.level)?.label[k], SUBJECTS.find((x) => x.key === g.subject)?.label[k]].filter(Boolean).join(" · ");
+    setLevel(label || room.name);
+  }, [room?.id, planLang]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Documents lus par l'IA : le premier PDF (sinon la première image) de chaque cours choisi, 3 au plus
+  const docs = useMemo(() => chosen.map((c) => {
+    const list = materials.filter((m) => m.course_id === c.id);
+    return list.find((m) => /\.pdf\b/i.test(`${m.file_path} ${m.file_name}`)) || list[0];
+  }).filter((m): m is (typeof materials)[number] => !!m).slice(0, 3), [chosen, materials]);
+  const docIds = useDocs ? docs.map((d) => d.id) : [];
+
+  const partGroups = useMemo(() => {
+    const m = new Map<string, CoursePart[]>();
+    (aiParts || []).forEach((p) => m.set(p.course || "", [...(m.get(p.course || "") || []), p]));
+    return [...m.entries()];
+  }, [aiParts]);
+  const partsText = useMemo(() => [
+    ...(aiParts || []).filter((p) => pickedParts.includes(partKey(p))).map((p) => `${partKey(p)}${p.details ? ` : ${p.details}` : ""}`),
+    ...manualParts,
+  ], [aiParts, pickedParts, manualParts]);
+
+  const pickRoom = (id: string) => {
+    setRoomId(id);
+    try { localStorage.setItem(ROOM_KEY, id); } catch { /* stockage indisponible */ }
+    setCourseIds([]); setAiParts(null); setPickedParts([]);
+  };
+  const toggleCourse = (id: string) => {
+    setCourseIds((l) => (l.includes(id) ? l.filter((x) => x !== id) : [...l, id]));
+    setAiParts(null); setPickedParts([]);
+  };
+  const addManual = () => {
+    const v = manualInput.trim();
+    if (!v) return;
+    setManualParts((l) => (l.includes(v) ? l : [...l, v]));
+    setManualInput("");
+  };
+  const onWait = (left: number | null) => setWaitNote(left === null ? null : tr(
+    `Limite de demandes à l'IA atteinte (offre gratuite). Nouvel essai automatique dans ${left} s.`,
+    `تم بلوغ حد الطلبات إلى الذكاء الاصطناعي. محاولة جديدة تلقائياً بعد ${left} ث.`,
+    `AI request limit reached. Retrying automatically in ${left} s.`,
+  ));
+  const coursePayload = () => chosen.map((c) => ({ title: c.title, description: plain(c.description).slice(0, 400) }));
+
+  const suggestParts = async () => {
+    if (partsBusy || !chosen.length) return;
+    if (!accessStore.guard("ai.lesson_plan")) return;
+    setPartsBusy(true); setWaitNote(null);
+    try {
+      const r = await callTeacherAiRetry<{ parts: CoursePart[] }>({ action: "course_parts", language: planLang, level, courses: coursePayload(), material_ids: docIds }, onWait);
+      const list = (r.parts || []).filter((p) => p?.title?.trim());
+      setAiParts(list); setPickedParts([]);
+      if (!list.length) toast.error(tr("Aucune partie trouvée. Saisissez-les à la main.", "لم يتم العثور على أجزاء. أدخلها يدوياً.", "No parts found. Type them yourself."));
+    } catch (e: any) {
+      toast.error(aiErrorMessage(String(e?.message || ""), tr));
+    } finally {
+      setPartsBusy(false); setWaitNote(null);
+    }
+  };
+  const needParts = chosen.length > 0 && scope === "parts" && !partsText.length;
+  const canGenerate = (!!topic.trim() || chosen.length > 0) && !needParts;
 
   const loadSaved = useCallback(async () => {
     const { data, error } = await (supabase as any).from("lesson_plans").select("id, title, level, language, content, created_at").order("created_at", { ascending: false }).limit(200);
@@ -78,14 +180,16 @@ const LessonPlans = () => {
   const generate = async () => {
     if (busy) return;
     if (!accessStore.guard("ai.lesson_plan")) return;
+    if (!canGenerate) return;
     setBusy(true);
     setFinishing(false);
+    setWaitNote(null);
     setStartedAt(Date.now());
     try {
-      const r = await callTeacherAi<{ plan: LessonPlan }>({
+      const r = await callTeacherAiRetry<{ plan: LessonPlan }>({
         action: "lesson_plan", language: planLang, topic, level, duration, notes,
-        material_id: materialId === "none" ? undefined : materialId,
-      });
+        courses: coursePayload(), parts: chosen.length && scope === "parts" ? partsText : [], material_ids: docIds,
+      }, onWait);
       setFinishing(true);
       const html = await planHtml(r.plan, false);
       setPlan(r.plan);
@@ -97,6 +201,7 @@ const LessonPlans = () => {
     } finally {
       setBusy(false);
       setStartedAt(null);
+      setWaitNote(null);
     }
   };
 
@@ -167,8 +272,128 @@ const LessonPlans = () => {
 
       <div className="grid gap-5 lg:grid-cols-[22rem_1fr]">
         <aside className="space-y-4">
-          <section className="space-y-3 rounded-lg border bg-card p-4">
-            <div className="space-y-1.5"><Label>{tr("Sujet de la leçon", "موضوع الدرس", "Lesson topic")}</Label><Input value={topic} onChange={(e) => setTopic(e.target.value)} dir="auto" placeholder={tr("ex. Théorème de Pythagore", "مثلاً: مبرهنة فيثاغورس", "e.g. Pythagorean theorem")} /></div>
+          <section className="space-y-4 rounded-lg border bg-card p-4">
+            <div className="space-y-1.5">
+              <Label>{tr("Classe", "القسم", "Class")}</Label>
+              {myRooms.length ? (
+                <Select value={roomId} onValueChange={pickRoom}>
+                  <SelectTrigger><SelectValue placeholder={tr("Choisir une classe", "اختر قسماً", "Pick a class")} /></SelectTrigger>
+                  <SelectContent>{myRooms.map((r) => <SelectItem key={r.id} value={r.id}>{r.name}</SelectItem>)}</SelectContent>
+                </Select>
+              ) : (
+                <p className="rounded-md border border-dashed px-3 py-2 text-xs text-muted-foreground">{tr("Aucune classe pour le moment.", "لا توجد أقسام بعد.", "No class yet.")}</p>
+              )}
+            </div>
+
+            {room && (
+              <div className="space-y-1.5">
+                <div className="flex items-baseline justify-between gap-2">
+                  <Label>{tr("Cours de la séance", "دروس الحصة", "Courses")}</Label>
+                  <span className="text-[11px] text-muted-foreground">{chosen.length ? tr(`${chosen.length} choisi(s)`, `${chosen.length} مختار`, `${chosen.length} selected`) : tr("un ou plusieurs", "درس أو أكثر", "one or more")}</span>
+                </div>
+                {roomCourses.length === 0 ? (
+                  <p className="rounded-md border border-dashed px-3 py-2 text-xs text-muted-foreground">{tr("Aucun cours dans cette classe. Vous pouvez quand même saisir un sujet plus bas.", "لا توجد دروس في هذا القسم. يمكنك كتابة موضوع أسفله.", "No course in this class. You can still type a topic below.")}</p>
+                ) : (
+                  <ul className="max-h-60 divide-y overflow-y-auto rounded-md border">
+                    {roomCourses.map((c) => {
+                      const on = courseIds.includes(c.id);
+                      const n = materials.filter((m) => m.course_id === c.id).length;
+                      return (
+                        <li key={c.id}>
+                          <label className={cn("flex cursor-pointer items-start gap-2.5 px-3 py-2 text-sm transition-colors hover:bg-muted/60", on && "bg-primary/5")}>
+                            <input type="checkbox" checked={on} onChange={() => toggleCourse(c.id)} className="mt-0.5 h-4 w-4 shrink-0 accent-primary" />
+                            <span className="min-w-0 flex-1">
+                              <span className={cn("block truncate", on && "font-medium")} dir="auto">{c.title}</span>
+                              <span className="block text-[11px] text-muted-foreground">{n ? tr(`${n} document(s)`, `${n} وثيقة`, `${n} document(s)`) : tr("sans document", "بدون وثيقة", "no document")}</span>
+                            </span>
+                          </label>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                )}
+                {docs.length > 0 && (
+                  <label className="flex cursor-pointer items-start gap-2 pt-1 text-xs text-muted-foreground">
+                    <input type="checkbox" checked={useDocs} onChange={(e) => setUseDocs(e.target.checked)} className="mt-0.5 h-3.5 w-3.5 shrink-0 accent-primary" />
+                    <span className="min-w-0">{tr(`Lire les documents des cours (${docs.length})`, `قراءة وثائق الدروس (${docs.length})`, `Read the course documents (${docs.length})`)}
+                      <span className="block truncate" title={docs.map((d) => d.file_name).join(" · ")}>{docs.map((d) => d.file_name).join(" · ")}</span>
+                    </span>
+                  </label>
+                )}
+              </div>
+            )}
+
+            {chosen.length > 0 && (
+              <div className="space-y-2">
+                <Label>{tr("Contenu de la fiche", "محتوى الجذاذة", "Plan content")}</Label>
+                <Segmented<"full" | "parts"> size="sm" value={scope} onChange={setScope} ariaLabel={tr("Contenu de la fiche", "محتوى الجذاذة", "Plan content")} className="w-full [&>button]:flex-1"
+                  options={[{ value: "full", label: chosen.length > 1 ? tr("Cours complets", "الدروس كاملة", "Whole courses") : tr("Cours complet", "الدرس كاملاً", "Whole course") }, { value: "parts", label: tr("Une partie", "جزء من الدرس", "Some parts") }]} />
+                {scope === "parts" && (
+                  <div className="space-y-3 rounded-md border bg-muted/30 p-3">
+                    <div className="space-y-1.5">
+                      <Button type="button" variant="outline" size="sm" className="w-full gap-1.5" onClick={() => void suggestParts()} disabled={partsBusy}>
+                        {partsBusy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Wand2 className="h-3.5 w-3.5" />}
+                        {aiParts ? tr("Analyser à nouveau", "تحليل من جديد", "Analyse again") : tr("Proposer les parties du cours", "اقتراح أجزاء الدرس", "Suggest the course parts")}
+                      </Button>
+                      <p className="text-[11px] text-muted-foreground" role="status">
+                        {partsBusy
+                          ? waitNote || (docIds.length ? tr("L'IA lit les documents du cours…", "يقرأ الذكاء الاصطناعي وثائق الدرس…", "Reading the course documents…") : tr("L'IA analyse les cours…", "يحلل الذكاء الاصطناعي الدروس…", "Analysing the courses…"))
+                          : docIds.length ? tr("Les parties sont tirées des documents du cours.", "تستخرج الأجزاء من وثائق الدرس.", "Parts come from the course documents.") : tr("Sans document, l'IA propose les parties habituelles du programme.", "بدون وثيقة، يقترح الذكاء الاصطناعي الأجزاء المعتادة في المنهاج.", "Without a document, the AI suggests the usual curriculum parts.")}
+                      </p>
+                    </div>
+                    {partGroups.length > 0 && (
+                      <div className="max-h-72 space-y-2 overflow-y-auto">
+                        {partGroups.map(([course, list]) => (
+                          <div key={course}>
+                            {partGroups.length > 1 && <p className="mb-0.5 truncate px-1.5 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground" dir="auto">{course}</p>}
+                            <ul className="space-y-0.5">
+                              {list.map((p) => {
+                                const k = partKey(p);
+                                const on = pickedParts.includes(k);
+                                return (
+                                  <li key={k}>
+                                    <label className={cn("flex cursor-pointer items-start gap-2 rounded px-1.5 py-1 text-sm hover:bg-background", on && "bg-background")}>
+                                      <input type="checkbox" checked={on} onChange={() => setPickedParts((l) => (on ? l.filter((x) => x !== k) : [...l, k]))} className="mt-0.5 h-4 w-4 shrink-0 accent-primary" />
+                                      <span className="min-w-0" dir="auto">
+                                        <span className={cn("block", on && "font-medium")}>{p.title}</span>
+                                        {p.details && <span className="block text-[11px] leading-snug text-muted-foreground">{p.details}</span>}
+                                      </span>
+                                    </label>
+                                  </li>
+                                );
+                              })}
+                            </ul>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                    <div className="space-y-1.5 border-t pt-3">
+                      <span className="text-[11px] font-medium text-muted-foreground">{tr("Ou saisissez les parties vous-même", "أو أدخل الأجزاء بنفسك", "Or type the parts yourself")}</span>
+                      <div className="flex gap-1.5">
+                        <Input value={manualInput} onChange={(e) => setManualInput(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); addManual(); } }}
+                          dir="auto" className="h-8 text-sm" placeholder={tr("ex. II- Les intervalles de ℝ", "مثلاً: II- المجالات في ℝ", "e.g. II- Intervals")} />
+                        <Button type="button" variant="outline" size="icon" className="h-8 w-8 shrink-0" onClick={addManual} disabled={!manualInput.trim()} aria-label={tr("Ajouter la partie", "إضافة الجزء", "Add part")}><Plus className="h-3.5 w-3.5" /></Button>
+                      </div>
+                      {manualParts.length > 0 && (
+                        <ul className="flex flex-wrap gap-1.5">
+                          {manualParts.map((m) => (
+                            <li key={m} className="inline-flex max-w-full items-center gap-1 rounded border bg-background px-2 py-0.5 text-xs" dir="auto">
+                              <span className="truncate">{m}</span>
+                              <button type="button" onClick={() => setManualParts((l) => l.filter((x) => x !== m))} className="text-muted-foreground hover:text-destructive" aria-label={tr("Retirer", "حذف", "Remove")}><X className="h-3 w-3" /></button>
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                    </div>
+                    <p className={cn("text-[11px]", partsText.length ? "text-muted-foreground" : "text-amber-700")}>
+                      {partsText.length ? tr(`${partsText.length} partie(s) retenue(s)`, `${partsText.length} جزء مختار`, `${partsText.length} part(s) selected`) : tr("Cochez ou saisissez au moins une partie.", "اختر أو أدخل جزءاً واحداً على الأقل.", "Pick or type at least one part.")}
+                    </p>
+                  </div>
+                )}
+              </div>
+            )}
+
+            <div className="space-y-1.5"><Label>{chosen.length ? tr("Titre de la séance (facultatif)", "عنوان الحصة (اختياري)", "Lesson title (optional)") : tr("Sujet de la leçon", "موضوع الدرس", "Lesson topic")}</Label><Input value={topic} onChange={(e) => setTopic(e.target.value)} dir="auto" placeholder={tr("ex. Théorème de Pythagore", "مثلاً: مبرهنة فيثاغورس", "e.g. Pythagorean theorem")} /></div>
             <div className="grid grid-cols-2 gap-2">
               <div className="space-y-1.5"><Label>{tr("Niveau", "المستوى", "Level")}</Label><Input value={level} onChange={(e) => setLevel(e.target.value)} dir="auto" /></div>
               <div className="space-y-1.5"><Label>{tr("Durée (min)", "المدة (د)", "Duration (min)")}</Label><Input type="number" min={15} max={240} value={duration} onChange={(e) => setDuration(Math.min(240, Math.max(15, Number(e.target.value) || 55)))} /></div>
@@ -180,20 +405,8 @@ const LessonPlans = () => {
                 <SelectContent><SelectItem value="ar">العربية</SelectItem><SelectItem value="fr">Français</SelectItem></SelectContent>
               </Select>
             </div>
-            {materials.length > 0 && (
-              <div className="space-y-1.5">
-                <Label>{tr("Document du cours (facultatif)", "وثيقة الدرس (اختياري)", "Course document (optional)")}</Label>
-                <Select value={materialId} onValueChange={setMaterialId}>
-                  <SelectTrigger><SelectValue /></SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="none">—</SelectItem>
-                    {materials.map((m) => <SelectItem key={m.id} value={m.id}>{myCourses.find((c) => c.id === m.course_id)?.title} · {m.file_name}</SelectItem>)}
-                  </SelectContent>
-                </Select>
-              </div>
-            )}
             <div className="space-y-1.5"><Label>{tr("Précisions (facultatif)", "توضيحات (اختياري)", "Notes (optional)")}</Label><Textarea rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} dir="auto" placeholder={tr("travail en groupes, classe de 40 élèves…", "عمل في مجموعات، قسم من 40 تلميذاً…", "group work, 40 students…")} /></div>
-            <Button className="w-full gap-1.5" onClick={() => void generate()} disabled={busy || (!topic.trim() && materialId === "none")}>
+            <Button className="w-full gap-1.5" onClick={() => void generate()} disabled={busy || partsBusy || !canGenerate}>
               {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}{tr("Rédiger la fiche", "كتابة الجذاذة", "Draft the plan")}
             </Button>
           </section>
@@ -222,15 +435,17 @@ const LessonPlans = () => {
 
         <section className="min-w-0 rounded-lg border bg-card p-4" dir={planLang === "ar" ? "rtl" : "ltr"}>
           {busy ? (
+            <>
+            {waitNote && <p className="mb-4 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900" role="status">{waitNote}</p>}
             <AiProgress
               elapsed={elapsed}
               finishing={finishing}
-              expected={materialId !== "none" ? 60 : 40}
+              expected={docIds.length > 0 ? 60 : 40}
               title={tr("Rédaction de la fiche", "كتابة الجذاذة", "Drafting the plan")}
               stages={[
                 { at: 0, label: tr("Envoi de la demande", "إرسال الطلب", "Sending the request") },
-                ...(materialId !== "none" ? [{ at: 8, label: tr("Lecture du document du cours", "قراءة وثيقة الدرس", "Reading the course document") }] : []),
-                { at: materialId !== "none" ? 22 : 10, label: tr("Compétences, objectifs et prérequis", "الكفايات والأهداف والمكتسبات القبلية", "Competencies, objectives and prerequisites") },
+                ...(docIds.length > 0 ? [{ at: 8, label: tr("Lecture du document du cours", "قراءة وثيقة الدرس", "Reading the course document") }] : []),
+                { at: docIds.length > 0 ? 22 : 10, label: tr("Compétences, objectifs et prérequis", "الكفايات والأهداف والمكتسبات القبلية", "Competencies, objectives and prerequisites") },
                 { at: 40, label: tr("Déroulement de la séance (étapes)", "سير الحصة (المراحل)", "Lesson steps") },
                 { at: 72, label: tr("Évaluation, devoirs et remédiation", "التقويم والواجب والدعم", "Assessment, homework and remediation") },
                 { at: 100, label: tr("Mise en page de la fiche", "إخراج الجذاذة", "Laying out the plan") },
@@ -238,8 +453,9 @@ const LessonPlans = () => {
               note={tr("L'avancement est estimé : l'IA renvoie la fiche complète en une fois. La fiche mise en page s'affichera ici.", "التقدم تقديري: يرسل الذكاء الاصطناعي الجذاذة كاملة دفعة واحدة. ستظهر الجذاذة هنا.", "Progress is estimated: the AI returns the whole plan at once. The laid-out plan will appear here.")}
               lateLabel={tr("encore un instant…", "لحظة من فضلك…", "almost there…")}
             />
+            </>
           ) : !plan ? (
-            <div className="flex flex-col items-center gap-2 py-20 text-center text-sm text-muted-foreground"><Plus className="h-8 w-8" />{tr("Remplissez le sujet et cliquez sur « Rédiger la fiche ».", "أدخل الموضوع واضغط « كتابة الجذاذة ».", "Enter a topic and click “Draft the plan”.")}</div>
+            <div className="flex flex-col items-center gap-2 py-20 text-center text-sm text-muted-foreground"><Plus className="h-8 w-8" />{tr("Choisissez la classe et les cours, puis cliquez sur « Rédiger la fiche ».", "اختر القسم والدروس ثم اضغط « كتابة الجذاذة ».", "Pick the class and courses, then click “Draft the plan”.")}</div>
           ) : (
             <div className="space-y-4">
               <div className="flex flex-wrap items-center gap-2">
