@@ -171,7 +171,7 @@ export function HBars({ rows, max, format }: { rows: { key: string; label: strin
       {rows.map((r) => (
         <li key={r.key} title={r.hint} className="grid grid-cols-[minmax(0,9rem)_minmax(0,1fr)_3.5rem] items-center gap-3 text-sm">
           {r.onClick ? <button type="button" onClick={r.onClick} className="truncate text-start hover:text-primary hover:underline">{r.label}</button> : <span className="truncate">{r.label}</span>}
-          <span className="h-2 overflow-hidden rounded-full bg-muted"><span className="block h-full rounded-full bg-primary" style={{ width: `${max ? Math.max(1, (r.value / max) * 100) : 0}%` }} /></span>
+          <span className="h-2 overflow-hidden rounded-full bg-muted"><span className="block h-full rounded-full bg-primary" style={{ width: `${max && r.value ? Math.max(1, (r.value / max) * 100) : 0}%` }} /></span>
           <span className="text-end font-medium tabular-nums">{format(r.value)}</span>
         </li>
       ))}

@@ -105,7 +105,9 @@ const Dashboard = () => {
   const { prefs } = usePreferences();
   // Personnalisation centrale : phrase d'accueil et modules activés
   const { settings: appSettings, text: settingText, feature } = useAppSettings();
-  const { can } = useAccess();
+  const { can, access } = useAccess();
+  // professeur d'un établissement : c'est la direction qui crée et affecte les classes
+  const awaitsClass = !!access?.establishment && !can("class.create");
   const dashboardWelcome = settingText(appSettings.texts?.dashboardWelcome, (language === "ar" || language === "en" ? language : "fr") as Lang);
   // Élève : modules ouverts par son professeur pour sa classe (Habilitations)
   const classModule = useClassModule();
@@ -486,8 +488,8 @@ const Dashboard = () => {
       {isProfessor && professorRooms.length === 0 && !firstLoad && (
         <EmptyState
           title={t("dashboard.welcome.platform")}
-          description={tr("Commencez par créer une classe pour organiser vos élèves, cours et évaluations.", "ابدأ بإنشاء قسم لتنظيم التلاميذ والدروس والتقويمات.", "Start by creating a class to organise students, courses and assessments.")}
-          action={<Button onClick={() => navigate("/class-management")} size="sm">{tr("Créer ma première classe", "إنشاء قسمي الأول", "Create my first class")}</Button>}
+          description={awaitsClass ? tr("La direction de votre établissement ne vous a pas encore affecté de classe.", "لم تسند لك إدارة مؤسستك أي قسم بعد.", "Your school has not assigned you a class yet.") : tr("Commencez par créer une classe pour organiser vos élèves, cours et évaluations.", "ابدأ بإنشاء قسم لتنظيم التلاميذ والدروس والتقويمات.", "Start by creating a class to organise students, courses and assessments.")}
+          action={awaitsClass ? undefined : <Button onClick={() => navigate("/class-management")} size="sm">{tr("Créer ma première classe", "إنشاء قسمي الأول", "Create my first class")}</Button>}
         />
       )}
 

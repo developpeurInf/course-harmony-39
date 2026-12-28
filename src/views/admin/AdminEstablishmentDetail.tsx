@@ -214,7 +214,7 @@ function Members({ est, reload }: { est: any; reload: () => Promise<void> }) {
 }
 
 export default function AdminEstablishmentDetail() {
-  const { L, lang } = useT();
+  const { L, lang, rtl } = useT();
   const { id = "" } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const q = useRpc<any>("admin_establishment", { p_id: id });
@@ -252,7 +252,7 @@ export default function AdminEstablishmentDetail() {
               {[[L("Professeurs", "الأساتذة", "Teachers"), est.teachers, est.max_teachers], [L("Élèves", "التلاميذ", "Students"), est.students, est.max_students], [L("Classes", "الأقسام", "Classes"), est.classes, est.max_classes]].map(([k, n, max]) => <span key={k}><b className="tabular-nums">{n}{max ? ` / ${max}` : ""}</b> <span className="text-muted-foreground">{k}</span></span>)}
               <span className="flex min-w-0 items-center gap-1.5 sm:ms-auto"><code dir="ltr" className="min-w-0 truncate rounded bg-muted px-2 py-1 text-xs">{url}</code><Button type="button" variant="ghost" size="icon" className="h-8 w-8 flex-shrink-0" aria-label={L("Copier l'adresse", "نسخ العنوان", "Copy address")} onClick={() => void copyWithToast(url, L)}><Copy className="h-4 w-4" /></Button></span>
             </div>
-            <Tabs defaultValue="members">
+            <Tabs dir={rtl ? "rtl" : "ltr"} defaultValue="members">
               <TabsList className="mb-4"><TabsTrigger value="members">{L("Comptes", "الحسابات", "Accounts")}</TabsTrigger><TabsTrigger value="rights">{L("Droits", "الصلاحيات", "Rights")}</TabsTrigger><TabsTrigger value="settings">{L("Réglages", "الإعدادات", "Settings")}</TabsTrigger></TabsList>
               <TabsContent value="members"><Members est={est} reload={q.reload} /></TabsContent>
               <TabsContent value="rights"><Rights est={est} reload={q.reload} /></TabsContent>

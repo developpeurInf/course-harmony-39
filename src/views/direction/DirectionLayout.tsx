@@ -78,6 +78,7 @@ export default function DirectionLayout({ children }: { children: React.ReactNod
                 ? L("L'abonnement de votre établissement n'a pas encore commencé.", "لم يبدأ اشتراك مؤسستك بعد.", "Your school's subscription has not started yet.")
                 : L("Contactez l'administration de l'application. Vos données sont conservées.", "اتصل بإدارة التطبيق. بياناتك محفوظة.", "Contact the app administration. Your data is kept.")}
             </p>
+            {school?.suspended_reason && <p className="mt-4 rounded-md border bg-card p-3 text-sm" dir="auto">{school.suspended_reason}</p>}
           </div>
         ) : (
           <>

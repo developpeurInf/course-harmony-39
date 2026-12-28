@@ -111,7 +111,7 @@ export default function DirTeacherDetail() {
                   {t.rooms.map((r) => {
                     const cls = "rounded-full border px-3 py-1 text-sm";
                     const text = `${r.name}${r.archived ? ` (${L("archivée", "مؤرشف", "archived")})` : ""}`;
-                    return r.class_id && dirCan("dir.classes.view") ? <Link key={r.id} to={`/direction/classes/${r.class_id}`} className={`${cls} hover:border-primary hover:text-primary`}>{text}</Link> : <span key={r.id} className={cls}>{text}</span>;
+                    return r.class_id && dirCan("dir.classes.view") ? <Link key={r.id} to={`/direction/classes/${r.class_id}`} className={`${cls} hover:border-primary hover:text-primary`}><bdi>{text}</bdi></Link> : <span key={r.id} className={cls}><bdi>{text}</bdi></span>;
                   })}
                 </div>
               )}

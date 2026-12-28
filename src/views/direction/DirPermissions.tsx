@@ -148,7 +148,7 @@ function Team() {
 }
 
 export default function DirPermissions() {
-  const { L } = useT();
+  const { L, rtl } = useT();
   const { dirCan } = useAccess();
   const est = useRpc<any>("dir_establishment");
   const tabs = [
@@ -162,7 +162,7 @@ export default function DirPermissions() {
       <PageTitle title={L("Habilitations", "الصلاحيات", "Permissions")} subtitle={L("L'administration décide pour la direction, la direction pour les professeurs et les élèves.", "الإدارة العامة تحدد صلاحيات المؤسسة، والمؤسسة تحدد صلاحيات الأساتذة والتلاميذ.", "The administration decides for the school, the school decides for teachers and students.")} />
       <Loadable q={est}>
         {est.data && (
-          <Tabs value={tab} onValueChange={setTab}>
+          <Tabs dir={rtl ? "rtl" : "ltr"} value={tab} onValueChange={setTab}>
             <TabsList className="mb-4">{tabs.map((t) => <TabsTrigger key={t.id} value={t.id}>{t.label}</TabsTrigger>)}</TabsList>
             <TabsContent value="teachers"><TeacherDefaults est={est.data} reload={est.reload} /></TabsContent>
             <TabsContent value="students"><StudentModulesTab est={est.data} reload={est.reload} /></TabsContent>

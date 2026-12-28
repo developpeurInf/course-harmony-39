@@ -26,7 +26,7 @@ type ClassOption = { id: string; name: string };
 
 /** Inscription : un élève, ou une liste Excel / collée. La colonne « Classe » du fichier est utilisée si elle existe. */
 function AddStudents({ classes, classId, onClose, onDone }: { classes: ClassOption[]; classId: string; onClose: () => void; onDone: (c: Credential[]) => void }) {
-  const { L } = useT();
+  const { L, rtl } = useT();
   const [tab, setTab] = useState("one");
   const [cls, setCls] = useState(classId);
   const [f, setF] = useState({ name: "", username: "", password: "" });
@@ -93,7 +93,7 @@ function AddStudents({ classes, classId, onClose, onDone }: { classes: ClassOpti
     <FormDialog open wide={tab !== "one"} onClose={onClose} busy={busy} disabled={tab !== "one" && !list.length} onSubmit={() => void submit()}
       title={L("Inscrire des élèves", "تسجيل التلاميذ", "Enrol students")}
       submitLabel={busy ? `${progress}/${total}` : tab === "one" ? L("Inscrire", "تسجيل", "Enrol") : L(`Inscrire ${list.length} élève(s)`, `تسجيل ${list.length} تلميذ`, `Enrol ${list.length} student(s)`)}>
-      <Tabs value={tab} onValueChange={setTab}>
+      <Tabs dir={rtl ? "rtl" : "ltr"} value={tab} onValueChange={setTab}>
         <TabsList className="w-full"><TabsTrigger className="flex-1" value="one">{L("Un élève", "تلميذ واحد", "One student")}</TabsTrigger><TabsTrigger className="flex-1" value="file">{L("Liste Excel ou collée", "لائحة Excel أو ملصقة", "Excel or pasted list")}</TabsTrigger></TabsList>
         <Field id="s-class" className="pt-3" label={L("Classe", "القسم", "Class")}>
           <select id="s-class" className={selectCls} value={cls} onChange={(e) => setCls(e.target.value)}>
@@ -210,15 +210,15 @@ export function StudentsTable({ classId, className, archived, onChange }: { clas
           <Input value={search} onChange={(e) => setSearch(e.target.value)} className="ps-9" aria-label={L("Rechercher un élève", "بحث عن تلميذ", "Search a student")} placeholder={L("Nom ou identifiant", "الاسم أو المعرف", "Name or username")} />
         </div>
         {!classId && <>
-          <select value={cls} onChange={(e) => setCls(e.target.value)} className={`${selectCls} w-auto max-w-[180px]`} aria-label={L("Classe", "القسم", "Class")}>
+          <select value={cls} onChange={(e) => setCls(e.target.value)} className={`${selectCls} !w-auto max-w-[180px]`} aria-label={L("Classe", "القسم", "Class")}>
             <option value="">{L("Toutes les classes", "كل الأقسام", "All classes")}</option><option value="none">{L("Sans classe", "بدون قسم", "No class")}</option>{classes.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
           </select>
-          <select value={state} onChange={(e) => setState(e.target.value)} className={`${selectCls} w-auto`} aria-label={L("Filtre", "تصفية", "Filter")}>
+          <select value={state} onChange={(e) => setState(e.target.value)} className={`${selectCls} !w-auto`} aria-label={L("Filtre", "تصفية", "Filter")}>
             <option value="">{L("Tous", "الكل", "All")}</option><option value="never">{L("Jamais connectés", "لم يتصلوا قط", "Never logged in")}</option>
             {results && <option value="low">{L("Moyenne sous 10", "معدل أقل من 10", "Average under 10")}</option>}{attendance && <option value="absent">{L("Avec absences", "مع غياب", "With absences")}</option>}
           </select>
         </>}
-        <select value={sort} onChange={(e) => setSort(e.target.value)} className={`${selectCls} w-auto`} aria-label={L("Trier", "ترتيب", "Sort")}>
+        <select value={sort} onChange={(e) => setSort(e.target.value)} className={`${selectCls} !w-auto`} aria-label={L("Trier", "ترتيب", "Sort")}>
           <option value="name">{L("Par nom", "حسب الاسم", "By name")}</option>{results && <option value="average">{L("Par moyenne", "حسب المعدل", "By average")}</option>}
           {attendance && <option value="absences">{L("Par absences", "حسب الغياب", "By absences")}</option>}<option value="recent">{L("Par connexion", "حسب الدخول", "By login")}</option>
         </select>
@@ -261,7 +261,7 @@ export function StudentsTable({ classId, className, archived, onChange }: { clas
                   <tr key={s.id} className="hover:bg-muted/40">
                     {manage && <td className="px-3 py-2"><input type="checkbox" className="h-5 w-5 accent-primary align-middle" checked={picked.includes(s.id)} aria-label={L(`Sélectionner ${s.name}`, `تحديد ${s.name}`, `Select ${s.name}`)} onChange={(e) => setPicked(e.target.checked ? [...picked, s.id] : picked.filter((x) => x !== s.id))} /></td>}
                     <td className="px-3 py-2"><button type="button" className="text-start hover:text-primary" onClick={() => navigate(`/direction/students/${s.id}`)}><span className="block font-medium">{s.name}</span><span dir="ltr" className="block text-xs text-muted-foreground rtl:text-right">{s.username}</span></button></td>
-                    {!classId && <td className="px-3 py-2">{s.class || s.room || <span className="text-amber-700 dark:text-amber-400">{L("Sans classe", "بدون قسم", "No class")}</span>}</td>}
+                    {!classId && <td className="px-3 py-2">{(s.class || s.room) ? <bdi>{s.class || s.room}</bdi> : <span className="text-amber-700 dark:text-amber-400">{L("Sans classe", "بدون قسم", "No class")}</span>}</td>}
                     {results && <td className="px-3 py-2 text-end tabular-nums">{mark(s.average, lang)}</td>}
                     {attendance && <td className="px-3 py-2 text-end tabular-nums">{s.absences || "—"}</td>}
                     <td className="hidden px-3 py-2 text-xs text-muted-foreground sm:table-cell">{s.last_sign_in_at ? fmtDate(s.last_sign_in_at, lang) : L("Jamais", "أبدا", "Never")}</td>

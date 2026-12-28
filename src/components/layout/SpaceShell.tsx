@@ -130,7 +130,7 @@ export function SpaceShell({ items, name, space, logoUrl, account, onLogout, chi
           </nav>
         </header>
 
-        <main className="flex-1 overflow-y-auto overflow-x-hidden px-4 py-5 pb-24 sm:px-6 md:py-8">
+        <main className="relative flex-1 overflow-y-auto overflow-x-hidden px-4 py-5 pb-24 sm:px-6 md:py-8">
           <div className="mx-auto w-full max-w-6xl">
             <Suspense
               fallback={

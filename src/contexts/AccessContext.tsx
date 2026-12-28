@@ -40,6 +40,8 @@ export interface EstablishmentAccess extends EstablishmentBrand {
   role: "director" | "vice_director" | "teacher";
   status: SubscriptionStatus;
   ends_at: string | null;
+  /** motif donné par l'administration (direction seulement) */
+  suspended_reason?: string | null;
   /** droits de direction (dir.*) réellement actifs */
   permissions: string[];
 }

@@ -44,7 +44,7 @@ export default function DirAttendance() {
         {[[6, L("7 jours", "7 أيام", "7 days")], [29, L("30 jours", "30 يوما", "30 days")], [89, L("90 jours", "90 يوما", "90 days")]].map(([n, label]) => <Button key={n} size="sm" variant={from === ago(Number(n)) && to === ago(0) ? "default" : "outline"} onClick={() => { setFrom(ago(Number(n))); setTo(ago(0)); }}>{label}</Button>)}
         <Input type="date" className="w-auto" value={from} max={to} onChange={(e) => setFrom(e.target.value)} aria-label={L("Du", "من", "From")} />
         <Input type="date" className="w-auto" value={to} min={from} onChange={(e) => setTo(e.target.value)} aria-label={L("Au", "إلى", "To")} />
-        {classes.data && <select value={cls} onChange={(e) => setCls(e.target.value)} className={`${selectCls} w-auto`} aria-label={L("Classe", "القسم", "Class")}><option value="">{L("Toutes les classes", "كل الأقسام", "All classes")}</option>{classes.data.classes.filter((c) => !c.archived).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select>}
+        {classes.data && <select value={cls} onChange={(e) => setCls(e.target.value)} className={`${selectCls} !w-auto`} aria-label={L("Classe", "القسم", "Class")}><option value="">{L("Toutes les classes", "كل الأقسام", "All classes")}</option>{classes.data.classes.filter((c) => !c.archived).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select>}
       </div>
       <Loadable q={q}>
         {d && (d.total === 0 ? <Empty icon={CalendarCheck}>{L("Aucun appel sur cette période.", "لا توجد مناداة في هذه الفترة.", "No roll call in this period.")}</Empty> : (

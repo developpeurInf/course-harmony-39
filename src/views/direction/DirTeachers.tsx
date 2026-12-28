@@ -42,7 +42,7 @@ export function SubjectInput({ id, value, onChange, label, required }: { id: str
 
 /** Création d'un professeur, ou de plusieurs à la fois (une ligne par professeur) */
 function CreateTeachers({ open, onClose, onDone }: { open: boolean; onClose: () => void; onDone: (c: Credential[]) => void }) {
-  const { L } = useT();
+  const { L, rtl } = useT();
   const empty = { name: "", email: "", phone: "", subject: "", password: "" };
   const [tab, setTab] = useState("one");
   const [f, setF] = useState(empty);
@@ -78,7 +78,7 @@ function CreateTeachers({ open, onClose, onDone }: { open: boolean; onClose: () 
       title={L("Nouveau professeur", "أستاذ جديد", "New teacher")}
       description={L("Un mot de passe provisoire est créé ; le professeur le change à sa première connexion.", "يتم إنشاء كلمة مرور مؤقتة يغيرها الأستاذ عند أول دخول.", "A temporary password is created; the teacher changes it at first login.")}
       submitLabel={tab === "one" || !lines.length ? L("Créer le compte", "إنشاء الحساب", "Create account") : L(`Créer ${lines.length} comptes`, `إنشاء ${lines.length} حسابات`, `Create ${lines.length} accounts`)}>
-      <Tabs value={tab} onValueChange={setTab}>
+      <Tabs dir={rtl ? "rtl" : "ltr"} value={tab} onValueChange={setTab}>
         <TabsList className="w-full"><TabsTrigger className="flex-1" value="one">{L("Un professeur", "أستاذ واحد", "One teacher")}</TabsTrigger><TabsTrigger className="flex-1" value="many">{L("Plusieurs", "عدة أساتذة", "Several")}</TabsTrigger></TabsList>
         <TabsContent value="one" className="grid gap-4 pt-3 sm:grid-cols-2">
           <TextField id="t-name" label={L("Nom complet", "الاسم الكامل", "Full name")} value={f.name} onChange={(v) => setF({ ...f, name: v })} required={tab === "one"} />
@@ -155,7 +155,7 @@ export default function DirTeachers() {
           <Search className="pointer-events-none absolute top-3 h-4 w-4 text-muted-foreground ltr:left-3 rtl:right-3" />
           <Input value={search} onChange={(e) => setSearch(e.target.value)} className="ps-9" aria-label={L("Rechercher", "بحث", "Search")} placeholder={L("Nom, e-mail ou matière", "الاسم أو البريد أو المادة", "Name, email or subject")} />
         </div>
-        <select value={state} onChange={(e) => setState(e.target.value)} className={`${selectCls} w-auto`} aria-label={L("Filtre", "تصفية", "Filter")}>
+        <select value={state} onChange={(e) => setState(e.target.value)} className={`${selectCls} !w-auto`} aria-label={L("Filtre", "تصفية", "Filter")}>
           <option value="">{L("Tous", "الكل", "All")}</option>
           <option value="noclass">{L("Sans classe", "بدون قسم", "Without a class")}</option>
           <option value="never">{L("Jamais connectés", "لم يتصلوا قط", "Never logged in")}</option>
@@ -190,7 +190,7 @@ export default function DirTeachers() {
                       <span className="block truncate text-xs text-muted-foreground">{[t.subject, t.email].filter(Boolean).join(" · ")}</span>
                     </span>
                     <span className="min-w-0 text-xs text-muted-foreground">
-                      <span className="block truncate">{rooms.length ? rooms.map((r) => r.name).join(", ") : L("Aucune classe", "بدون قسم", "No class")}</span>
+                      <span className="block truncate">{rooms.length ? <bdi>{rooms.map((r) => r.name).join(", ")}</bdi> : L("Aucune classe", "بدون قسم", "No class")}</span>
                       <span>{t.last_sign_in_at ? L(`Connexion : ${fmtDate(t.last_sign_in_at, lang)}`, `الدخول: ${fmtDate(t.last_sign_in_at, lang)}`, `Login: ${fmtDate(t.last_sign_in_at, lang)}`) : L("Jamais connecté", "لم يتصل قط", "Never logged in")}</span>
                     </span>
                     <span className="flex flex-wrap gap-x-3 text-xs tabular-nums text-muted-foreground md:justify-end md:text-end">

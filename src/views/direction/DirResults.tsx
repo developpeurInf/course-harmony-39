@@ -17,7 +17,7 @@ function StudentList({ rows, empty, link }: { rows: any[]; empty: string; link: 
     <ol className="divide-y text-sm">
       {rows.map((s) => (
         <li key={s.id} className="flex items-center justify-between gap-3 py-2">
-          <span className="min-w-0">{link ? <Link to={`/direction/students/${s.id}`} className="block truncate font-medium hover:text-primary">{s.name}</Link> : <span className="block truncate font-medium">{s.name}</span>}<span className="text-xs text-muted-foreground">{s.class}</span></span>
+          <span className="min-w-0">{link ? <Link to={`/direction/students/${s.id}`} className="block truncate font-medium hover:text-primary">{s.name}</Link> : <span className="block truncate font-medium">{s.name}</span>}<bdi className="text-xs text-muted-foreground">{s.class}</bdi></span>
           <b className="tabular-nums">{mark(s.average, lang)}</b>
         </li>
       ))}
@@ -44,8 +44,8 @@ export default function DirResults() {
       <PageTitle title={L("Résultats", "النتائج", "Results")} subtitle={L("Quiz et examens passés en ligne, ramenés sur 20 (dernière tentative).", "الاختبارات والامتحانات عبر الإنترنت على 20 (آخر محاولة).", "Online quizzes and exams, out of 20 (last attempt).")}
         actions={d?.marks > 0 && <Button variant="outline" className="gap-1.5" onClick={exportCsv}><Download className="h-4 w-4" />CSV</Button>} />
       <div className="mb-4 flex flex-wrap gap-2">
-        {classes.data && <select value={cls} onChange={(e) => setCls(e.target.value)} className={`${selectCls} w-auto`} aria-label={L("Classe", "القسم", "Class")}><option value="">{L("Toutes les classes", "كل الأقسام", "All classes")}</option>{classes.data.classes.filter((c) => !c.archived).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select>}
-        {teachers.data && <select value={teacher} onChange={(e) => setTeacher(e.target.value)} className={`${selectCls} w-auto`} aria-label={L("Professeur", "الأستاذ", "Teacher")}><option value="">{L("Tous les professeurs", "كل الأساتذة", "All teachers")}</option>{teachers.data.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}</select>}
+        {classes.data && <select value={cls} onChange={(e) => setCls(e.target.value)} className={`${selectCls} !w-auto`} aria-label={L("Classe", "القسم", "Class")}><option value="">{L("Toutes les classes", "كل الأقسام", "All classes")}</option>{classes.data.classes.filter((c) => !c.archived).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select>}
+        {teachers.data && <select value={teacher} onChange={(e) => setTeacher(e.target.value)} className={`${selectCls} !w-auto`} aria-label={L("Professeur", "الأستاذ", "Teacher")}><option value="">{L("Tous les professeurs", "كل الأساتذة", "All teachers")}</option>{teachers.data.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}</select>}
       </div>
       <Loadable q={q}>
         {d && (d.marks === 0 ? <Empty icon={BarChart3}>{L("Aucune note pour ce choix.", "لا نقط لهذا الاختيار.", "No marks for this selection.")}</Empty> : (
@@ -75,7 +75,7 @@ export default function DirResults() {
                   )}</LazyChart></div>
                 )}
               </Panel>
-              <Panel title={L("Meilleurs résultats", "أفضل النتائج", "Top results")}><StudentList rows={d.top} empty="—" link={dirCan("dir.students.view")} /></Panel>
+              <Panel title={L("Meilleurs résultats", "أفضل النتائج", "Top results")}><StudentList rows={d.top.filter((s: any) => Number(s.average) >= 10)} empty="—" link={dirCan("dir.students.view")} /></Panel>
               <Panel title={L("Élèves à soutenir", "تلاميذ في حاجة للدعم", "Students needing support")} hint={L("Moyenne sous 10", "معدل أقل من 10", "Average under 10")}><StudentList rows={d.support} empty={L("Aucun élève sous 10.", "لا تلميذ تحت 10.", "No student under 10.")} link={dirCan("dir.students.view")} /></Panel>
             </div>
             <Panel title={L("Par classe et matière", "حسب القسم والمادة", "By class and subject")}>

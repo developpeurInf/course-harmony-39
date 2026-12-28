@@ -136,7 +136,7 @@ export default function DirClassesPage() {
                   <li key={c.id}>
                     <Link to={`/direction/classes/${c.id}`} className="card-hover block h-full rounded-lg border bg-card p-4">
                       <span className="flex items-start justify-between gap-2">
-                        <span className="min-w-0"><span className="block truncate font-semibold">{c.name}</span>{c.branch && <span className="block truncate text-xs text-muted-foreground">{c.branch}</span>}</span>
+                        <span className="min-w-0"><span className="block truncate font-semibold"><bdi>{c.name}</bdi></span>{c.branch && <span className="block truncate text-xs text-muted-foreground">{c.branch}</span>}</span>
                         <span className="whitespace-nowrap text-xs tabular-nums text-muted-foreground"><b className="text-foreground">{c.students}</b>{c.capacity ? `/${c.capacity}` : ""} {L("élèves", "تلميذ", "students")}</span>
                       </span>
                       <span className="mt-3 block space-y-1 text-xs text-muted-foreground">

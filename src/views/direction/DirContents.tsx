@@ -143,8 +143,8 @@ export default function DirContents() {
           <Search className="pointer-events-none absolute top-3 h-4 w-4 text-muted-foreground ltr:left-3 rtl:right-3" />
           <Input value={text} onChange={(e) => setText(e.target.value)} className="ps-9" aria-label={L("Rechercher un titre", "بحث عن عنوان", "Search a title")} placeholder={L("Titre", "العنوان", "Title")} />
         </div>
-        {teachers.data && <select value={teacher} onChange={(e) => { setTeacher(e.target.value); setPage(0); }} className={`${selectCls} w-auto max-w-[200px]`} aria-label={L("Professeur", "الأستاذ", "Teacher")}><option value="">{L("Tous les professeurs", "كل الأساتذة", "All teachers")}</option>{teachers.data.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}</select>}
-        {classes.data && <select value={cls} onChange={(e) => { setCls(e.target.value); setPage(0); }} className={`${selectCls} w-auto max-w-[200px]`} aria-label={L("Classe", "القسم", "Class")}><option value="">{L("Toutes les classes", "كل الأقسام", "All classes")}</option>{classes.data.classes.filter((c) => !c.archived).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select>}
+        {teachers.data && <select value={teacher} onChange={(e) => { setTeacher(e.target.value); setPage(0); }} className={`${selectCls} !w-auto max-w-[200px]`} aria-label={L("Professeur", "الأستاذ", "Teacher")}><option value="">{L("Tous les professeurs", "كل الأساتذة", "All teachers")}</option>{teachers.data.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}</select>}
+        {classes.data && <select value={cls} onChange={(e) => { setCls(e.target.value); setPage(0); }} className={`${selectCls} !w-auto max-w-[200px]`} aria-label={L("Classe", "القسم", "Class")}><option value="">{L("Toutes les classes", "كل الأقسام", "All classes")}</option>{classes.data.classes.filter((c) => !c.archived).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select>}
       </div>
       <Loadable q={q}>
         {q.data?.rows.length === 0 ? <Empty icon={BookOpen}>{L("Aucun contenu trouvé.", "لا يوجد محتوى.", "No content found.")}</Empty> : (

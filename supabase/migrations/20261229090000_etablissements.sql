@@ -430,7 +430,7 @@ begin
   -- Établissement de l'utilisateur (null pour un professeur indépendant)
   select jsonb_build_object(
       'id', e.id, 'name', e.name, 'logo_url', e.logo_url, 'slug', e.slug,
-      'short_name', e.short_name, 'tagline', e.tagline, 'primary_color', e.primary_color, 'role', m.role, 'status', public.est_status(e.id),
+      'short_name', e.short_name, 'tagline', e.tagline, 'primary_color', e.primary_color, 'role', m.role, 'suspended_reason', case when m.role <> 'teacher' and e.status = 'suspended' then e.suspended_reason end, 'status', public.est_status(e.id),
       'ends_at', e.ends_at,
       'permissions', case when m.role = 'teacher' then '[]'::jsonb else (
         select coalesce(jsonb_agg(k), '[]'::jsonb) from unnest(public.dir_keys()) k where public.dir_can(k, uid)) end)
