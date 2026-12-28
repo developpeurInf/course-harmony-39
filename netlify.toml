@@ -5,6 +5,11 @@
 [build.environment]
   NODE_VERSION = "22"
 
+# Indispensable aux sites créés par l'application (« Applications dédiées ») : Netlify n'y ajoute
+# pas toujours de lui-même le moteur Next.js, et toutes les pages répondent alors « Page not found »
+[[plugins]]
+  package = "@netlify/plugin-nextjs"
+
 # Fichiers statiques : sans ces règles, Netlify les fait revérifier à chaque ouverture
 [[headers]]
   for = "/vendor/*"
