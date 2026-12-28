@@ -41,34 +41,10 @@ import { GridThumb } from "../shared/Thumbs";
 import { blankWorkbook, csvToUniver, univerSheetToCsv, univerToXlsx, xlsxToUniver } from "./xlsxConvert";
 import { buildExcelTemplate, excelTemplates } from "./templates";
 import { ExcelRibbon, type PageSetup } from "./ExcelRibbon";
+import { excelLocaleOf, loadExcelLocale, type ExcelLocaleKey as LocaleKey } from "./excelLocales";
 
 type FUniver = ReturnType<typeof createUniver>["univerAPI"];
-type LocaleKey = "fr-FR" | "ar-SA" | "en-US";
 
-// Traductions de chaque module, chargées seulement pour la langue utilisée
-const LOCALE_FILES: Record<LocaleKey, () => Promise<unknown[]>> = {
-  "fr-FR": () => Promise.all([
-    import("@univerjs/preset-sheets-core/locales/fr-FR"), import("@univerjs/preset-sheets-conditional-formatting/locales/fr-FR"),
-    import("@univerjs/preset-sheets-data-validation/locales/fr-FR"), import("@univerjs/preset-sheets-filter/locales/fr-FR"),
-    import("@univerjs/preset-sheets-sort/locales/fr-FR"), import("@univerjs/preset-sheets-find-replace/locales/fr-FR"),
-    import("@univerjs/preset-sheets-hyper-link/locales/fr-FR"), import("@univerjs/preset-sheets-drawing/locales/fr-FR"),
-    import("@univerjs/preset-sheets-note/locales/fr-FR"), import("@univerjs/preset-sheets-table/locales/fr-FR"),
-  ]),
-  "ar-SA": () => Promise.all([
-    import("@univerjs/preset-sheets-core/locales/ar-SA"), import("@univerjs/preset-sheets-conditional-formatting/locales/ar-SA"),
-    import("@univerjs/preset-sheets-data-validation/locales/ar-SA"), import("@univerjs/preset-sheets-filter/locales/ar-SA"),
-    import("@univerjs/preset-sheets-sort/locales/ar-SA"), import("@univerjs/preset-sheets-find-replace/locales/ar-SA"),
-    import("@univerjs/preset-sheets-hyper-link/locales/ar-SA"), import("@univerjs/preset-sheets-drawing/locales/ar-SA"),
-    import("@univerjs/preset-sheets-note/locales/ar-SA"), import("@univerjs/preset-sheets-table/locales/ar-SA"),
-  ]),
-  "en-US": () => Promise.all([
-    import("@univerjs/preset-sheets-core/locales/en-US"), import("@univerjs/preset-sheets-conditional-formatting/locales/en-US"),
-    import("@univerjs/preset-sheets-data-validation/locales/en-US"), import("@univerjs/preset-sheets-filter/locales/en-US"),
-    import("@univerjs/preset-sheets-sort/locales/en-US"), import("@univerjs/preset-sheets-find-replace/locales/en-US"),
-    import("@univerjs/preset-sheets-hyper-link/locales/en-US"), import("@univerjs/preset-sheets-drawing/locales/en-US"),
-    import("@univerjs/preset-sheets-note/locales/en-US"), import("@univerjs/preset-sheets-table/locales/en-US"),
-  ]),
-};
 const LOCALE_TYPE: Record<LocaleKey, LocaleType> = { "fr-FR": LocaleType.FR_FR, "ar-SA": LocaleType.AR_SA, "en-US": LocaleType.EN_US };
 
 const FONTS = [
@@ -108,7 +84,7 @@ export default function ExcelEditor() {
   const markDirtyRef = useRef(markDirty);
   markDirtyRef.current = markDirty;
 
-  const localeKey: LocaleKey = language === "ar" ? "ar-SA" : language === "en" ? "en-US" : "fr-FR";
+  const localeKey: LocaleKey = excelLocaleOf(language);
   const darkRef = useRef(dark);
   darkRef.current = dark;
 
@@ -126,7 +102,7 @@ export default function ExcelEditor() {
     container.style.cssText = "width:100%;height:100%";
     host.appendChild(container);
 
-    const mods = (await LOCALE_FILES[localeKey]()) as { default: object }[];
+    const mods = (await loadExcelLocale(localeKey)) as { default: object }[];
     const { univer, univerAPI } = createUniver({
       locale: LOCALE_TYPE[localeKey],
       locales: { [LOCALE_TYPE[localeKey]]: mergeLocales(...mods.map((m) => m.default)) } as never,

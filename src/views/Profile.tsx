@@ -1,3 +1,4 @@
+import { lazyDialog } from "@/lib/lazyDialog";
 import { accessStore } from "@/contexts/AccessContext";
 import { useState } from "react";
 import { useAuth } from "@/contexts/AuthContext";
@@ -21,7 +22,6 @@ import {
 } from "lucide-react";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { toast } from "sonner";
-import ProfileAvatarDialog from "@/components/ProfileAvatarDialog";
 import ChangePasswordDialog from "@/components/ChangePasswordDialog";
 import { NotificationPrefsCard } from "@/components/NotificationPrefsCard";
 import {
@@ -34,6 +34,9 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+
+// Fenêtres chargées à la demande (voir src/lib/lazyDialog.tsx)
+const ProfileAvatarDialog = lazyDialog(() => import("@/components/ProfileAvatarDialog"), (p) => p.isOpen);
 
 const Profile = () => {
   const { user, updateProfile, uploadAvatar, deleteAvatar, resetPassword } = useAuth();

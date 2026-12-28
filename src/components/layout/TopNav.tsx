@@ -1,3 +1,4 @@
+import { lazyDialog } from "@/lib/lazyDialog";
 import { useState } from "react";
 import { useNavigate, useLocation } from "@/lib/router";
 import { useAuth } from "@/contexts/AuthContext";
@@ -12,11 +13,13 @@ import NotificationBell from "@/components/NotificationBell";
 import ChatNavButton from "@/components/chat/ChatNavButton";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { LanguageSelector } from "@/components/LanguageSelector";
-import ProfileAvatarDialog from "@/components/ProfileAvatarDialog";
 import { cn } from "@/lib/utils";
 import { usePopupMenu } from "@/components/ui/use-popup-menu";
 import { useAppSettings } from "@/contexts/AppSettingsContext";
 import { useBrand } from "@/components/AppBrand";
+
+// Fenêtres chargées à la demande (voir src/lib/lazyDialog.tsx)
+const ProfileAvatarDialog = lazyDialog(() => import("@/components/ProfileAvatarDialog"), (p) => p.isOpen);
 
 const TopNav = () => {
   const { user, logout } = useAuth();

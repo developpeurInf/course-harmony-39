@@ -4,7 +4,10 @@ import dynamic from "next/dynamic";
 import { RequireFeature } from "@/components/access/RequireFeature";
 
 // Visio chargée à la demande (LiveKit ne pèse pas sur le reste de l'application)
-const MeetingRoom = dynamic(() => import("@/views/MeetingRoom"), { ssr: false });
+const load = () => import("@/views/MeetingRoom");
+// le téléchargement démarre avec la page, sans attendre la session ni les droits
+if (typeof window !== "undefined") void load().catch(() => undefined);
+const MeetingRoom = dynamic(load, { ssr: false });
 
 export default function Page() {
   return (

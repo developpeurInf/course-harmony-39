@@ -2,7 +2,7 @@ import { useAccess } from "@/contexts/AccessContext";
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { ProposedPickerDialog } from '@/components/proposed/ProposedPickerDialog';
+import { lazyDialog } from '@/lib/lazyDialog';
 import type { ProposedKind } from '@/lib/proposed/catalog';
 import { FileText, Library, X, Plus, Eye, Image as ImageIcon, Film, Youtube, Link2, PlayCircle, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
@@ -20,6 +20,8 @@ import {
   type CourseMaterialLike,
   type MaterialKind,
 } from '@/lib/courseMedia';
+
+const ProposedPickerDialog = lazyDialog(() => import('@/components/proposed/ProposedPickerDialog').then((m) => ({ default: m.ProposedPickerDialog })), (p) => p.open);
 
 interface ExistingFile extends CourseMaterialLike {
   uploaded_at?: string;

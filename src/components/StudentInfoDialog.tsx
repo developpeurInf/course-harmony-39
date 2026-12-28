@@ -1,3 +1,4 @@
+import { lazyDialog } from "@/lib/lazyDialog";
 import React from 'react';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
@@ -8,8 +9,10 @@ import { toast } from "sonner";
 import { useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useLanguage } from "@/contexts/LanguageContext";
-import ProfileAvatarDialog from "@/components/ProfileAvatarDialog";
 import { StudentExtras } from "@/components/student/StudentExtras";
+
+// Fenêtres chargées à la demande (voir src/lib/lazyDialog.tsx)
+const ProfileAvatarDialog = lazyDialog(() => import("@/components/ProfileAvatarDialog"), (p) => p.isOpen);
 
 interface Student {
   id: string;

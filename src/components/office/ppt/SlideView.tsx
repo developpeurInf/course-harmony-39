@@ -61,7 +61,12 @@ export const SlideView = memo(function SlideView({
       </div>
     </div>
   );
-});
+}, (a, b) =>
+  // Seules ces parties de la présentation changent le dessin d'une diapositive : modifier une
+  // diapositive ne redessine plus toutes les miniatures.
+  a.slide === b.slide && a.scale === b.scale && a.mode === b.mode && a.L === b.L && a.handlers === b.handlers &&
+  a.animStep === b.animStep && a.footer === b.footer && a.slideNo === b.slideNo &&
+  a.deck.theme === b.deck.theme && a.deck.w === b.deck.w && a.deck.h === b.deck.h && a.deck.footer === b.deck.footer);
 
 function ElView({ el, theme, mode, L, handlers, hiddenByAnim, animate }: { el: SlideEl; theme: Theme; mode: "thumb" | "edit" | "show"; L: Tr; handlers?: ElHandlers; hiddenByAnim: boolean; animate: boolean }) {
   const editing = handlers?.editingId === el.id;

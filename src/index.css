@@ -3,6 +3,14 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Écran d'attente (BootShell) : structure de la page si connecté, simple indicateur sinon */
+.boot-shell { display: none; }
+.boot-spin { display: flex; }
+html[data-boot="app"] .boot-shell { display: flex; }
+html[data-boot="app"] .boot-spin { display: none; }
+.boot-ar { display: none; }
+html[data-boot-lang="ar"] .boot-ar { display: inline; }
+
 @layer base {
   /* ─────────────── Design tokens ───────────────
      Palette neutre (gris légèrement froid) + une seule couleur d'accent.

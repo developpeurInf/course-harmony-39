@@ -7,6 +7,7 @@
  * Chaque PDF reçoit en tête, sur chaque page, le professeur à gauche, le lycée à droite et le
  * numéro de chapitre au centre. Ce numéro suit l'ordre choisi par le professeur (réorganisable).
  */
+import { lazyPanel } from "@/lib/lazyDialog";
 import { useEffect, useMemo, useState } from "react";
 import { Link, useParams } from "@/lib/router";
 import { useCourses } from "@/contexts/CourseContext";
@@ -17,14 +18,16 @@ import { ClassSetupDialog } from "@/components/classes/ClassSetupDialog";
 import { useTeacherSchool } from "@/lib/proposed/teacherSchool";
 import { fileNameOf, stampedPdfUrl } from "@/lib/proposed/stamp";
 import { chapterLabel, useChapterOrder, type NumberedChapter } from "@/lib/proposed/order";
-import { ExamGenerator } from "@/components/proposed/ExamGenerator";
 import { EmptyState, Field, PageHeader, PageTabs, Section, Segmented, Tag, btn, inputCls } from "@/components/page/PageKit";
 import { cn } from "@/lib/utils";
-import { AiExamBuilder } from "@/components/proposed/AiExamBuilder";
 import {
   KIND_LABEL, LEVELS, SUBJECTS, guessFromRoom,
   type LevelKey, type ProposedDoc, type ProposedKind, type SubjectKey,
 } from "@/lib/proposed/catalog";
+
+// Fenêtres chargées à la demande (voir src/lib/lazyDialog.tsx)
+const ExamGenerator = lazyPanel(() => import("@/components/proposed/ExamGenerator").then((m) => ({ default: m.ExamGenerator })));
+const AiExamBuilder = lazyPanel(() => import("@/components/proposed/AiExamBuilder").then((m) => ({ default: m.AiExamBuilder })));
 
 const KIND_ICON = { course: BookOpen, exercise: FileText, exam: ClipboardCheck } as const;
 /** page de chaque type de document, pour passer de l'un à l'autre */
@@ -129,8 +132,8 @@ export default function ProposedResources({ kind }: { kind: ProposedKind }) {
   const countOf = (k: ProposedKind) => chapters.reduce((n, c) => n + (c.docs || []).filter((d) => d.kind === k).length, 0);
   const ready = chapters.reduce((n, c) => n + (c.docs || []).filter((d) => d.kind === kind).length, 0);
 
-  const levelLabel = level ? L(LEVELS.find((l) => l.key === level)!.label) : "";
-  const subjectLabel = subject ? L(SUBJECTS.find((x) => x.key === subject)!.label) : "";
+  const levelLabel = level ? L(LEVELS.find((l) => l.key === level)?.label ?? ["", "", ""]) : "";
+  const subjectLabel = subject ? L(SUBJECTS.find((x) => x.key === subject)?.label ?? ["", "", ""]) : "";
   const showList = kind !== "exam" || examTab === "docs";
 
   return (

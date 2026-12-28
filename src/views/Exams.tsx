@@ -1,7 +1,8 @@
+import { lazyDialog } from "@/lib/lazyDialog";
 import { accessStore } from "@/contexts/AccessContext";
 import { PublishToLibraryButton } from "@/components/library/LibraryShared";
 import { RequirePermission } from "@/components/access/AccessUi";
-import { CopyToDialog, type CopySource } from "@/components/CopyToDialog";
+import type { CopySource } from "@/components/CopyToDialog";
 
 import { useState, useEffect, useRef, useMemo, useDeferredValue, Suspense } from "react";
 import { useAuth } from "@/contexts/AuthContext";
@@ -54,7 +55,6 @@ import {
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { FileText as FileTextIcon, Library as LibraryIcon } from "lucide-react";
-import { ProposedPickerDialog } from "@/components/proposed/ProposedPickerDialog";
 import type { QuizPhase } from "@/components/QuizTaker";
 import { lazyWithRetry } from "@/lib/lazyWithRetry";
 import { useNow } from "@/hooks/useNow";
@@ -67,6 +67,10 @@ import { usePreferences } from "@/contexts/PreferencesContext";
 import { toast } from "sonner";
 import SearchInput from "@/components/SearchInput";
 import { matchesText } from "@/lib/search";
+
+// Fenêtres chargées à la demande (voir src/lib/lazyDialog.tsx)
+const CopyToDialog = lazyDialog(() => import("@/components/CopyToDialog").then((m) => ({ default: m.CopyToDialog })), (p) => !!p.source);
+const ProposedPickerDialog = lazyDialog(() => import("@/components/proposed/ProposedPickerDialog").then((m) => ({ default: m.ProposedPickerDialog })), (p) => p.open);
 
 // Outils enseignant chargés à la demande : les élèves ne les téléchargent jamais
 const QuizBuilder = lazyWithRetry(() => import("@/components/QuizBuilder"));

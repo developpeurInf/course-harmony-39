@@ -10,6 +10,7 @@
  */
 import * as React from "react";
 import NextLink from "next/link";
+import { isPrefetchReady, subscribePrefetch } from "@/lib/prefetchGate";
 import {
   useParams as useNextParams,
   usePathname,
@@ -81,14 +82,22 @@ type LinkProps = Omit<React.AnchorHTMLAttributes<HTMLAnchorElement>, "href"> & {
 };
 
 export const Link = React.forwardRef<HTMLAnchorElement, LinkProps>(function Link(
-  { to, replace, state, onClick, ...rest },
+  { to, replace, state, onClick, onPointerEnter, onTouchStart, onFocus, ...rest },
   ref,
 ) {
+  // Préchargement des autres pages : après l'affichage de la page en cours (voir prefetchGate),
+  // ou tout de suite pour le lien que l'on s'apprête à ouvrir.
+  const ready = React.useSyncExternalStore(subscribePrefetch, isPrefetchReady, () => false);
+  const [aimed, setAimed] = React.useState(false);
   return (
     <NextLink
       ref={ref}
       href={toHref(to)}
       replace={replace}
+      prefetch={ready || aimed ? undefined : false}
+      onPointerEnter={(e) => { setAimed(true); onPointerEnter?.(e); }}
+      onTouchStart={(e) => { setAimed(true); onTouchStart?.(e); }}
+      onFocus={(e) => { setAimed(true); onFocus?.(e); }}
       onClick={(e) => {
         pendingState = state ?? null;
         onClick?.(e);

@@ -15,6 +15,7 @@ import { PreferencesProvider } from "@/contexts/PreferencesContext";
 import { AccessProvider } from "@/contexts/AccessContext";
 import { AppSettingsProvider } from "@/contexts/AppSettingsContext";
 import { FirstLoginDialog } from "@/components/FirstLoginDialog";
+import { BootShell } from "@/components/layout/BootShell";
 import { startBidiAuto } from "@/lib/bidiAuto";
 import "@/lib/toast-interceptor";
 
@@ -33,7 +34,8 @@ export default function Providers({ children }: { children: React.ReactNode }) {
     startBidiAuto();
   }, []);
 
-  if (!mounted) return null;
+  // HTML statique : structure de la page visible avant le JavaScript (au lieu d'un écran blanc)
+  if (!mounted) return <BootShell warmFonts />;
 
   return (
     <ErrorBoundary>

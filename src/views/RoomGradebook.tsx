@@ -4,6 +4,7 @@
  * Une colonne créée par un exam sur papier se remplit depuis cet exam (lecture seule ici).
  * Remplissage du fichier exporté de Massar, export Excel (code Massar, nom, notes /20) et copie d'une colonne pour la coller dans Massar.
  */
+import { lazyDialog } from "@/lib/lazyDialog";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ClipboardCopy, Download, FilePenLine, FileSpreadsheet, Loader2, Plus, RefreshCw, Trash2 } from "lucide-react";
 import { toast } from "sonner";
@@ -21,11 +22,13 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
-import { MassarFillDialog } from "@/components/paper/MassarFillDialog";
 import { cn } from "@/lib/utils";
 import { downloadBlob } from "@/lib/download";
 import { computeClassAnalytics } from "@/lib/classAnalytics";
 import { isMissingRelation, loadRoomResults, loadRoomStudents, localDay, type RoomResults, type RoomStudent } from "@/lib/roomData";
+
+// Fenêtres chargées à la demande (voir src/lib/lazyDialog.tsx)
+const MassarFillDialog = lazyDialog(() => import("@/components/paper/MassarFillDialog").then((m) => ({ default: m.MassarFillDialog })), (p) => p.open);
 
 type Term = "S1" | "S2";
 type Kind = "devoir" | "controle" | "activite" | "autre";

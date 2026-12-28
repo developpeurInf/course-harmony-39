@@ -5,7 +5,10 @@
  * ceux de Massar, pour que l'importation soit acceptée.
  * Le fichier est traité dans le navigateur, il n'est envoyé nulle part.
  */
-import JSZip from "jszip";
+import type JSZip from "jszip";
+
+/** jszip n'est chargé qu'à la lecture d'un fichier Massar */
+const loadZip = async () => (await import("jszip")).default;
 
 export interface MassarColumn { col: string; header: string; filled: number; suggested: boolean }
 export interface MassarRow { row: number; code: string; name: string }
@@ -41,7 +44,7 @@ const textOf = (n: Element) => tags(n, "t").filter((t) => (t.parentNode as Eleme
 /** Ouvre le fichier et repère la feuille, les codes des élèves et les colonnes de notes possibles */
 export async function readMassarFile(file: File, classCodes: string[]): Promise<MassarSheet> {
   let zip: JSZip;
-  try { zip = await JSZip.loadAsync(await file.arrayBuffer()); } catch { throw new Error("NOT_XLSX"); }
+  try { zip = await (await loadZip()).loadAsync(await file.arrayBuffer()); } catch { throw new Error("NOT_XLSX"); }
   const read = async (p: string) => (zip.file(p) ? zip.file(p)!.async("string") : null);
   const wb = await read("xl/workbook.xml");
   const rels = await read("xl/_rels/workbook.xml.rels");
@@ -168,7 +171,7 @@ export async function fillMassarFile(s: MassarSheet, col: string, notes: Map<num
   let xml = s.xml;
   notes.forEach((v, row) => { xml = setNumber(xml, `${col}${row}`, v); });
   // on repart d'une copie : l'original reste intact si le professeur change de colonne
-  const out = await JSZip.loadAsync(await s.zip.generateAsync({ type: "arraybuffer" }));
+  const out = await (await loadZip()).loadAsync(await s.zip.generateAsync({ type: "arraybuffer" }));
   out.file(s.sheetPath, xml);
   // les totaux éventuels sont recalculés à l'ouverture
   if (out.file("xl/calcChain.xml") && s.xml.includes("<f") && [...notes.keys()].some((r) => new RegExp(`r="${col}${r}"[^>]*>\\s*<(?:\\w+:)?f`).test(s.xml))) {

@@ -1,6 +1,5 @@
 import { accessStore, useAccess } from "@/contexts/AccessContext";
 import { PageTabs, Tag } from "@/components/page/PageKit";
-import { DiagnosticCompare } from "@/components/diagnostic/DiagnosticCompare";
 import React, { useState, useEffect, useMemo, useRef, useCallback } from "react";
 import { cn } from "@/lib/utils";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -89,10 +88,6 @@ import {
   DIAGNOSTIC_TRANSLATIONS,
   translateAppreciation
 } from "@/lib/diagnosticTranslations";
-import { DiagnosticReportPrint } from "@/components/diagnostic/DiagnosticReportPrint";
-import { DiagnosticReportTemplate3 } from "@/components/diagnostic/DiagnosticReportTemplate3";
-import { DiagnosticReportTemplate4 } from "@/components/diagnostic/DiagnosticReportTemplate4";
-import { DiagnosticAiPanel } from "@/components/diagnostic/DiagnosticAiPanel";
 import { collectDiagnostic, diagnosticSteps, emptyAnalysis } from "@/lib/diagnosticAi";
 import { useAiJob } from "@/lib/aiJobs";
 import { aiErrorMessage } from "@/lib/teacherAi";
@@ -105,6 +100,7 @@ const TEMPLATE_PERMISSION: Record<ReportTemplateId, PermissionKey> = {
   t3: "diagnostic.template3",
   t4: "diagnostic.template4",
 };
+import { lazyPanel } from "@/lib/lazyDialog";
 import ReportScaler from "@/components/diagnostic/ReportScaler";
 import ChartSettingsPanel, { Report1ChartPicker } from "@/components/diagnostic/ChartSettingsPanel";
 import {
@@ -112,12 +108,18 @@ import {
   defaultTemplate2Intro,
   defaultTemplate2Support,
 } from "@/components/diagnostic/DiagnosticReportTemplate2";
-import { exportDiagnosticReportToPdf } from "@/lib/diagnosticPdfExporter";
 import { useAppSettings } from "@/contexts/AppSettingsContext";
 import { getReportBranding } from "@/lib/reportBranding";
 import { downloadExcelFile } from "@/lib/download";
 import { supabase } from "@/integrations/supabase/client";
 import { LazyChart } from "@/components/charts/LazyChart";
+
+// Modèles de rapport et panneaux chargés seulement quand leur onglet est ouvert
+const DiagnosticCompare = lazyPanel(() => import("@/components/diagnostic/DiagnosticCompare").then((m) => ({ default: m.DiagnosticCompare })));
+const DiagnosticReportPrint = lazyPanel(() => import("@/components/diagnostic/DiagnosticReportPrint").then((m) => ({ default: m.DiagnosticReportPrint })));
+const DiagnosticReportTemplate3 = lazyPanel(() => import("@/components/diagnostic/DiagnosticReportTemplate3").then((m) => ({ default: m.DiagnosticReportTemplate3 })));
+const DiagnosticReportTemplate4 = lazyPanel(() => import("@/components/diagnostic/DiagnosticReportTemplate4").then((m) => ({ default: m.DiagnosticReportTemplate4 })));
+const DiagnosticAiPanel = lazyPanel(() => import("@/components/diagnostic/DiagnosticAiPanel").then((m) => ({ default: m.DiagnosticAiPanel })));
 
 /** Saisie d'une note : vide, « ABS », ou nombre de 0 à 20 (virgule ou point, 2 décimales max). */
 const NOTE_INPUT_RE = /^\d{1,2}([.,]\d{1,2})?$/;
@@ -630,6 +632,10 @@ export const DiagnosticEvaluation: React.FC = () => {
       // L'aperçu repasse en taille réelle (sans réduction) le temps de la capture
       await new Promise(r => setTimeout(r, 250));
 
+      // le modèle de rapport se charge à la demande : on attend qu'il soit affiché
+      for (let i = 0; i < 100 && !document.getElementById("diagnostic-official-report"); i++) await new Promise(r => setTimeout(r, 100));
+
+      const { exportDiagnosticReportToPdf } = await import("@/lib/diagnosticPdfExporter");
       const ok = await exportDiagnosticReportToPdf("diagnostic-official-report", filename);
       if (ok) {
         toast.success(tx("Rapport téléchargé avec succès en PDF !", "تم تحميل التقرير بصيغة PDF بنجاح !", "Report downloaded as PDF!"));

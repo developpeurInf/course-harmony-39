@@ -2,6 +2,7 @@
  * Un exam sur papier : présence, points, rapport, et envoi des notes dans le fichier Massar.
  * Chaque changement est enregistré tout de suite ; en cas d'échec il est gardé et renvoyé.
  */
+import { lazyDialog, lazyPanel } from "@/lib/lazyDialog";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AlertTriangle, ArrowLeft, Check, FileSpreadsheet, Loader2, Pencil, Trash2, Upload } from "lucide-react";
 import { toast } from "sonner";
@@ -12,11 +13,13 @@ import { Link } from "@/lib/router";
 import { loadAttendance, type AttendanceRow, type RoomStudent } from "@/lib/roomData";
 import { deletePaperExam, emptyMark, isPresent, loadPaperMarks, mark20, paperStats, r2, savePaperMarks, updatePaperExam, type MarkStatus, type PaperExam, type PaperMark } from "@/lib/paperExams";
 import { cn } from "@/lib/utils";
-import { MarksImportDialog } from "./MarksImportDialog";
-import { MassarFillDialog } from "./MassarFillDialog";
 import { PaperExamForm, type PaperExamDraft } from "./PaperExamForm";
-import { PaperReportPanel } from "./PaperReportPanel";
 import { PointsEntry } from "./PointsEntry";
+
+// Fenêtres chargées à la demande (voir src/lib/lazyDialog.tsx)
+const MassarFillDialog = lazyDialog(() => import("@/components/paper/MassarFillDialog").then((m) => ({ default: m.MassarFillDialog })), (p) => p.open);
+const MarksImportDialog = lazyDialog(() => import("./MarksImportDialog").then((m) => ({ default: m.MarksImportDialog })), (p) => p.open);
+const PaperReportPanel = lazyPanel(() => import("./PaperReportPanel").then((m) => ({ default: m.PaperReportPanel })));
 
 type Tr = (fr: string, ar: string, en: string) => string;
 type Tab = "presence" | "points" | "report";

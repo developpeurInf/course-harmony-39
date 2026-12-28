@@ -1,3 +1,4 @@
+import { lazyDialog } from "@/lib/lazyDialog";
 import { accessStore } from "@/contexts/AccessContext";
 import { EmptyState, Tag, btn } from "@/components/page/PageKit";
 import { useEffect, useRef, useState } from "react";
@@ -30,7 +31,7 @@ import {
   FileText,
   Copy
 } from "lucide-react";
-import { CopyToDialog, type CopySource } from "@/components/CopyToDialog";
+import type { CopySource } from "@/components/CopyToDialog";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import MultiPdfUpload from "@/components/MultiPdfUpload";
@@ -42,6 +43,9 @@ import { useLanguage } from "@/contexts/LanguageContext";
 import ViewToggle from "@/components/ViewToggle";
 import { PublishToLibraryButton } from "@/components/library/LibraryShared";
 import { CourseOrderDialog, PublishAtField, savePublishAt, toLocalInput } from "@/components/courses/CourseScheduling";
+
+// Fenêtres chargées à la demande (voir src/lib/lazyDialog.tsx)
+const CopyToDialog = lazyDialog(() => import("@/components/CopyToDialog").then((m) => ({ default: m.CopyToDialog })), (p) => !!p.source);
 
 interface CourseMaterial {
   id: string;

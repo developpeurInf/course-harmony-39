@@ -16,8 +16,11 @@ import { useLanguage } from "@/contexts/LanguageContext";
 import { useAppSettings } from "@/contexts/AppSettingsContext";
 import { db, fetchContacts, type ChatCall, type ChatContact } from "@/lib/chat";
 import { openChannel } from "@/lib/chatRealtime";
-import { CallOverlay } from "@/components/chat/CallOverlay";
+import { lazyDialog } from "@/lib/lazyDialog";
 import { readBoot, writeBoot } from "@/lib/bootCache";
+
+// Fenêtres chargées à la demande (voir src/lib/lazyDialog.tsx)
+const CallOverlay = lazyDialog(() => import("@/components/chat/CallOverlay").then((m) => ({ default: m.CallOverlay })), (p) => true);
 
 export type CallPhase = "outgoing" | "incoming" | "connecting" | "active" | "ended";
 

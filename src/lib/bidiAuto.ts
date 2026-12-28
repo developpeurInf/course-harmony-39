@@ -21,10 +21,37 @@ function firstStrongDir(text: string): "ltr" | "rtl" | null {
   return RTL_CHAR.test(m[0]) ? "rtl" : LTR_CHAR.test(m[0]) ? "ltr" : null;
 }
 
+/**
+ * Changements de sens à appliquer. Ils sont écrits en une seule fois, après toutes les lectures :
+ * alterner lecture de style et écriture obligeait le navigateur à recalculer la page à chaque paragraphe.
+ */
+const writes = new Map<Element, "ltr" | "rtl" | null>();
+
 function pageDir(el: Element): "ltr" | "rtl" {
+  // un parent peut avoir un changement de sens en attente : c'est lui qui compte
+  if (writes.size) {
+    for (let p = el.parentElement; p; p = p.parentElement) {
+      const d = writes.has(p) ? writes.get(p) : p.getAttribute("dir");
+      if (d) return d.toLowerCase() === "rtl" ? "rtl" : "ltr";
+    }
+    return "ltr";
+  }
   const parent = el.parentElement ? el.parentElement.closest("[dir]") : null;
   const d = ((parent && parent.getAttribute("dir")) || document.documentElement.getAttribute("dir") || "ltr").toLowerCase();
   return d === "rtl" ? "rtl" : "ltr";
+}
+
+function flush() {
+  writes.forEach((dir, el) => {
+    if (dir) {
+      el.setAttribute("dir", dir);
+      el.setAttribute("data-bidi", "1");
+    } else {
+      el.removeAttribute("dir");
+      el.removeAttribute("data-bidi");
+    }
+  });
+  writes.clear();
 }
 
 function fix(el: HTMLElement) {
@@ -40,13 +67,9 @@ function fix(el: HTMLElement) {
     // pas de bascule pour les lignes en flex/grid (icône + texte) : ordre visuel conservé
     const disp = getComputedStyle(el).display;
     if (disp.indexOf("flex") !== -1 || disp.indexOf("grid") !== -1) return;
-    if (el.getAttribute("dir") !== want) {
-      el.setAttribute("dir", want);
-      el.setAttribute("data-bidi", "1");
-    }
+    if (el.getAttribute("dir") !== want) writes.set(el, want);
   } else if (own) {
-    el.removeAttribute("dir");
-    el.removeAttribute("data-bidi");
+    writes.set(el, null);
   }
 }
 
@@ -87,6 +110,7 @@ function run() {
     pending.length = 0;
     const list = document.querySelectorAll<HTMLElement>(SELECTOR);
     for (let i = 0; i < list.length; i++) fix(list[i]);
+    flush();
     return;
   }
   const roots = pending.splice(0, pending.length);
@@ -96,6 +120,7 @@ function run() {
     if (!r.isConnected && r.isConnected !== undefined) continue;
     processSubtree(r, done);
   }
+  flush();
 }
 
 export function startBidiAuto() {

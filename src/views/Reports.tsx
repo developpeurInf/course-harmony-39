@@ -69,7 +69,7 @@ interface Room { id: string; name: string }
 interface Course { id: string; title: string; room_id: string | null }
 interface ExamRow {
   id: string; title: string; type: string; course_id: string; is_visible: boolean;
-  exam_date: string | null; available_from: string | null; available_until: string | null; created_at: string;
+  exam_date: string | null; created_at: string;
 }
 interface ExerciseRow { id: string; title: string; course_id: string; due_date: string | null; is_visible: boolean }
 interface SubRow extends ASubmission { anti_cheat_events?: number | null; anti_cheat_log?: { type: string; durationMs?: number }[] | null }
@@ -109,7 +109,7 @@ const LEVEL_COLORS: Record<Exclude<Level, "none">, string> = {
   excellent: "#059669",
 };
 
-const examDate = (e: ExamRow) => e.available_from || e.exam_date || e.created_at;
+const examDate = (e: ExamRow) => e.exam_date || e.created_at;
 
 /* ═══════════════════════════════ Page ═══════════════════════════════ */
 
@@ -182,7 +182,7 @@ const Reports = () => {
       const courseList = (courses || []) as Course[];
       const courseIds = courseList.map((c) => c.id);
       const [exams, exercises] = await Promise.all([
-        courseIds.length ? inChunks(courseIds, async (c) => ((await supabase.from("exams").select("id, title, type, course_id, is_visible, exam_date, available_from, available_until, created_at").in("course_id", c)).data || []) as any[]) : Promise.resolve([] as any[]),
+        courseIds.length ? inChunks(courseIds, async (c) => ((await supabase.from("exams").select("id, title, type, course_id, is_visible, exam_date, created_at").in("course_id", c)).data || []) as any[]) : Promise.resolve([] as any[]),
         courseIds.length ? inChunks(courseIds, async (c) => ((await supabase.from("exercises").select("id, title, course_id, due_date, is_visible").in("course_id", c)).data || []) as any[]) : Promise.resolve([] as any[]),
       ]);
       const quizIds = (exams as ExamRow[]).filter((e) => e.type === "quiz").map((e) => e.id);

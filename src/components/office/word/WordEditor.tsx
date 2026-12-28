@@ -31,7 +31,7 @@ import { toast } from "sonner";
 import { downloadBlob } from "@/lib/download";
 import { cn } from "@/lib/utils";
 import { OfficeShell, type ExportFormat } from "../shared/OfficeShell";
-import { useOfficeEnv, type Tr } from "../shared/useOfficeEnv";
+import { debounce, useOfficeEnv, type Tr } from "../shared/useOfficeEnv";
 import { useOfficeFile } from "../shared/useOfficeFile";
 import { pickFile, readFileAsArrayBuffer, readFileAsDataUrl, stripExt } from "../shared/officeStore";
 import { BigBtn, ColorButton, MenuItem, RGroup, RMenu, RRow, RSelect, RStack, RibbonBody, RibbonTabStrip, SmallBtn, ColorPalette, type OfficeTab } from "../shared/Ribbon";
@@ -181,13 +181,29 @@ export default function WordEditor() {
         table: e.isActive("table"), image: e.isActive("image"), link: e.isActive("link"), comment: e.isActive("comment"),
         lineHeight: (para?.lineHeight as string) || "", dir: (para?.dir as string) || "", dropCap: !!para?.dropCap,
         canUndo: e.can().undo(), canRedo: e.can().redo(),
-        words: e.storage.characterCount?.words?.() ?? 0, chars: e.storage.characterCount?.characters?.() ?? 0,
         imageAttrs: e.isActive("image") ? e.getAttributes("image") : null,
         tableStyle: e.isActive("table") ? (e.getAttributes("table").tableStyle as string) : "",
         correction: e.isActive("correction"),
       };
     },
   });
+
+  // Nombre de mots : recompté après une courte pause (le compter à chaque frappe relisait tout le
+  // document et redessinait le ruban entier)
+  const [counts, setCounts] = useState({ words: 0, chars: 0 });
+  useEffect(() => {
+    if (!editor) return;
+    const read = () => {
+      const c = editor.storage.characterCount;
+      const next = { words: c?.words?.() ?? 0, chars: c?.characters?.() ?? 0 };
+      setCounts((prev) => (prev.words === next.words && prev.chars === next.chars ? prev : next));
+    };
+    const later = debounce(read, 300);
+    const onTr = ({ transaction }: { transaction: { docChanged: boolean } }) => { if (transaction.docChanged) later(); };
+    read();
+    editor.on("transaction", onTr);
+    return () => { later.cancel(); editor.off("transaction", onTr); };
+  }, [editor]);
 
   // Onglet contextuel : Tableau / Image
   useEffect(() => {
@@ -969,7 +985,7 @@ export default function WordEditor() {
                 <BigBtn icon={SpellCheck} label={L("Orthographe", "التدقيق الإملائي", "Spelling")} active={spell} onClick={() => setSpell((v) => !v)} />
                 <BigBtn icon={Hash} label={L("Statistiques", "إحصائيات", "Word count")} onClick={() => {
                   const paras = (ed.getJSON().content || []).filter((n) => n.type === "paragraph" || n.type === "heading").length;
-                  toast(`${L("Mots", "كلمات", "Words")} : ${st.words} · ${L("Caractères", "أحرف", "Characters")} : ${st.chars} · ${L("Paragraphes", "فقرات", "Paragraphs")} : ${paras} · ${L("Pages", "صفحات", "Pages")} : ${pageCount}`, { duration: 7000 });
+                  toast(`${L("Mots", "كلمات", "Words")} : ${ed.storage.characterCount?.words?.() ?? counts.words} · ${L("Caractères", "أحرف", "Characters")} : ${ed.storage.characterCount?.characters?.() ?? counts.chars} · ${L("Paragraphes", "فقرات", "Paragraphs")} : ${paras} · ${L("Pages", "صفحات", "Pages")} : ${pageCount}`, { duration: 7000 });
                 }} />
               </RGroup>
               <RGroup label={L("Voix", "الصوت", "Speech")}>
@@ -1160,7 +1176,7 @@ export default function WordEditor() {
     return () => window.removeEventListener("keydown", onKey);
   });
 
-  const headings = useMemo(() => (ed && showNav ? collectHeadings(ed.state.doc) : []), [ed, showNav, st?.words]); // eslint-disable-line react-hooks/exhaustive-deps
+  const headings = useMemo(() => (ed && showNav ? collectHeadings(ed.state.doc) : []), [ed, showNav, counts.words]); // eslint-disable-line react-hooks/exhaustive-deps
   const comments = useMemo(() => {
     if (!ed || !showComments) return [];
     const out: { text: string; quote: string; pos: number; date: string }[] = [];
@@ -1173,13 +1189,13 @@ export default function WordEditor() {
       }
     });
     return out;
-  }, [ed, showComments, st?.chars]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [ed, showComments, counts.chars]); // eslint-disable-line react-hooks/exhaustive-deps
   const footnotes = useMemo(() => {
     if (!ed) return [];
     const out: string[] = [];
     ed.state.doc.descendants((n) => { if (n.type.name === "footnote") out.push(n.attrs.text); });
     return out;
-  }, [ed, st?.chars]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [ed, counts.chars]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const hfText = (txt: string, where: "header" | "footer", n: number) => {
     const withNum = page.pageNumbers === where;
@@ -1216,8 +1232,8 @@ export default function WordEditor() {
       statusBar={
         <>
           <span>{L("Page", "صفحة", "Page")} {pageCount > 1 ? `1-${pageCount}` : 1} {L("sur", "من", "of")} {pageCount}</span>
-          <span>{st?.words ?? 0} {L("mots", "كلمة", "words")}</span>
-          <span className="hidden sm:inline">{st?.chars ?? 0} {L("caractères", "حرف", "characters")}</span>
+          <span>{counts.words} {L("mots", "كلمة", "words")}</span>
+          <span className="hidden sm:inline">{counts.chars} {L("caractères", "حرف", "characters")}</span>
           <span className="hidden md:inline">{language === "ar" ? "العربية" : language === "en" ? "English" : "Français"}</span>
           {readOnly && <span className="flex items-center gap-1 text-amber-600"><Lock className="h-3 w-3" /> {L("Lecture seule", "للقراءة فقط", "Read-only")}</span>}
           <div className="ms-auto flex items-center gap-1.5">

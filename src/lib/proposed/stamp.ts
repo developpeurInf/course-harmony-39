@@ -4,7 +4,6 @@
  * Le texte est dessiné dans un canvas (le navigateur gère l'arabe et les accents), puis
  * collé en image avec pdf-lib : aucune police à embarquer.
  */
-import { PDFDocument } from "pdf-lib";
 
 const cache = new Map<string, string>();
 
@@ -65,6 +64,8 @@ export async function stampedPdfUrl(file: string, teacher?: string | null, schoo
       if (!r.ok) throw new Error(String(r.status));
       return r.arrayBuffer();
     });
+    // pdf-lib (≈ 280 Ko) n'est chargé qu'au premier PDF à tamponner
+    const { PDFDocument } = await import("pdf-lib");
     const pdf = await PDFDocument.load(bytes);
     const pages = pdf.getPages();
     if (!pages.length) return file;

@@ -4,11 +4,15 @@ import Providers from "./providers";
 import { BOOT_SCRIPT } from "./boot-script";
 import "@/index.css";
 
+// preload: false — les 8 fichiers de police (≈ 220 Ko) passaient avant le JavaScript, y compris
+// ceux de l'autre langue. Le navigateur ne télécharge plus que les polices réellement affichées
+// (voir BootShell, qui lance celles de la langue active dès l'arrivée du HTML).
 const sans = IBM_Plex_Sans({
   subsets: ["latin", "latin-ext"],
   weight: ["400", "500", "600", "700"],
   variable: "--font-latin",
   display: "swap",
+  preload: false,
 });
 
 const arabic = IBM_Plex_Sans_Arabic({
@@ -16,6 +20,7 @@ const arabic = IBM_Plex_Sans_Arabic({
   weight: ["400", "500", "600", "700"],
   variable: "--font-arabic",
   display: "swap",
+  preload: false,
 });
 
 const mono = IBM_Plex_Mono({
@@ -23,6 +28,7 @@ const mono = IBM_Plex_Mono({
   weight: ["400", "500"],
   variable: "--font-mono",
   display: "swap",
+  preload: false,
 });
 
 export const metadata: Metadata = {

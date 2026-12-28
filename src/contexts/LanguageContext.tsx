@@ -11,6 +11,7 @@ import {
   getLoadedPack,
   loadLanguagePack,
 } from "@/i18n/loader";
+import { BootShell } from "@/components/layout/BootShell";
 import { DEFAULT_APP_SETTINGS } from "@/lib/appSettings";
 import { useAppSettings } from "@/contexts/AppSettingsContext";
 
@@ -267,9 +268,7 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
   // qui basculerait ensuite en arabe.
   if (!pack) {
     return (
-      <div className="flex items-center justify-center min-h-screen w-full bg-background">
-        <div className="h-5 w-5 animate-spin rounded-full border-2 border-muted border-t-foreground/70" />
-      </div>
+      <BootShell />
     );
   }
 

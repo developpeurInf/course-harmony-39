@@ -1,4 +1,5 @@
 
+import { lazyDialog } from "@/lib/lazyDialog";
 import { EmptyState, Tag, btn } from "@/components/page/PageKit";
 import { useState, useEffect, useRef, useMemo, Suspense } from "react";
 import { useAuth } from "@/contexts/AuthContext";
@@ -16,7 +17,7 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle }
 import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { FileText, Plus, Eye, EyeOff, Edit, Trash2, BookOpen, Clock, Loader2, X, Paperclip, Film, Image as ImageIcon, ClipboardCheck, Copy } from "lucide-react";
-import { CopyToDialog, type CopySource } from "@/components/CopyToDialog";
+import type { CopySource } from "@/components/CopyToDialog";
 import ViewToggle from "@/components/ViewToggle";
 import { formatDate, toLocalDateInput, localEndOfDayIso } from "@/lib/formatDate";
 import { useNow } from "@/hooks/useNow";
@@ -29,6 +30,9 @@ import { matchesText } from "@/lib/search";
 import { CourseGroupHeader, ExerciseRow, dueState } from "@/components/student/StudentWork";
 import { useExerciseSubmissions } from "@/lib/exerciseSubmissions";
 import { lazyWithRetry } from "@/lib/lazyWithRetry";
+
+// Fenêtres chargées à la demande (voir src/lib/lazyDialog.tsx)
+const CopyToDialog = lazyDialog(() => import("@/components/CopyToDialog").then((m) => ({ default: m.CopyToDialog })), (p) => !!p.source);
 
 // Copies rendues (professeur) : chargé à la demande
 const ExerciseSubmissionsDialog = lazyWithRetry(() => import("@/components/ExerciseSubmissionsDialog"));

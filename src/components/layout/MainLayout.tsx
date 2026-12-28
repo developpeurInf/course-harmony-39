@@ -16,6 +16,7 @@ import { MeetLiveBanner } from "@/components/meet/MeetLiveBanner";
 import { BroadcastBanner } from "@/components/BroadcastBanner";
 import { pickText } from "@/lib/appSettings";
 import { installIOSFocusScrollFix } from "@/components/ui/ui-i18n";
+import { BootShell } from "./BootShell";
 import Sidebar from "./Sidebar";
 import TopNav from "./TopNav";
 import BottomNav from "./BottomNav";
@@ -200,9 +201,7 @@ const MainLayout = ({ children }: { children: React.ReactNode }) => {
 
   if (loading) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-background" role="status" aria-label="…">
-        <div className="h-5 w-5 animate-spin rounded-full border-2 border-muted border-t-foreground/70" />
-      </div>
+      <BootShell />
     );
   }
 

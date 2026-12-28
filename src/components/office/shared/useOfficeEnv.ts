@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useLanguage } from "@/contexts/LanguageContext";
 
 export type Tr = (fr: string, ar: string, en?: string) => string;
@@ -6,7 +6,8 @@ export type Tr = (fr: string, ar: string, en?: string) => string;
 /** Langue, sens d'écriture et thème (clair / sombre) de l'application pour les Outils Office */
 export function useOfficeEnv() {
   const { language } = useLanguage();
-  const L: Tr = (fr, ar, en) => (language === "ar" ? ar : language === "en" ? en ?? fr : fr);
+  // fonction stable : sinon chaque composant mémorisé qui la reçoit est redessiné à chaque frappe
+  const L = useCallback<Tr>((fr, ar, en) => (language === "ar" ? ar : language === "en" ? en ?? fr : fr), [language]);
   const dir: "rtl" | "ltr" = language === "ar" ? "rtl" : "ltr";
   const [dark, setDark] = useState(() => typeof document !== "undefined" && document.documentElement.classList.contains("dark"));
   useEffect(() => {

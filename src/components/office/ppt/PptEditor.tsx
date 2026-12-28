@@ -78,12 +78,16 @@ export default function PptEditor() {
   const one = selected.length === 1 ? selected[0] : null;
   const theme = themeOf(deck.theme);
 
+  const curRef = useRef(cur);
+  curRef.current = cur;
+
   // ---------- Historique ----------
   // Copie légère (les chaînes d'images sont partagées) : rapide même avec beaucoup d'images.
   const commit = useCallback((fn: (d: Deck) => void, opts?: { noHistory?: boolean }) => {
     const before = deckRef.current;
     const next = cloneDeck(before);
     fn(next);
+    keepUnchanged(before, next, curRef.current);
     if (!opts?.noHistory) {
       undoRef.current.push(before);
       if (undoRef.current.length > 150) undoRef.current.shift();
@@ -1204,6 +1208,27 @@ export default function PptEditor() {
       {show && <Slideshow deck={deck} start={show.from} presenter={show.presenter} L={L} onExit={(i) => { setShow(null); setCur(i); }} />}
     </OfficeShell>
   );
+}
+
+/** Comparaison de deux objets simples (les images sont des chaînes partagées : comparées aussitôt) */
+function same(a: unknown, b: unknown): boolean {
+  if (a === b) return true;
+  if (typeof a !== "object" || typeof b !== "object" || !a || !b || Array.isArray(a) !== Array.isArray(b)) return false;
+  const ka = Object.keys(a), kb = Object.keys(b);
+  return ka.length === kb.length && ka.every((k) => same((a as Record<string, unknown>)[k], (b as Record<string, unknown>)[k]));
+}
+
+/**
+ * Remet dans `next` les diapositives (et le pied de page) que la modification n'a pas touchées :
+ * leurs miniatures ne sont pas redessinées. La diapositive affichée est toujours renouvelée.
+ */
+function keepUnchanged(before: Deck, next: Deck, current: number) {
+  const old = new Map(before.slides.map((s) => [s.id, s]));
+  next.slides = next.slides.map((s, i) => {
+    const o = i === current ? undefined : old.get(s.id);
+    return o && same(o, s) ? o : s;
+  });
+  if (before.footer && same(before.footer, next.footer)) next.footer = before.footer;
 }
 
 function cloneDeck(d: Deck): Deck {

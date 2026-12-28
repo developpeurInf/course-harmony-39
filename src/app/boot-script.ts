@@ -75,6 +75,20 @@ export const BOOT_SCRIPT = String.raw`
       } catch (eB) {}
     }
     var root = document.documentElement;
+    // Langue, sens et type d'écran d'attente (voir src/components/layout/BootShell.tsx)
+    try {
+      var lg = window.localStorage.getItem('maataoui-language') || (cfg && cfg.texts && cfg.texts.defaultLanguage) || 'ar';
+      if (lg !== 'fr' && lg !== 'en') lg = 'ar';
+      root.setAttribute('data-boot-lang', lg);
+      root.dir = lg === 'ar' ? 'rtl' : 'ltr';
+      var signedIn = false;
+      for (var k = 0; k < window.localStorage.length; k++) {
+        if (/^sb-.*-auth-token$/.test(window.localStorage.key(k) || '')) { signedIn = true; break; }
+      }
+      if (signedIn && !/^\/(login|admin|parent|meet|whiteboard)(\/|$)/.test(window.location.pathname)) {
+        root.setAttribute('data-boot', 'app');
+      }
+    } catch (eL) {}
     root.classList.remove(t === 'dark' ? 'light' : 'dark');
     root.classList.add(t);
     try { root.style.colorScheme = t; } catch (eC) {}

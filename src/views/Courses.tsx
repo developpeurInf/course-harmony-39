@@ -1,4 +1,5 @@
 
+import { lazyDialog } from "@/lib/lazyDialog";
 import { useState, useEffect, useRef, useMemo } from "react";
 import { useAuth, UserProfile } from "@/contexts/AuthContext";
 import { useCourses, Course } from "@/contexts/CourseContext";
@@ -10,7 +11,7 @@ import { saveCourseMaterials, deleteCourseMaterial } from "@/lib/courseMedia";
 import type { VideoLinkDraft } from "@/components/MultiPdfUpload";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
-import { CopyToDialog, type CopySource } from "@/components/CopyToDialog";
+import type { CopySource } from "@/components/CopyToDialog";
 import { Button } from "@/components/ui/button";
 import { 
   Card, 
@@ -63,6 +64,9 @@ import { useCourseProgress } from "@/lib/courseProgress";
 import { useNow } from "@/hooks/useNow";
 import { isSmallScreen } from "@/lib/device";
 import { useAppSettings } from "@/contexts/AppSettingsContext";
+
+// Fenêtres chargées à la demande (voir src/lib/lazyDialog.tsx)
+const CopyToDialog = lazyDialog(() => import("@/components/CopyToDialog").then((m) => ({ default: m.CopyToDialog })), (p) => !!p.source);
 
 const Courses = () => {
   const { user, getStudents } = useAuth();
