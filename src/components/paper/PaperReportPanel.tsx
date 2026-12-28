@@ -22,12 +22,14 @@ import { isQuestionChart, loadReportSettings, printableReport, saveReportSetting
 import type { RoomStudent } from "@/lib/roomData";
 import { cn } from "@/lib/utils";
 import { dataFromNotes } from "@/components/diagnostic/ReportCharts";
-import { resultRemarks } from "@/lib/paperRemarks";
+import { agreeWithMarks, classLevel, draftReport, marksBasis, reportConflicts, resultRemarks } from "@/lib/paperRemarks";
 import { PAPER_CHARTS, PaperChart, SAMPLE_RATES } from "./PaperCharts";
 import { PaperReportDocument } from "./PaperReportDocument";
 
 type Tr = (fr: string, ar: string, en: string) => string;
-const blank = (lang: "fr" | "ar"): PaperReport => ({ lang, summary: "", strengths: [], difficulties: [], plan: [], recommendations: [] });
+/** au-delà, l'IA ne répondra plus utilement : le professeur garde le texte préparé par l'application */
+const GIVE_UP_MS = 90_000;
+const withText = (r: PaperReport | null) => !!r && (!!r.summary.trim() || r.strengths.length + r.difficulties.length + r.plan.length + r.recommendations.length > 0);
 const strs = (x: unknown): string[] => (Array.isArray(x) ? x.map((v) => String(v || "")).filter(Boolean) : []);
 
 export function PaperReportPanel({ exam, stats, students, marks, info, lang, onReport, tr }: {
@@ -39,15 +41,26 @@ export function PaperReportPanel({ exam, stats, students, marks, info, lang, onR
   const { can } = useAccess();
   const [rlang, setRlang] = useState<"fr" | "ar">(exam.report?.lang || (lang === "ar" ? "ar" : "fr"));
   const [notes, setNotes] = useState(exam.report?.notes || "");
-  const [report, setReport] = useState<PaperReport | null>(exam.report);
   const { user } = useAuth();
   const [settings, setSettings] = useState<ReportSettings>(() => loadReportSettings(user?.id));
+  const [saved, setReport] = useState<PaperReport | null>(exam.report);
+  // jamais de rapport vide : sans texte du professeur ni de l'IA, textes calculés à partir des notes
+  const hasText = withText(saved);
+  const report: PaperReport = hasText ? saved! : { ...saved, ...draftReport(stats, rlang, settings.model) };
+  const shown = useRef(report);
+  shown.current = report;
+  const basis = marksBasis(stats);
+  const outdated = hasText && !!report.basis && report.basis !== basis;
+  const conflicts = hasText ? reportConflicts(report, stats) : [];
+  const [aiError, setAiError] = useState("");
+  /** heure de la demande faite sur cette page */
+  const askedAt = useRef(0);
   const [view, setView] = useState<"preview" | "texts">("preview");
   const [exporting, setExporting] = useState(false);
   const docRef = useRef<HTMLDivElement>(null);
   const [saveState, setSaveState] = useState<"" | "saving" | "saved" | "error">("");
-  const latest = useRef(report);
-  latest.current = report;
+  const latest = useRef(saved);
+  latest.current = saved;
   const dirty = useRef(false);
   const timer = useRef<number>(0);
 
@@ -56,10 +69,9 @@ export function PaperReportPanel({ exam, stats, students, marks, info, lang, onR
     if (!r || !dirty.current) return;
     dirty.current = false;
     setSaveState("saving");
-    const v = { ...r, at: new Date().toISOString() };
     try {
-      await updatePaperExam(exam.id, { report: v });
-      onReport(v);
+      await updatePaperExam(exam.id, { report: r });
+      onReport(r);
       setSaveState(dirty.current ? "saving" : "saved");
     } catch {
       dirty.current = true;
@@ -69,7 +81,8 @@ export function PaperReportPanel({ exam, stats, students, marks, info, lang, onR
   };
   const saveRef = useRef(save);
   saveRef.current = save;
-  const put = (r: PaperReport) => {
+  const put = (v: PaperReport) => {
+    const r = { ...v, at: new Date().toISOString() };
     latest.current = r; dirty.current = true;
     setReport(r); setSaveState("saving");
     window.clearTimeout(timer.current);
@@ -77,38 +90,52 @@ export function PaperReportPanel({ exam, stats, students, marks, info, lang, onR
   };
   // changement d'onglet pendant la frappe : la dernière version part quand même
   useEffect(() => () => { window.clearTimeout(timer.current); void saveRef.current(); }, []);
-  const edit = (p: Partial<PaperReport>) => put({ ...(latest.current || blank(rlang)), ...p });
+  // avis et soutien seuls : le texte calculé n'est pas figé, il suit encore les notes et la langue
+  const edit = (p: Partial<PaperReport>) => {
+    const own = Object.keys(p).every((k) => k === "review" || k === "reviewNote" || k === "support");
+    put({ ...(withText(latest.current) ? latest.current! : own ? { ...shown.current, summary: "", strengths: [], difficulties: [], plan: [], recommendations: [] } : { ...shown.current, basis }), ...p });
+  };
 
-  const job = useAiJob<{ report: any }, { lang: "fr" | "ar"; notes: string }>("exam_report", `paper:${exam.id}`, {
+  const job = useAiJob<{ report: any }, { lang: "fr" | "ar"; notes: string; basis?: string }>("exam_report", `paper:${exam.id}`, {
+    giveUpMs: GIVE_UP_MS,
     onFinish: (j, restored) => {
-      // tâche retrouvée plus tard : ne remplace pas un rapport retouché depuis
-      if (restored && latest.current?.at && Date.parse(latest.current.at) >= Date.parse(j.created_at)) return;
       const res = j.results?.[0];
       const d = res?.data?.report;
-      if (!res?.ok || !d) { toast.error(aiErrorMessage(res?.error || j.error || "AI_ERROR", tr)); return; }
+      // un ancien échec n'est pas rappelé : le rapport a déjà un texte
+      if (!res?.ok || !d) { if (!restored) setAiError(res?.error || j.error || "AI_ERROR"); return; }
       const l = j.meta?.lang || rlang;
-      setRlang(l);
-      const strOr = strs(d.remarks);
-      put({
-        // l'avis du professeur sur son devoir et les dates de soutien restent les siens
-        review: latest.current?.review, reviewNote: latest.current?.reviewNote, support: latest.current?.support,
-        remarks: strOr.length ? strOr : undefined,
-        lang: l, notes: j.meta?.notes || "", summary: String(d.summary || ""), strengths: strs(d.strengths), recommendations: strs(d.recommendations),
+      const remarks = strs(d.remarks);
+      const { report: text, changed } = agreeWithMarks({
+        remarks: remarks.length ? remarks : undefined,
+        lang: l, notes: j.meta?.notes || "", basis: j.meta?.basis, summary: String(d.summary || ""), strengths: strs(d.strengths), recommendations: strs(d.recommendations),
         difficulties: (Array.isArray(d.difficulties) ? d.difficulties : []).map((x: any) => ({ question: String(x?.question || ""), errors: String(x?.errors || ""), cause: String(x?.cause || ""), remediation: String(x?.remediation || "") })),
         plan: (Array.isArray(d.plan) ? d.plan : []).map((x: any) => ({ period: String(x?.period || ""), content: String(x?.content || ""), target: String(x?.target || ""), activities: String(x?.activities || ""), indicators: String(x?.indicators || "") })),
-      });
-      toast.success(tr("Rapport rédigé. Relisez-le avant de l'imprimer.", "تم تحرير التقرير. راجعه قبل طباعته.", "Report written. Review it before printing."));
+      }, stats);
+      // l'avis et le soutien ont pu changer avant le clic sur « Remplacer mon texte »
+      const apply = () => { setRlang(l); put({ ...text, review: latest.current?.review, reviewNote: latest.current?.reviewNote, support: latest.current?.support }); };
+      // texte retouché pendant ou après la demande : le professeur choisit
+      const since = askedAt.current || Date.parse(j.created_at);
+      if (withText(latest.current) && latest.current!.at && Date.parse(latest.current!.at) >= since) {
+        if (restored) return;
+        toast(tr("Le texte de l'IA est prêt. Vous avez modifié le rapport entre-temps.", "نص الذكاء الاصطناعي جاهز. لقد عدلت التقرير في هذه الأثناء.", "The AI text is ready. You edited the report in the meantime."), { duration: 60_000, action: { label: tr("Remplacer mon texte", "استبدال نصي", "Replace my text"), onClick: apply } });
+        return;
+      }
+      apply();
+      toast.success(tr("Rapport rédigé par l'IA. Relisez-le avant de l'imprimer.", "حرر الذكاء الاصطناعي التقرير. راجعه قبل طباعته.", "Report written by the AI. Review it before printing."),
+        changed ? { description: tr(`Phrases de l'IA écartées car contraires aux notes : ${changed}.`, `جمل حذفت لأنها تخالف النقط: ${changed}.`, `AI sentences dropped because they contradicted the marks: ${changed}.`) } : undefined);
     },
   });
   const elapsed = useElapsed(job.startedAt);
 
   const generate = async () => {
     if (!accessStore.guard("ai.exam_report")) return;
-    if (report && !window.confirm(tr("Remplacer le texte actuel du rapport ?", "استبدال النص الحالي للتقرير؟", "Replace the current report text?"))) return;
+    if (hasText && !window.confirm(tr("Remplacer le texte actuel du rapport ?", "استبدال النص الحالي للتقرير؟", "Replace the current report text?"))) return;
+    setAiError("");
+    askedAt.current = Date.now();
     try {
-      await job.start([reportStep({ exam, stats, lang: rlang, subject: info.subject[rlang], level: info.level[rlang], notes })], { meta: { lang: rlang, notes } });
+      await job.start([reportStep({ exam, stats, lang: rlang, subject: info.subject[rlang], level: info.level[rlang], notes, classLevel: classLevel(stats) })], { meta: { lang: rlang, notes, basis } });
     } catch (e: any) {
-      toast.error(aiErrorMessage(e?.message || "AI_ERROR", tr));
+      setAiError(e?.message || "AI_ERROR");
     }
   };
   const change = (p: Partial<ReportSettings>) => setSettings((v) => { const next = { ...v, ...p }; saveReportSettings(user?.id, next); return next; });
@@ -165,13 +192,12 @@ export function PaperReportPanel({ exam, stats, students, marks, info, lang, onR
   };
 
   const models: { id: ReportModel; title: string; desc: string }[] = [
-    { id: "m1", title: tr("Modèle 1", "النموذج 1", "Template 1"), desc: tr("Rapport complet : résultats, questions, difficultés, remédiation", "تقرير كامل: النتائج، الأسئلة، الصعوبات، المعالجة", "Full report: results, questions, difficulties, remediation") },
-    { id: "m2", title: tr("Modèle 2", "النموذج 2", "Template 2"), desc: tr("Fiche de résultats courte pour la direction", "بطاقة نتائج مختصرة للإدارة", "Short results sheet for the school office") },
-    { id: "m3", title: tr("Modèle 3", "النموذج 3", "Template 3"), desc: tr("Maîtrise par question et plan de remédiation", "درجة التحكم حسب السؤال وخطة المعالجة", "Mastery by question and remediation plan") },
-    { id: "m4", title: tr("Modèle 4", "النموذج 4", "Template 4"), desc: tr("Groupes de besoin avec les noms des élèves", "فئات الدعم بأسماء التلاميذ", "Need-based groups with student names") },
+    { id: "m1", title: tr("Modèle 1", "النموذج 1", "Template 1"), desc: tr("Rapport administratif complet, avec signatures", "تقرير إداري كامل مع التوقيعات", "Full official report with signatures") },
+    { id: "m2", title: tr("Modèle 2", "النموذج 2", "Template 2"), desc: tr("Tableau de bord court : chiffres clés et graphiques", "لوحة قيادة مختصرة: أرقام أساسية ومبيانات", "Short dashboard: key figures and charts") },
+    { id: "m3", title: tr("Modèle 3", "النموذج 3", "Template 3"), desc: tr("Grille d'analyse : une ligne par question, constat et action", "شبكة تحليل: سطر لكل سؤال مع المعاينة والإجراء", "Analysis grid: one row per question, finding and action") },
+    { id: "m4", title: tr("Modèle 4", "النموذج 4", "Template 4"), desc: tr("Carnet de soutien : groupes, fiches d'élèves, séances à cocher", "دفتر الدعم: الفئات وبطاقات التلاميذ وحصص للإنجاز", "Support booklet: groups, student cards, sessions to tick") },
   ];
   const hasQuestions = stats.items.some((x) => x.rate !== null);
-  const hasText = !!report && (!!report.summary.trim() || report.strengths.length + report.difficulties.length + report.plan.length + report.recommendations.length > 0);
   const autoRemarks = () => resultRemarks(stats, dataFromNotes(info.room, stats.enrolled, students.map((x) => marks.get(x.id)).filter((m): m is PaperMark => !!m && isPresent(m.status) && m.total !== null).map((m) => Math.round((m.total! / exam.total) * 2000) / 100)), report?.lang || rlang);
   const reviewLabel: Record<ReviewKey, string> = {
     length: tr("Longueur et durée", "الطول ومدة الإنجاز", "Length and time"), scale: tr("Barème et effort demandé", "التنقيط والجهد المطلوب", "Marks and effort"),
@@ -209,7 +235,7 @@ export function PaperReportPanel({ exam, stats, students, marks, info, lang, onR
               })}
             </div>
             <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
-              <Segmented size="sm" ariaLabel={tr("Langue du rapport", "لغة التقرير", "Report language")} value={rlang} onChange={(l) => { setRlang(l); if (report && !hasText) edit({ lang: l }); }} options={[{ value: "fr", label: "Français" }, { value: "ar", label: "العربية" }]} />
+              <Segmented size="sm" ariaLabel={tr("Langue du rapport", "لغة التقرير", "Report language")} value={rlang} onChange={(l) => setRlang(l)} options={[{ value: "fr", label: "Français" }, { value: "ar", label: "العربية" }]} />
               <label className="flex items-center gap-2 text-xs"><Checkbox checked={settings.remarks} onCheckedChange={(v) => change({ remarks: !!v })} />{tr("Remarques et explications", "ملاحظات وشروح", "Remarks and explanations")}</label>
               {(settings.model === "m1" || settings.model === "m2") && <label className="flex items-center gap-2 text-xs"><Checkbox checked={settings.names} onCheckedChange={(v) => change({ names: !!v })} />{tr("Notes des élèves", "نقط التلاميذ", "Student marks")}</label>}
             </div>
@@ -258,11 +284,15 @@ export function PaperReportPanel({ exam, stats, students, marks, info, lang, onR
 
           <div className={card}>
             {heading(3, tr("Textes", "النصوص", "Texts"))}
+            {!hasText && <p className="mb-2 text-xs">{tr("Un premier texte est déjà écrit à partir des notes. L'IA peut le détailler.", "كتب نص أولي انطلاقاً من النقط. يمكن للذكاء الاصطناعي تفصيله.", "A first text is already written from the marks. The AI can add detail.")}</p>}
             <p className="mb-3 text-xs text-muted-foreground">{tr("L'IA reçoit les énoncés et les taux de réussite, jamais les noms des élèves.", "يتلقى الذكاء الاصطناعي نصوص الأسئلة ونسب النجاح فقط، دون أسماء التلاميذ.", "The AI gets the questions and success rates, never the students' names.")}</p>
-        {job.busy ? (
+            {job.busy ? (
+              <>
               <AiProgress compact elapsed={elapsed} finishing={false} expected={35} title={tr("Rédaction du rapport", "تحرير التقرير", "Writing the report")}
                 stages={[{ at: 0, label: tr("Lecture des résultats", "قراءة النتائج", "Reading the results") }, { at: 30, label: tr("Analyse des questions difficiles", "تحليل الأسئلة الصعبة", "Analysing the hard questions") }, { at: 65, label: tr("Plan de remédiation", "خطة المعالجة", "Remediation plan") }]}
-                note={waitMessage(job.waitLeft, tr) || tr("Vous pouvez quitter la page, la rédaction continue.", "يمكنك مغادرة الصفحة، يستمر التحرير.", "You can leave this page, writing continues.")} />
+                note={waitMessage(job.waitLeft, tr) || tr("Le rapport est déjà utilisable avec le texte affiché. L'IA a 90 secondes au plus pour le détailler.", "التقرير قابل للاستعمال بالنص المعروض. للذكاء الاصطناعي 90 ثانية على الأكثر لتفصيله.", "The report is already usable with the text shown. The AI has 90 seconds at most to add detail.")} />
+              <button type="button" className={cn(btn.secondary, "mt-3")} onClick={job.cancel}>{tr("Arrêter et garder le texte affiché", "إيقاف والاحتفاظ بالنص المعروض", "Stop and keep the text shown")}</button>
+              </>
             ) : (
               <div className="space-y-3">
                 <Field label={tr("Erreurs que vous avez vues dans les copies (facultatif)", "أخطاء لاحظتها في الأوراق (اختياري)", "Mistakes you noticed in the papers (optional)")}>
@@ -270,14 +300,19 @@ export function PaperReportPanel({ exam, stats, students, marks, info, lang, onR
                 </Field>
                 <div className="flex flex-wrap items-center gap-3">
                   <div className="flex flex-wrap gap-2">
-                    {!report && <button type="button" className={btn.secondary} onClick={() => { put(blank(rlang)); setView("texts"); }}>{tr("Écrire moi-même", "الكتابة بنفسي", "Write it myself")}</button>}
-                    <button type="button" className={btn.primary} disabled={!job.ready} onClick={() => void generate()}><Sparkles className="h-4 w-4" />{report ? tr("Rédiger à nouveau", "إعادة التحرير", "Write again") : tr("Rédiger le rapport", "تحرير التقرير", "Write the report")}</button>
+                    {view === "preview" && <button type="button" className={btn.secondary} onClick={() => setView("texts")}>{tr("Modifier les textes", "تعديل النصوص", "Edit texts")}</button>}
+                    <button type="button" className={btn.primary} disabled={!job.ready} onClick={() => void generate()}><Sparkles className="h-4 w-4" />{aiError ? tr("Réessayer avec l'IA", "إعادة المحاولة بالذكاء الاصطناعي", "Try the AI again") : hasText ? tr("Rédiger à nouveau avec l'IA", "إعادة التحرير بالذكاء الاصطناعي", "Write again with AI") : tr("Détailler avec l'IA", "التفصيل بالذكاء الاصطناعي", "Add detail with AI")}</button>
                   </div>
                 </div>
-                {!can("ai.exam_report") && <p className="text-xs text-muted-foreground">{tr("La rédaction par l'IA n'est pas incluse dans votre offre ; vous pouvez écrire le rapport vous-même.", "التحرير بالذكاء الاصطناعي غير متضمن في عرضك؛ يمكنك كتابة التقرير بنفسك.", "AI writing is not in your plan; you can write the report yourself.")}</p>}
+                {aiError && (
+                  <p role="alert" className="rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-900 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-200">
+                    {aiErrorMessage(aiError, tr)} {tr("Votre rapport garde le texte affiché : vous pouvez le modifier et l'imprimer.", "يحتفظ تقريرك بالنص المعروض: يمكنك تعديله وطباعته.", "Your report keeps the text shown: you can edit and print it.")}
+                  </p>
+                )}
+                {!can("ai.exam_report") && <p className="text-xs text-muted-foreground">{tr("La rédaction par l'IA n'est pas incluse dans votre offre ; vous pouvez modifier le texte vous-même.", "التحرير بالذكاء الاصطناعي غير متضمن في عرضك؛ يمكنك تعديل النص بنفسك.", "AI writing is not in your plan; you can edit the text yourself.")}</p>}
               </div>
             )}
-            {hasText && report!.lang !== rlang && <p className="mt-3 text-xs text-amber-700 dark:text-amber-300">{tr("Les textes sont dans l'autre langue. Rédigez-les à nouveau pour les avoir dans la langue du rapport.", "النصوص محررة باللغة الأخرى. أعد تحريرها لتكون بلغة التقرير.", "The texts are in the other language. Write them again to match the report language.")}</p>}
+            {report.lang !== rlang && <p className="mt-3 text-xs text-amber-700 dark:text-amber-300">{tr("Les textes sont dans l'autre langue. Rédigez-les à nouveau pour les avoir dans la langue du rapport.", "النصوص محررة باللغة الأخرى. أعد تحريرها لتكون بلغة التقرير.", "The texts are in the other language. Write them again to match the report language.")}</p>}
           </div>
 
           <details className={card}>
@@ -293,6 +328,16 @@ export function PaperReportPanel({ exam, stats, students, marks, info, lang, onR
             <Segmented ariaLabel={tr("Affichage", "العرض", "View")} value={view} onChange={(v) => setView(v)} options={[{ value: "preview", label: tr("Aperçu", "معاينة", "Preview") }, { value: "texts", label: tr("Modifier les textes", "تعديل النصوص", "Edit texts") }]} />
             {view === "preview" ? actions : saveState && <span className={cn("text-xs text-muted-foreground", saveState === "error" && "text-rose-600")}>{saveState === "saving" ? tr("Enregistrement…", "جار الحفظ…", "Saving…") : saveState === "saved" ? tr("Enregistré", "تم الحفظ", "Saved") : <button type="button" className="underline" onClick={() => void save()}>{tr("Non enregistré, réessayer", "لم يحفظ، أعد المحاولة", "Not saved, retry")}</button>}</span>}
           </div>
+          {(outdated || conflicts.length > 0) && (
+            <div role="alert" className="space-y-2 rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-200">
+              {outdated && <p>{tr("Les notes ont changé depuis l'écriture de ce texte.", "تغيرت النقط بعد كتابة هذا النص.", "The marks have changed since this text was written.")}</p>}
+              {conflicts.length > 0 && <><p>{tr("Ces phrases ne correspondent pas aux notes :", "هذه الجمل لا توافق النقط:", "These sentences do not match the marks:")}</p><ul dir={report.lang === "ar" ? "rtl" : "ltr"} className="list-disc space-y-0.5 ps-5">{conflicts.slice(0, 4).map((x, i) => <li key={i}>{x}</li>)}</ul></>}
+              <div className="flex flex-wrap gap-2">
+                <button type="button" className={cn(btn.secondary, "h-8 px-3 text-xs")} onClick={() => put({ ...report, ...draftReport(stats, rlang, settings.model), remarks: undefined, basis })}>{tr("Refaire le texte à partir des notes", "إعادة كتابة النص انطلاقاً من النقط", "Rewrite the text from the marks")}</button>
+                {outdated && !conflicts.length && <button type="button" className={cn(btn.ghost, "h-8 px-3 text-xs")} onClick={() => put({ ...report, basis })}>{tr("Garder ce texte", "الاحتفاظ بهذا النص", "Keep this text")}</button>}
+              </div>
+            </div>
+          )}
           {view === "preview" ? (
             <div ref={docRef} className="overflow-hidden rounded-lg border">
               <ReportScaler disabled={exporting}>

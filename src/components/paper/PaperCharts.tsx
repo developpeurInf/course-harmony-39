@@ -34,8 +34,8 @@ const Svg = ({ h, w = 640, mini, children }: { h: number; w?: number; mini?: boo
 /** libellé arabe avec chiffres : direction explicite, sinon l'ordre des nombres change */
 const rtl = (s: string) => (/[\u0600-\u06ff]/.test(s) ? ({ direction: "rtl", unicodeBidi: "embed" } as any) : {});
 
-function QuestionChart({ type, rates, palette, mini }: { type: QuestionChartType; rates: QuestionRates; palette: ChartPalette; mini?: boolean }) {
-  const fill = FILL[palette];
+function QuestionChart({ type, rates, palette, mini, accent }: { type: QuestionChartType; rates: QuestionRates; palette: ChartPalette; mini?: boolean; accent?: string }) {
+  const fill = accent || FILL[palette];
   const pct = (v: number) => `${Math.round(v)}%`;
   if (type === "exercises") {
     const list = rates.exercises, base = 142, top = 22, x0 = 40, w = mini ? 360 : 590;
@@ -71,6 +71,6 @@ function QuestionChart({ type, rates, palette, mini }: { type: QuestionChartType
   );
 }
 
-export function PaperChart({ type, data, rates, lang, palette, mini }: { type: PaperChartType; data: ClassChartData; rates: QuestionRates; lang: Lang; palette: ChartPalette; mini?: boolean }) {
-  return isQuestionChart(type) ? <QuestionChart type={type} rates={rates} palette={palette} mini={mini} /> : <ClassChart type={type} data={data} lang={lang} palette={palette} mini={mini} />;
+export function PaperChart({ type, data, rates, lang, palette, mini, accent }: { type: PaperChartType; data: ClassChartData; rates: QuestionRates; lang: Lang; palette: ChartPalette; mini?: boolean; accent?: string }) {
+  return isQuestionChart(type) ? <QuestionChart type={type} rates={rates} palette={palette} mini={mini} accent={accent} /> : <ClassChart type={type} data={data} lang={lang} palette={palette} mini={mini} />;
 }

@@ -49,7 +49,7 @@ export function aiErrorMessage(code: string, tr: Tr) {
     case "AI_TIMEOUT": return tr("L'IA a mis trop de temps à répondre (serveur saturé). Réessayez dans quelques minutes.", "استغرق الذكاء الاصطناعي وقتاً طويلاً (الخادم مشغول). أعد المحاولة بعد دقائق.", "The AI took too long (server busy). Try again in a few minutes.");
     case "NOTHING_TO_REMEDIATE": return tr("Aucune erreur dans ce quiz : bravo !", "لا توجد أخطاء في هذا الاختبار: أحسنت!", "No mistakes in this quiz: well done!");
     case "STUDENTS_ONLY": return tr("Réservé aux élèves.", "خاص بالتلاميذ.", "Students only.");
-    case "AI_BUSY": return tr("Limite de demandes à l'IA atteinte pour le moment. Réessayez dans une minute.", "تم بلوغ حد الطلبات إلى الذكاء الاصطناعي حالياً. أعد المحاولة بعد دقيقة.", "AI request limit reached for now. Retry in a minute.");
+    case "AI_BUSY": return tr("Le service d'IA est surchargé ou sa limite gratuite est atteinte. Réessayez dans quelques minutes.", "خدمة الذكاء الاصطناعي مشغولة أو تم بلوغ حدها المجاني. أعد المحاولة بعد دقائق.", "The AI service is busy or its free limit is reached. Try again in a few minutes.");
     case "AI_QUOTA": return tr("Quota de l'IA atteint pour aujourd'hui (clé Google). Réessayez demain ou augmentez le quota de la clé.", "تم استنفاد حصة الذكاء الاصطناعي لهذا اليوم. أعد المحاولة غداً.", "Today's AI quota is used up. Try again tomorrow.");
     default: return tr("La génération a échoué. Réessayez.", "فشل التوليد. أعد المحاولة.", "Generation failed. Try again.");
   }

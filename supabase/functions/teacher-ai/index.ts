@@ -343,7 +343,7 @@ async function quotaInfo(res: Response) {
   return { ms: Number.isFinite(s) ? Math.ceil(s * 1000) + 500 : undefined, daily, message };
 }
 
-async function callGemini(apiKey: string, model: string, content: any[], schema: Record<string, unknown>, deadline: number, maxTokens = 8192) {
+async function callGemini(apiKey: string, model: string, content: any[], schema: Record<string, unknown>, deadline: number, maxTokens = 8192, quick = false) {
   const parts = content.map((b) => (b.type === "text" ? { text: b.text } : { inlineData: { mimeType: b.source.media_type, data: b.source.data } }));
   const payload = JSON.stringify({
     systemInstruction: { parts: [{ text: SYSTEM }] },
@@ -378,7 +378,27 @@ async function callGemini(apiKey: string, model: string, content: any[], schema:
   // Saturé (503) : nouvelles tentatives courtes. Limite par minute (429) : on attend le délai
   // demandé par Google (s'il reste assez de temps). Quota du jour épuisé : inutile de réessayer.
   let res: Response | null = null;
-  try {
+  if (quick) {
+    // Demande courte attendue à l'écran : 25 s par modèle, puis l'autre modèle. Un modèle saturé
+    // laisse souvent la demande sans réponse ; attendre toute la durée permise ne sert à rien.
+    const backup = fallback || quotaModel;
+    let last: unknown = new AiError(504, "AI_TIMEOUT");
+    for (const m of backup && backup !== model ? [model, backup, backup] : [model, model]) {
+      if (deadline - Date.now() < 8000) break;
+      try {
+        res = await send(m, 25000);
+        // 404 : modèle retiré par Google ; les autres erreurs ne changeraient pas avec un autre essai
+        if (res.ok || ![404, 429, 500, 503].includes(res.status)) break;
+        console.log(`teacher-ai: ${m} ${res.status}`);
+      } catch (e) {
+        last = e;
+        res = null;
+        console.log(`teacher-ai: ${m} sans réponse`);
+      }
+      await sleep(1000);
+    }
+    if (!res) throw last;
+  } else try {
     res = await send(model, useFallback ? 60000 : Infinity);
     for (const base of [2000, 5000, 5000]) {
       if (res.status !== 503 && res.status !== 429) break;
@@ -402,7 +422,7 @@ async function callGemini(apiKey: string, model: string, content: any[], schema:
     if (!(e instanceof AiError && e.status === 504 && useFallback)) throw e;
     res = null;
   }
-  if (useFallback && (!res || res.status === 503 || res.status === 429)) {
+  if (!quick && useFallback && (!res || res.status === 503 || res.status === 429)) {
     console.log(`teacher-ai: ${model} ${res ? res.status : "trop lent"}, essai de ${fallback}`);
     res = await send(fallback!);
   }
@@ -1144,7 +1164,7 @@ async function handleAction(ctx: Ctx, body: any, deadline: number): Promise<Resp
     content.push({ type: "text", text: prompt });
 
     const model = Deno.env.get("TEACHER_AI_MODEL") || (provider === "gemini" ? "gemini-3.8-flash" : "claude-opus-5-5");
-    const call = (sch: Record<string, unknown>) => (provider === "gemini" ? callGemini(apiKey, model, content, sch, deadline) : callAnthropic(apiKey, model, content, sch));
+    const call = (sch: Record<string, unknown>) => (provider === "gemini" ? callGemini(apiKey, model, content, sch, action === "exam_report" ? Math.min(deadline, Date.now() + 70_000) : deadline, 8192, action === "exam_report") : callAnthropic(apiKey, model, content, sch));
     // Analyse diagnostique : deux demandes plus courtes en parallèle (constats + ressources /
     // groupes + plan) pour rester sous la limite de durée des Edge Functions.
     const parts = action === "diagnostic" ? await Promise.all(splitSchema(schema, String(body?.part || "")).map(call)) : [await call(schema)];
@@ -1246,7 +1266,7 @@ async function runAiJob(ctx: Ctx, id: string) {
         const data = await res.json().catch(() => ({ error: "AI_ERROR" }));
         tries[i]++;
         if (res.ok && !data?.error) results[i] = { ok: true, data };
-        else if ((data?.error === "AI_BUSY" || data?.error === "AI_TIMEOUT") && tries[i] < AI_JOB_MAX_TRIES) {
+        else if ((data?.error === "AI_BUSY" || data?.error === "AI_TIMEOUT") && tries[i] < (job.kind === "exam_report" ? 1 : AI_JOB_MAX_TRIES)) { // rapport : l'autre modèle a déjà été essayé
           waitMs = Math.max(waitMs, Math.min(65000, Math.max(12000, Number(data?.retry_after_ms) || 0)));
         } else results[i] = { ok: false, error: String(data?.error || "AI_ERROR") };
         await save();

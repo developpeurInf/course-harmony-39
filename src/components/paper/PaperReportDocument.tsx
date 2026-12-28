@@ -1,20 +1,22 @@
 /**
- * Rapport officiel d'un exam sur papier, en quatre modèles, sur les mêmes pages A4 que
- * l'évaluation diagnostique (en-tête en trois cases, signatures, pagination mesurée) :
- * 1. rapport complet ; 2. fiche de résultats ; 3. maîtrise par question et remédiation ;
- * 4. groupes de besoin. Chaque ligne de tableau est un bloc : un long tableau passe à la page suivante.
+ * Rapport d'un exam sur papier, en quatre modèles qui n'ont pas la même présentation :
+ * 1. rapport administratif, sur les pages A4 de l'évaluation diagnostique (en-tête en trois cases,
+ *    sections numérotées, signatures) ; 2, 3 et 4 : voir PaperReportLayouts.
+ * Chaque ligne de tableau est un bloc : un long tableau passe à la page suivante.
  */
 import React from "react";
 import { OfficialHeader, OfficialPages, OfficialSignatures, ROMAN, useReportFooter } from "@/components/diagnostic/OfficialReportKit";
-import { SCHEME_T2, dataFromNotes, statsLine } from "@/components/diagnostic/ReportCharts";
+import { SCHEME_T2, dataFromNotes } from "@/components/diagnostic/ReportCharts";
 import { DEFAULT_DIAGNOSTIC_DATA, type DiagnosticConfig } from "@/lib/diagnosticStorage";
 import { chartReading, questionRemarks, resultRemarks, testRemarks } from "@/lib/paperRemarks";
 import { REVIEW_KEYS, isPresent, itemLabel, r2, type PaperExam, type PaperMark, type PaperReport, type PaperStats } from "@/lib/paperExams";
 import { isQuestionChart, type HeadField, type PaperChartType, type ReportSettings } from "@/lib/paperReport";
 import type { RoomStudent } from "@/lib/roomData";
 import { PaperChart, paperChartLabel, ratesOf } from "./PaperCharts";
+import { LayoutPages, boardBlocks, folderBlocks, gridBlocks, type Block, type ReportContext } from "./PaperReportLayouts";
 
-interface Block { node: React.ReactNode; keep?: boolean }
+/** couleur des graphiques par question, accordée à chaque mise en page */
+const ACCENT = { m2: "#16324f", m3: "#1b5e3f", m4: "#7a2e4d" };
 type Cell = React.ReactNode | { v: React.ReactNode; cls?: string; bg?: string };
 const isCell = (c: Cell): c is { v: React.ReactNode; cls?: string; bg?: string } => !!c && typeof c === "object" && "v" in (c as object);
 
@@ -136,18 +138,10 @@ export function PaperReportDocument({ exam, stats: s, students, marks, report: r
     table(title(t("Notes des élèves", "نقط التلاميذ")), [6, 31, 13, 6, 31, 13], [...hd, ...hd], Array.from({ length: half }, (_, i) => [...side(i), ...side(i + half)]));
   };
 
-  // ---------- modèles ----------
-  const name = {
-    m1: [t("Rapport du devoir surveillé", "تقرير الفرض المحروس"), ""],
-    m2: [t("Fiche de résultats", "بطاقة النتائج"), t("du devoir surveillé", "الفرض المحروس")],
-    m3: [t("Maîtrise et remédiation", "درجة التحكم والمعالجة"), t("analyse question par question", "تحليل حسب الأسئلة")],
-    m4: [t("Groupes de besoin", "لوائح فئات الدعم"), t("selon les résultats du devoir", "حسب نتائج الفرض")],
-  }[model];
-  blocks.push({ node: <OfficialHeader config={config} lang={lang} title={name[0]} subtitle={name[1] || undefined} /> });
-  identity();
-
+  // ---------- modèle 1 ----------
   if (model === "m1") {
-    results(); distribution(null);
+    blocks.push({ node: <OfficialHeader config={config} lang={lang} title={t("Rapport du devoir surveillé", "تقرير الفرض المحروس")} /> });
+    identity(); results(); distribution(null);
     blocks.push({ node: <p className="or-para">{t("Médiane", "الوسيط")} : <b>{n(s.median)}</b>. {t("Les absents ne sont pas comptés dans la moyenne.", "لا يحتسب الغائبون في المعدل.")}</p> });
     resultNotes(); classCharts();
     if (rates.questions.length) questions(t("Réussite par question", "نسبة النجاح حسب السؤال"));
@@ -158,39 +152,21 @@ export function PaperReportDocument({ exam, stats: s, students, marks, report: r
     difficulties(); review(); plan();
     listSection(t("Recommandations", "توصيات"), r?.recommendations || []);
     nameList();
-  } else if (model === "m2") {
-    results(); distribution(null);
-    blocks.push({ node: <p className="or-para" style={{ textAlign: "center" }}><bdi>{statsLine(data, lang)}</bdi></p> });
-    resultNotes(); classCharts(); questionCharts();
-    textSection(t("Appréciation générale", "تقدير عام"), r?.summary || "");
-    nameList();
-  } else if (model === "m3") {
-    questions(t("Maîtrise par question", "درجة التحكم حسب السؤال"));
-    remarkBox(questionRemarks(s, lang));
-    questionCharts(); classCharts();
-    listSection(t("Points acquis", "المكتسبات"), r?.strengths || []);
-    difficulties(); review(); plan();
-    listSection(t("Recommandations", "توصيات"), r?.recommendations || []);
-  } else {
-    distribution(title(t("Répartition des élèves", "توزيع التلاميذ")));
-    resultNotes(); classCharts(); questionCharts();
-    const groups = bands.map((_, b) => students.map((x) => ({ x, v: on20(x.id) })).filter((y) => y.v !== null && SCHEME_T2.classify(y.v) === b).sort((a, c) => a.v! - c.v!));
-    const what = [t("Reprendre les bases", "استدراك الأساسيات"), t("Consolider", "التثبيت"), t("Renforcer", "التقوية"), t("Approfondir", "التعميق")];
-    table(title(t("Listes des groupes", "لوائح الفئات")), [25, 25, 25, 25], bands.map((b, i) => ({ v: <>{what[i]}<br /><span style={{ fontWeight: "normal" }}>{b} ({groups[i].length})</span></>, bg: colors[i] })),
-      Array.from({ length: Math.max(1, ...groups.map((g) => g.length)) }, (_, i) => groups.map((g) => (g[i] ? { v: <div style={{ display: "flex", justifyContent: "space-between", gap: "1mm" }}><bdi>{g[i].x.name}</bdi><b>{n(g[i].v)}</b></div>, cls: "or-start" } : i ? "" : "—"))));
-    const away = students.filter((x) => { const m = marks.get(x.id); return m && !isPresent(m.status); });
-    if (away.length) blocks.push({ node: <p className="or-para"><b>{t("Absents", "الغائبون")} :</b> {away.map((x, i) => <React.Fragment key={x.id}>{i > 0 && t(", ", "، ")}<bdi>{x.name}</bdi></React.Fragment>)}</p> });
-    const byExercise = (l: PaperExam["items"]) => [...new Set(l.map((q) => q.ex))].map((ex) => `${t("Ex", "ت")}${ex} : ${l.filter((q) => q.ex === ex).map((q) => `${t("Q", "س")}${q.q}`).join(t(", ", "، "))}`).join(t(" ; ", " ؛ "));
-    // moins de la moitié des points de la question : à retravailler avec l'élève
-    const weak = students.map((x) => ({ x, v: on20(x.id), q: exam.items.filter((it, i) => { const p = marks.get(x.id)?.points[i]; return p !== null && p !== undefined && p < it.pts / 2; }) })).filter((y) => y.v !== null && y.v < 10 && y.q.length).sort((a, c) => a.v! - c.v!);
-    if (weak.length) table(title(t("Questions à retravailler, élève par élève", "الأسئلة التي يجب استدراكها لكل تلميذ")), [32, 12, 56], [t("Élève", "التلميذ"), t("Note /20", "النقطة /20"), t("Questions avec moins de la moitié des points", "أسئلة بأقل من نصف النقط")], weak.map((y) => [{ v: <bdi>{y.x.name}</bdi>, cls: "or-start" }, { v: n(y.v), cls: "or-bold" }, start(byExercise(y.q))]));
-    plan();
   }
   // jamais les signatures seules sur une page
-  blocks[blocks.length - 1].keep = true;
+  if (blocks.length) blocks[blocks.length - 1].keep = true;
   blocks.push({ node: <OfficialSignatures config={config} lang={lang} /> });
 
   // tout ce qui change la hauteur des blocs relance la mise en page
   const contentKey = JSON.stringify([lang, settings, head, exam.title, exam.term, exam.exam_date, exam.total, exam.items, room, level, subject, r, students.map((x) => [x.name, marks.get(x.id)]), footer]);
+  if (model !== "m1") {
+    const ctx: ReportContext = {
+      t, n, lang, settings, exam, s, r, data, students, marks, on20, head, room, level, subject, date, colors,
+      charts: chosen.filter((c) => (c !== "questions" || rates.questions.length > 0) && (c !== "exercises" || rates.exercises.length > 0)),
+      chart: (type) => ({ figure: <PaperChart type={type} data={data} rates={rates} lang={lang} palette={settings.palette} accent={settings.palette === "mono" ? undefined : ACCENT[model]} />, label: paperChartLabel(type, lang), reading: settings.remarks ? chartReading(type, s, data, lang).replace(/^./, (x) => x.toUpperCase()) : "" }),
+    };
+    const own = model === "m2" ? boardBlocks(ctx) : model === "m3" ? gridBlocks(ctx) : folderBlocks(ctx);
+    return <LayoutPages theme={model} ctx={ctx} blocks={own} contentKey={contentKey} footerText={footer} />;
+  }
   return <OfficialPages lang={lang} blocks={blocks} contentKey={contentKey} footerText={footer} keepWithNext={(i) => !!blocks[i].keep} renderBlock={(b, k) => <div key={k} style={{ display: "flex", flexDirection: "column" }}>{b.node}</div>} />;
 }

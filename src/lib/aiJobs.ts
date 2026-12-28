@@ -125,7 +125,11 @@ export function useJobPolling<T = any, M = any>(id: string | null, onUpdate: (j:
 export function useAiJob<T = any, M = any>(
   kind: AiJobKind,
   scope: string,
-  opts: { onFinish: (job: AiJob<T, M>, restored: boolean) => void; maxAgeMs?: number; restoreDone?: "once" | "always" | "never" },
+  opts: {
+    onFinish: (job: AiJob<T, M>, restored: boolean) => void; maxAgeMs?: number; restoreDone?: "once" | "always" | "never";
+    /** attente maximale : au-delà, la tâche est abandonnée et livrée à onFinish en échec (AI_TIMEOUT) */
+    giveUpMs?: number;
+  },
 ) {
   const [job, setJob] = useState<AiJob<T, M> | null>(null);
   const [id, setId] = useState<string | null>(null);
@@ -137,6 +141,7 @@ export function useAiJob<T = any, M = any>(
   finish.current = opts.onFinish;
   const maxAge = opts.maxAgeMs ?? 6 * 3600 * 1000;
   const restoreDone = opts.restoreDone ?? "once";
+  const giveUp = opts.giveUpMs;
 
   useEffect(() => {
     setJob(null); setId(null); setStartedAt(null); setReady(false);
@@ -146,7 +151,10 @@ export function useAiJob<T = any, M = any>(
       if (gone) return;
       setReady(true);
       if (!j) return;
-      if (isActiveJob(j)) {
+      if (isActiveJob(j) && giveUp && Date.now() - Date.parse(j.created_at) > giveUp) {
+        // tâche restée bloquée lors d'une visite précédente : elle ne redémarre pas
+        void deleteAiJob(j.id).catch(() => undefined);
+      } else if (isActiveJob(j)) {
         setJob(j); setId(j.id); setStartedAt(Math.min(Date.now(), Date.parse(j.created_at) || Date.now()));
       } else if (restoreDone === "always" || (restoreDone === "once" && !seen(j.id))) {
         markSeen(j.id);
@@ -162,6 +170,23 @@ export function useAiJob<T = any, M = any>(
     markSeen(j.id);
     finish.current(j, false);
   });
+
+  /** abandonne la tâche en cours : son résultat ne sera pas utilisé */
+  const cancel = () => {
+    if (!id) return;
+    void deleteAiJob(id).catch(() => undefined);
+    setJob(null); setId(null); setStartedAt(null);
+  };
+  useEffect(() => {
+    if (!giveUp || !id || !startedAt) return;
+    const t = window.setTimeout(() => {
+      const j = job;
+      cancel();
+      if (j) finish.current({ ...j, status: "failed", error: "AI_TIMEOUT", results: j.results.map((r) => r || { ok: false, error: "AI_TIMEOUT" }) }, false);
+    }, Math.max(0, startedAt + giveUp - Date.now()));
+    return () => window.clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [id, startedAt, giveUp, job]);
 
   const start = async (steps: Record<string, unknown>[], o: { meta?: M; parallel?: number; keepPayload?: boolean } = {}) => {
     setStarting(true); setStartedAt(Date.now());
@@ -188,13 +213,13 @@ export function useAiJob<T = any, M = any>(
     return () => window.clearInterval(t);
   }, [waiting]);
   const waitLeft = job?.status === "waiting" && job.retry_at ? Math.max(0, Math.ceil((Date.parse(job.retry_at) - Date.now()) / 1000)) : null;
-  return { job, ready, busy: starting || !!id, startedAt, done: jobDone(job), total: job?.total || 0, waitLeft, start };
+  return { job, ready, busy: starting || !!id, startedAt, done: jobDone(job), total: job?.total || 0, waitLeft, start, cancel };
 }
 
-/** Message d'attente commun (limite de demandes à l'IA), avec compte à rebours */
+/** Message d'attente commun (IA surchargée ou limite de demandes), avec compte à rebours */
 export function waitMessage(left: number | null, tr: (fr: string, ar: string, en: string) => string) {
   if (left === null) return null;
   return left > 0
-    ? tr(`Limite de demandes à l'IA atteinte (offre gratuite). Reprise automatique dans ${left} s.`, `تم بلوغ حد الطلبات. استئناف تلقائي بعد ${left} ث.`, `AI request limit reached. Resuming in ${left} s.`)
+    ? tr(`Le service d'IA est surchargé ou sa limite gratuite est atteinte. Nouvel essai dans ${left} s.`, `خدمة الذكاء الاصطناعي مشغولة أو تم بلوغ حدها المجاني. محاولة جديدة بعد ${left} ث.`, `The AI service is busy or its free limit is reached. Trying again in ${left} s.`)
     : tr("Reprise en cours…", "جار الاستئناف…", "Resuming…");
 }

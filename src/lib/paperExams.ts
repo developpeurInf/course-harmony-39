@@ -38,6 +38,8 @@ export interface PaperReport {
   support?: { correction?: string; nature?: "" | "class" | "groups" | "individual"; dates?: string };
   /** remarques du professeur sur les copies, données à l'IA */
   notes?: string;
+  /** résultats de la classe au moment où le texte a été écrit (marksBasis) */
+  basis?: string;
   /** dernière rédaction ou retouche */
   at?: string;
 }
@@ -221,13 +223,16 @@ export function paperStats(exam: Pick<PaperExam, "items" | "total">, studentIds:
 }
 
 /** demande envoyée à l'IA : statistiques sans aucun nom d'élève */
-export function reportStep(o: { exam: PaperExam; stats: PaperStats; lang: "fr" | "ar"; subject: string; level: string; notes: string }) {
+export function reportStep(o: { exam: PaperExam; stats: PaperStats; lang: "fr" | "ar"; subject: string; level: string; notes: string; classLevel: number }) {
   const { exam, stats: s } = o;
   const round = (v: number | null) => (v === null ? null : Math.round(v));
   return {
     language: o.lang, subject: o.subject, level: o.level, notes: o.notes,
     exam: { title: exam.title, date: exam.exam_date },
     stats: {
+      // jugement calculé par l'application : l'IA ne doit pas le contredire
+      required_overall_judgement: ["weak", "insufficient", "average", "fairly good", "good"][o.classLevel],
+      tone_rule: "Every sentence must agree with required_overall_judgement and with the figures. If it is weak or insufficient, never call the results or the level good, satisfactory or encouraging. Never present a question below 70 % as acquired.",
       enrolled: s.enrolled, graded: s.graded, absent_unjustified: s.absent, absent_justified: s.excused,
       mean_20: s.mean, median_20: s.median, min_20: s.min, max_20: s.max, pass_rate_pct: round(s.passRate),
       distribution: s.bands.map((b) => ({ range: `${b.from}-${b.to}`, students: b.n })),

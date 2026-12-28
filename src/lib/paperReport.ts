@@ -30,7 +30,7 @@ export interface ReportSettings {
 
 export const DEFAULT_REPORT_SETTINGS: ReportSettings = {
   model: "m1", charts: true,
-  types: { m1: ["bars", "questions"], m2: ["donut"], m3: ["questions", "exercises"], m4: ["pictogram"] },
+  types: { m1: ["bars", "questions"], m2: ["donut"], m3: ["exercises"], m4: ["pictogram"] },
   palette: "color", numbered: true, remarks: true, names: false, head: {},
 };
 const key = (userId?: string) => `paper_report_settings:${userId || ""}`;
