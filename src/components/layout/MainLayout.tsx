@@ -214,6 +214,11 @@ const MainLayout = ({ children }: { children: React.ReactNode }) => {
     return <Navigate to="/admin" replace />;
   }
 
+  // Direction d'un établissement : espace séparé
+  if (user.role === "director") {
+    return <Navigate to="/direction" replace />;
+  }
+
   // Maintenance : application fermée aux profs et élèves (l'équipe admin garde l'accès)
   if (appSettings.maintenance?.enabled) {
     return (

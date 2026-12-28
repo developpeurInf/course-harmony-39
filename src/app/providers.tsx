@@ -14,6 +14,7 @@ import { NotificationProvider } from "@/contexts/NotificationContext";
 import { PreferencesProvider } from "@/contexts/PreferencesContext";
 import { AccessProvider } from "@/contexts/AccessContext";
 import { AppSettingsProvider } from "@/contexts/AppSettingsContext";
+import { EstablishmentBrandSync } from "@/components/establishment/EstablishmentBrandSync";
 import { FirstLoginDialog } from "@/components/FirstLoginDialog";
 import { BootShell } from "@/components/layout/BootShell";
 import { startBidiAuto } from "@/lib/bidiAuto";
@@ -44,6 +45,7 @@ export default function Providers({ children }: { children: React.ReactNode }) {
           <ThemeProvider>
             <AuthProvider>
               <AccessProvider>
+                <EstablishmentBrandSync />
                 <LanguageProvider>
                   <PreferencesProvider>
                     <CourseProvider>

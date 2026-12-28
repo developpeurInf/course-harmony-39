@@ -119,9 +119,14 @@ export const isClassModule = (k: string): k is ClassModuleKey => KEYS.has(k);
 
 export type StudentModules = Partial<Record<ClassModuleKey, boolean>>;
 
+/** Module fermé par la direction de l'établissement : le professeur ne peut pas le rouvrir */
+export const closedByDirection = (room: Pick<Room, "direction_modules"> | null | undefined, key: ClassModuleKey) =>
+  !!room?.direction_modules && room.direction_modules[key] === false;
+
 /** Module ouvert aux élèves de cette classe ? (absent = ouvert) */
-export const roomModuleOn = (room: Pick<Room, "student_modules"> | null | undefined, key: ClassModuleKey) =>
-  !room || !room.student_modules || (room.student_modules as StudentModules)[key] !== false;
+export const roomModuleOn = (room: Pick<Room, "student_modules" | "direction_modules"> | null | undefined, key: ClassModuleKey) =>
+  !closedByDirection(room, key) &&
+  (!room || !room.student_modules || (room.student_modules as StudentModules)[key] !== false);
 
 /** Classes d'un élève : classe d'affectation + inscriptions */
 export function studentRoomIds(user: { id: string; room_id?: string | null } | null | undefined, enrollments: { student_id: string; room_id?: string | null }[]) {

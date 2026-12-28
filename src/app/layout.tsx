@@ -60,7 +60,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       suppressHydrationWarning
     >
       <head>
-        <link rel="preconnect" href="https://qsroveljtrscsgkykmfh.supabase.co" crossOrigin="" />
+        <link rel="preconnect" href={process.env.NEXT_PUBLIC_SUPABASE_URL || "https://qsroveljtrscsgkykmfh.supabase.co"} crossOrigin="" />
         <script dangerouslySetInnerHTML={{ __html: BOOT_SCRIPT }} />
       </head>
       <body>

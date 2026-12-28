@@ -53,6 +53,7 @@ export function SubscriptionBanner() {
   if (!enforced || isAdmin || user?.role !== "professor" || !access) return null;
   const s = access.subscription;
   const days = s.days_left;
+  const school = access.establishment;
 
   let tone = "";
   let icon = Clock;
@@ -81,6 +82,14 @@ export function SubscriptionBanner() {
   } else {
     return null;
   }
+  // Professeur d'un établissement : c'est la direction qui s'occupe de l'abonnement
+  if (school) {
+    if (s.status === "expired" || s.status === "none") {
+      text = L(`L'abonnement de ${school.name} a expiré : votre compte est en lecture seule. Vos données sont conservées.`,
+        `انتهى اشتراك ${school.name}: حسابك في وضع القراءة فقط. بياناتك محفوظة.`,
+        `${school.name}'s subscription has expired: your account is read-only. Your data is kept.`);
+    } else if (s.status !== "suspended") return null;
+  }
   const Icon = icon;
   return (
     <div className={`mb-3 flex flex-wrap items-center justify-between gap-2 rounded-lg border px-3 py-2 text-sm ${tone}`}>
@@ -89,7 +98,7 @@ export function SubscriptionBanner() {
         <span>{text}</span>
       </span>
       <Link to="/subscription" className="flex-shrink-0 text-xs font-semibold underline">
-        {L("Mon abonnement", "اشتراكي", "My subscription")}
+        {school ? L("Mon établissement", "مؤسستي", "My school") : L("Mon abonnement", "اشتراكي", "My subscription")}
       </Link>
     </div>
   );

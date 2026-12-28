@@ -1,4 +1,5 @@
 import { toast } from "sonner";
+import { readBrand } from "@/lib/establishment";
 import { getAppSettingsSnapshot } from "@/contexts/AppSettingsContext";
 
 type Lang = "fr" | "ar" | "en";
@@ -18,7 +19,9 @@ export function printCredentialCards(
   const esc = (s: unknown) => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c] as string));
   const brand = getAppSettingsSnapshot();
   const app = brand.identity.appName || "Math infini";
-  const url = `${window.location.origin}/login`;
+  // élève d'un établissement : page de connexion à ses couleurs
+  const slug = readBrand()?.slug;
+  const url = `${window.location.origin}${slug ? `/e/${slug}` : "/login"}`;
   const dir = lang === "ar" ? "rtl" : "ltr";
   const cards = students.map(s => `
   <div class="card">

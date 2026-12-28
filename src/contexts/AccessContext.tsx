@@ -3,6 +3,7 @@ import { readBoot, writeBoot } from "@/lib/bootCache";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "./AuthContext";
+import type { DirKey, EstablishmentBrand } from "@/lib/establishment";
 import { moduleIncluded, PERMISSION_LABELS, type PermissionKey, type QuotaKey } from "@/lib/permissions";
 
 /**
@@ -31,6 +32,16 @@ export interface AccessInfo {
   };
   permissions: string[];
   quotas: Record<string, { limit: number | null; used: number }>;
+  /** établissement du professeur ou du membre de la direction (null : professeur indépendant) */
+  establishment?: EstablishmentAccess | null;
+}
+
+export interface EstablishmentAccess extends EstablishmentBrand {
+  role: "director" | "vice_director" | "teacher";
+  status: SubscriptionStatus;
+  ends_at: string | null;
+  /** droits de direction (dir.*) réellement actifs */
+  permissions: string[];
 }
 
 interface AccessContextType {
@@ -45,6 +56,8 @@ interface AccessContextType {
   /** module inclus dans l'offre (au moins une de ses fonctions) ; sinon il est masqué */
   hasModule: (module: string) => boolean;
   adminCan: (key: string) => boolean;
+  /** droit de la direction d'un établissement */
+  dirCan: (key: DirKey) => boolean;
   quota: (key: QuotaKey) => { limit: number | null; used: number; remaining: number | null };
   /** true si autorisé ; sinon affiche un message et renvoie false */
   guard: (key: PermissionKey) => boolean;
@@ -216,6 +229,8 @@ export function AccessProvider({ children }: { children: React.ReactNode }) {
 
   const adminCan = useCallback((key: string) => !!access?.admin_permissions?.includes(key), [access]);
 
+  const dirCan = useCallback((key: DirKey) => !!access?.establishment?.permissions?.includes(key), [access]);
+
   const quota = useCallback(
     (key: QuotaKey) => {
       const q = gated ? access?.quotas?.[key] : undefined;
@@ -231,11 +246,25 @@ export function AccessProvider({ children }: { children: React.ReactNode }) {
       if (status === "suspended") {
         return tr("Votre compte est suspendu. Contactez l'administration.", "حسابك موقوف. يرجى الاتصال بالإدارة.", "Your account is suspended. Please contact the administration.");
       }
+      if (access?.establishment && (status === "expired" || status === "none")) {
+        return tr(
+          "L'abonnement de votre établissement a expiré : votre compte est en lecture seule. Contactez votre direction.",
+          "انتهى اشتراك مؤسستك: حسابك في وضع القراءة فقط. اتصل بإدارة مؤسستك.",
+          "Your school's subscription has expired: your account is read-only. Contact your school's management."
+        );
+      }
       if (status === "expired" || status === "none") {
         return tr(
           "Votre abonnement a expiré : votre compte est en lecture seule. Contactez l'administration pour le renouveler.",
           "انتهى اشتراكك: حسابك في وضع القراءة فقط. اتصل بالإدارة لتجديده.",
           "Your subscription has expired: your account is read-only. Contact the administration to renew it."
+        );
+      }
+      if (access?.establishment) {
+        return tr(
+          `« ${permissionLabel(key)} » n'est pas ouvert par votre établissement.`,
+          `« ${permissionLabel(key)} » غير مفتوح من طرف مؤسستك.`,
+          `“${permissionLabel(key)}” is not enabled by your school.`
         );
       }
       return tr(
@@ -244,7 +273,7 @@ export function AccessProvider({ children }: { children: React.ReactNode }) {
         `“${permissionLabel(key)}” is not included in your plan.`
       );
     },
-    [status]
+    [status, access?.establishment]
   );
 
   const guard = useCallback(
@@ -292,12 +321,13 @@ export function AccessProvider({ children }: { children: React.ReactNode }) {
       can,
       hasModule,
       adminCan,
+      dirCan,
       quota,
       guard,
       guardQuota,
       refresh: load,
     }),
-    [loading, enforced, access, isAdmin, status, gated, can, hasModule, adminCan, quota, guard, guardQuota, load]
+    [loading, enforced, access, isAdmin, status, gated, can, hasModule, adminCan, dirCan, quota, guard, guardQuota, load]
   );
   current = value;
 

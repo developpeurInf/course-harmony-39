@@ -55,7 +55,7 @@ import {
   GraduationCap,
   House,
   FolderOpen,
-  CalendarClock, Lightbulb
+  CalendarClock, Lightbulb, School
 } from "lucide-react";
 import { GGB_APPS } from "@/components/geogebra/ggbApps";
 import { warmProps, type WarmTarget } from "@/lib/warmup";
@@ -293,6 +293,8 @@ const Sidebar = () => {
   };
 
   const userRooms = getEnrolledRooms();
+  // Professeur ou élève d'un établissement : emploi du temps préparé par la direction
+  const inEstablishment = isProfessor ? !!access?.establishment : userRooms.some((r) => !!r.establishment_class_id);
 
   const toggleRoom = (id: string) => {
     setOpenRooms((prev) => {
@@ -432,6 +434,7 @@ const Sidebar = () => {
       >
         <div className="space-y-0.5">
           <NavItem to="/dashboard" icon={LayoutGrid} label={t("Tableau de bord", "لوحة القيادة", "Dashboard")} />
+          {inEstablishment && <NavItem to="/timetable" icon={CalendarClock} label={t("Emploi du temps", "استعمال الزمن", "Timetable")} />}
           {show("chat") && chat?.enabled && (
             <NavItem
               to="/messages"
@@ -585,7 +588,10 @@ const Sidebar = () => {
         <div className="space-y-0.5">
           <SectionLabel>{t("Compte", "الحساب", "Account")}</SectionLabel>
           <NavItem to="/profile" icon={UserRound} label={t("Mon profil", "الملف الشخصي", "My profile")} />
-          {isProfessor && enforced && (
+          {isProfessor && access?.establishment && (
+            <NavItem to="/subscription" icon={School} label={t("Mon établissement", "مؤسستي", "My school")} />
+          )}
+          {isProfessor && enforced && !access?.establishment && (
             <NavItem
               to="/subscription"
               icon={CreditCard}

@@ -1,6 +1,13 @@
 @echo off
 chcp 65001 >nul
 cd /d "%~dp0"
+rem La branche ouverte sur le PC est celle qui est enregistree et poussee
+for /f "delims=" %%b in ('git branch --show-current') do set BRANCHE=%%b
+if "%BRANCHE%"=="" (
+  echo *** Aucune branche ouverte - rien n'a ete fait. ***
+  pause
+  exit /b 1
+)
 echo ============================================
 echo   1/3  npm run build
 echo ============================================
@@ -14,17 +21,16 @@ if errorlevel 1 (
 
 echo.
 echo ============================================
-echo   2/3  Commit sur la branche claude/nextjs-redesign
+echo   2/3  Commit sur la branche actuelle : %BRANCHE%
 echo ============================================
-git checkout -b claude/nextjs-redesign 2>nul || git checkout claude/nextjs-redesign
 git add -A -- . ":!build-et-push.bat"
-git commit -m "feat: migration vers Next.js et nouveau design" -m "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>" -m "Claude-Session: https://claude.ai/code/session_01AVw5TfPY7pA5AMRgBNA6sQ"
+git commit -m "Mise a jour depuis le PC"
 
 echo.
 echo ============================================
 echo   3/3  git push
 echo ============================================
-git push -u origin claude/nextjs-redesign
+git push -u origin %BRANCHE%
 if errorlevel 1 (
   echo.
   echo *** LE PUSH A ECHOUE - verifie ta connexion GitHub. ***
@@ -33,5 +39,5 @@ if errorlevel 1 (
 )
 
 echo.
-echo Termine ! Branche poussee : claude/nextjs-redesign
+echo Termine ! Branche poussee : %BRANCHE%
 pause

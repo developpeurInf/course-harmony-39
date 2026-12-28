@@ -85,7 +85,7 @@ export const BOOT_SCRIPT = String.raw`
       for (var k = 0; k < window.localStorage.length; k++) {
         if (/^sb-.*-auth-token$/.test(window.localStorage.key(k) || '')) { signedIn = true; break; }
       }
-      if (signedIn && !/^\/(login|admin|parent|meet|whiteboard)(\/|$)/.test(window.location.pathname)) {
+      if (signedIn && !/^\/(login|e|admin|direction|parent|meet|whiteboard)(\/|$)/.test(window.location.pathname)) {
         root.setAttribute('data-boot', 'app');
       }
     } catch (eL) {}

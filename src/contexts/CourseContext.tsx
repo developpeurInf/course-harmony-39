@@ -23,6 +23,11 @@ export interface Room {
   level?: string | null;
   subject?: string | null;
   school_name?: string | null;
+  /** classe d'un établissement : rattachement, matière affichée et modules fermés par la direction */
+  establishment_id?: string | null;
+  establishment_class_id?: string | null;
+  subject_label?: string | null;
+  direction_modules?: Record<string, boolean> | null;
   created_at: string;
   updated_at: string;
 }
@@ -42,6 +47,12 @@ export interface Course {
   created_at: string;
   updated_at: string;
 }
+
+/** Classes (non archivées) où l'élève est inscrit directement, sans passer par un cours */
+const membershipRooms = (enrollments: any[] | null | undefined, rooms: any[] | null | undefined): string[] => {
+  const archived = new Set((rooms || []).filter(r => r.archived_at).map(r => r.id));
+  return Array.from(new Set((enrollments || []).filter(e => !e.course_id && e.room_id && !archived.has(e.room_id)).map(e => e.room_id as string))).sort();
+};
 
 /** Ordre des cours : position choisie d'abord, puis du plus récent au plus ancien */
 export const sortCourses = <T extends { position?: number | null; created_at: string }>(list: T[]): T[] =>
@@ -458,6 +469,8 @@ export function CourseProvider({ children }: { children: React.ReactNode }) {
   const fetchSeqRef = useRef(0);
   const refreshDataRef = useRef<((roomId?: string, opts?: { force?: boolean }) => Promise<void>) | null>(null);
   const publishCheckedRef = useRef(false);
+  /** Classes de l'élève : une seule en général, une par professeur dans un établissement */
+  const studentRoomsRef = useRef<string[]>([]);
   /** room_id du périmètre affiché ('' = vue globale) */
   const scopeRoomRef = useRef<string>("");
 
@@ -493,7 +506,8 @@ export function CourseProvider({ children }: { children: React.ReactNode }) {
   }, [fetchExerciseMaterials]);
 
   const refreshData = useCallback(async (roomId?: string, opts?: { force?: boolean }): Promise<void> => {
-    if (!userId) return;
+    // La direction d'un établissement a son propre espace (fonctions dir_*)
+    if (!userId || userRole === 'director') return;
     const scopeKey = `${userId}|${userRole || ""}|${userRoomId || ""}|${roomId || ""}`;
     const force = !!(opts && opts.force);
     const href = typeof window !== "undefined" ? window.location.pathname + window.location.search : "";
@@ -540,7 +554,8 @@ export function CourseProvider({ children }: { children: React.ReactNode }) {
         let examsQuery: any = supabase.from('exams').select('*').order('created_at', { ascending: false });
 
         // Filtre « par cours » appliqué aux questions / copies (via l'examen → le cours)
-        let examCourseFilter: { column: string; value: string } | null = null;
+        let examCourseFilter: { column: string; values: string[] } | null = null;
+        const studentRooms = userRoomId ? Array.from(new Set([userRoomId, ...studentRoomsRef.current])) : [];
 
         if (roomId) {
           coursesQuery = coursesQuery.eq('room_id', roomId);
@@ -554,7 +569,7 @@ export function CourseProvider({ children }: { children: React.ReactNode }) {
             .select(`*, courses!inner ( room_id )`)
             .eq('courses.room_id', roomId)
             .order('created_at', { ascending: false });
-          examCourseFilter = { column: 'room_id', value: roomId };
+          examCourseFilter = { column: 'room_id', values: [roomId] };
         } else if (userRole === 'professor') {
           coursesQuery = coursesQuery.eq('professor_id', userId);
           exercisesQuery = supabase
@@ -567,22 +582,22 @@ export function CourseProvider({ children }: { children: React.ReactNode }) {
             .select(`*, courses!inner ( professor_id )`)
             .eq('courses.professor_id', userId)
             .order('created_at', { ascending: false });
-          examCourseFilter = { column: 'professor_id', value: userId };
+          examCourseFilter = { column: 'professor_id', values: [userId] };
         } else if (userRole === 'student' && userRoomId) {
-          coursesQuery = coursesQuery.eq('room_id', userRoomId).eq('is_visible', true);
+          coursesQuery = coursesQuery.in('room_id', studentRooms).eq('is_visible', true);
           exercisesQuery = supabase
             .from('exercises')
             .select(`*, courses!inner ( room_id, is_visible )`)
-            .eq('courses.room_id', userRoomId)
+            .in('courses.room_id', studentRooms)
             .eq('is_visible', true)
             .order('created_at', { ascending: false });
           examsQuery = supabase
             .from('exams')
             .select(`*, courses!inner ( room_id, is_visible )`)
-            .eq('courses.room_id', userRoomId)
+            .in('courses.room_id', studentRooms)
             .eq('is_visible', true)
             .order('created_at', { ascending: false });
-          examCourseFilter = { column: 'room_id', value: userRoomId };
+          examCourseFilter = { column: 'room_id', values: studentRooms };
         }
 
         // Inscriptions : un élève ne lit que les siennes
@@ -596,7 +611,7 @@ export function CourseProvider({ children }: { children: React.ReactNode }) {
             const res = await fetchAllRows((supabase as any)
               .from('quiz_questions')
               .select(`${QUESTION_COLUMNS}, exams!inner ( courses!inner ( ${examCourseFilter.column} ) )`)
-              .eq(`exams.courses.${examCourseFilter.column}`, examCourseFilter.value)
+              .in(`exams.courses.${examCourseFilter.column}`, examCourseFilter.values)
               .order('question_order', { ascending: true }));
             if (!res.error) return res;
           }
@@ -616,7 +631,7 @@ export function CourseProvider({ children }: { children: React.ReactNode }) {
             const res = await fetchAllRows((supabase as any)
               .from('quiz_submissions')
               .select(`${SUBMISSION_COLUMNS}, exams!inner ( courses!inner ( ${examCourseFilter.column} ) )`)
-              .eq(`exams.courses.${examCourseFilter.column}`, examCourseFilter.value)
+              .in(`exams.courses.${examCourseFilter.column}`, examCourseFilter.values)
               .order('submitted_at', { ascending: false }));
             if (!res.error) return res;
           }
@@ -655,7 +670,18 @@ export function CourseProvider({ children }: { children: React.ReactNode }) {
         else setExams((examsData.data || []).map((e: any) => parseExamAvailability(stripJoin<Exam>(e, 'courses'))));
 
         if (enrollmentsData.error) console.error('Enrollments fetch error:', enrollmentsData.error);
-        else setEnrollments(enrollmentsData.data || []);
+        else {
+          setEnrollments(enrollmentsData.data || []);
+          // Établissement : l'élève appartient à la classe de chacun de ses professeurs
+          // (inscription sans cours). Une classe pas encore lue : on relit avec toutes ses classes.
+          if (userRole === 'student' && !roomId) {
+            const mine = membershipRooms(enrollmentsData.data, roomsData.data);
+            studentRoomsRef.current = mine;
+            if (userRoomId && mine.some(id => !studentRooms.includes(id))) {
+              void Promise.resolve().then(() => refreshDataRef.current?.(undefined, { force: true, __auto: true } as any));
+            }
+          }
+        }
 
         if (questionsData.error) console.error('Quiz questions fetch error:', questionsData.error);
         else setQuizQuestions((questionsData.data || []).map((q: any) => stripJoin<QuizQuestion>(q, 'exams')));
@@ -694,6 +720,7 @@ export function CourseProvider({ children }: { children: React.ReactNode }) {
       const snap = readBoot<CourseSnapshot>('courses', userId);
       if (snap && snap.key === `${userId}|${userRole || ""}|${userRoomId || ""}|` && !hasDataRef.current) {
         hasDataRef.current = true;
+        studentRoomsRef.current = userRole === 'student' ? membershipRooms(snap.enrollments, snap.rooms) : [];
         setRooms(snap.rooms || []);
         setCourses(snap.courses || []);
         setExercises(snap.exercises || []);
@@ -707,6 +734,7 @@ export function CourseProvider({ children }: { children: React.ReactNode }) {
     } else {
       // Déconnexion : on vide les données (iPad partagé entre plusieurs élèves)
       lastFetchRef.current = null;
+      studentRoomsRef.current = [];
       inFlightRef.current = null;
       fetchSeqRef.current++;
       setRooms([]);
@@ -1869,8 +1897,9 @@ export function CourseProvider({ children }: { children: React.ReactNode }) {
 
     // If we have the student's room, show all visible courses in that room
     if (studentRoomId) {
+      const mine = new Set([studentRoomId, ...studentRoomsRef.current]);
       return courses.filter(course =>
-        course.is_visible && course.room_id === studentRoomId
+        course.is_visible && !!course.room_id && mine.has(course.room_id)
       );
     }
 
@@ -1889,9 +1918,10 @@ export function CourseProvider({ children }: { children: React.ReactNode }) {
     const studentRoomId = user?.id === studentId ? user?.room_id : null;
     const ids = new Set<string>();
     if (studentRoomId) {
-      courses.forEach(c => { if (c.room_id === studentRoomId) ids.add(c.id); });
+      const mine = new Set([studentRoomId, ...studentRoomsRef.current]);
+      courses.forEach(c => { if (c.room_id && mine.has(c.room_id)) ids.add(c.id); });
     }
-    enrollments.forEach(enr => { if (enr.student_id === studentId) ids.add(enr.course_id); });
+    enrollments.forEach(enr => { if (enr.student_id === studentId && enr.course_id) ids.add(enr.course_id); });
     // un cours connu et masqué rend ses exercices / évaluations invisibles
     courses.forEach(c => { if (c.is_visible === false) ids.delete(c.id); });
     return ids;

@@ -12,6 +12,7 @@ import {
   readCachedSettings,
   writeCachedSettings,
 } from "@/lib/appSettings";
+import { onBrandChange, readBrand, withBrand } from "@/lib/establishment";
 
 /**
  * Réglages centraux de l'application (table public.app_settings, ligne id = 1).
@@ -43,13 +44,18 @@ export const AppSettingsProvider = ({ children }: { children: React.ReactNode })
   const [loading, setLoading] = useState(true);
   const previewRef = useRef<AppSettings | null>(null);
   const savedRef = useRef(settings);
+  // Réglages centraux tels qu'enregistrés, et identité de l'établissement posée par-dessus
+  const centralRef = useRef(settings);
+  const brandRef = useRef(readBrand());
 
   const commit = useCallback((next: AppSettings) => {
-    savedRef.current = next;
-    writeCachedSettings(next);
+    centralRef.current = next;
+    const shown = withBrand(next, brandRef.current);
+    savedRef.current = shown;
+    writeCachedSettings(shown);
     if (!previewRef.current) {
-      setSettings(next);
-      applyAppSettings(next);
+      setSettings(shown);
+      applyAppSettings(shown);
     }
   }, []);
 
@@ -63,6 +69,14 @@ export const AppSettingsProvider = ({ children }: { children: React.ReactNode })
       setLoading(false);
     }
   }, [commit]);
+
+  // Connexion, déconnexion ou changement d'établissement : l'habillage suit
+  useEffect(() => onBrandChange((brand) => {
+    brandRef.current = brand;
+    commit(centralRef.current);
+    // le cache de départ pouvait déjà être habillé : on relit les réglages d'origine
+    if (!brand) void reload();
+  }), [commit, reload]);
 
   // Thème appliqué tout de suite (cache), puis lecture de la base
   useEffect(() => {
@@ -109,8 +123,6 @@ export const AppSettingsProvider = ({ children }: { children: React.ReactNode })
       if (error) return { error: error.message as string };
       previewRef.current = null;
       commit(next);
-      setSettings(next);
-      applyAppSettings(next);
       return { error: null };
     },
     [commit]

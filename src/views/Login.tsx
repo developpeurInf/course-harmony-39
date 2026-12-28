@@ -22,7 +22,7 @@ function getRedirectTarget(state: FromState): string {
 }
 
 const Login = () => {
-  const { isLoggedIn, loading } = useAuth();
+  const { isLoggedIn, loading, user } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const { language } = useLanguage();
@@ -32,9 +32,10 @@ const Login = () => {
   useEffect(() => {
     // Déjà connecté (ou connexion réussie) : retour à la page demandée, sinon tableau de bord
     if (!loading && isLoggedIn) {
-      navigate(getRedirectTarget(location.state as FromState), { replace: true });
+      const target = getRedirectTarget(location.state as FromState);
+      navigate(user?.role === "director" && target === "/dashboard" ? "/direction" : target, { replace: true });
     }
-  }, [isLoggedIn, loading, navigate, location.state]);
+  }, [isLoggedIn, loading, user?.role, navigate, location.state]);
 
   if (loading) {
     return (

@@ -11,6 +11,7 @@ import { MODULE_LABELS, PERMISSION_LABELS } from "@/lib/permissions";
 import { Label } from "@/components/ui/label";
 import { useAppSettings } from "@/contexts/AppSettingsContext";
 import PayPlanSection from "@/components/subscription/PayPlanSection";
+import MySchool from "@/components/establishment/MySchool";
 import { MyPayments, ReferralCard } from "@/components/subscription/BillingExtras";
 
 const db = supabase as any;
@@ -26,6 +27,12 @@ const STATUS: Record<string, { fr: string; ar: string; en: string; cls: string }
 
 /** « Mon abonnement » : offre, dates, consommation, contenu, offres disponibles */
 export default function MySubscription() {
+  const { access } = useAccess();
+  // Professeur d'un établissement : pas d'abonnement personnel
+  return access?.establishment ? <MySchool /> : <PersonalSubscription />;
+}
+
+function PersonalSubscription() {
   const { user } = useAuth();
   const { access, enforced, refresh, loading: accessLoading } = useAccess();
   const { language } = useLanguage();

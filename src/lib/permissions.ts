@@ -115,7 +115,8 @@ export type AdminPermissionKey =
   | "admin.support.manage"
   | "admin.library.manage"
   | "admin.support.macros"
-  | "admin.support.assign";
+  | "admin.support.assign"
+  | "admin.establishments.manage";
 
 /** Modules de l'application : mêmes identifiants que les interrupteurs de Personnalisation → Modules
  *  (FeatureKey) et que la colonne permissions.module. Ordre = barre latérale. */
@@ -258,10 +259,11 @@ export const PERMISSION_LABELS: Record<string, { module: string; fr: string; ar:
   "admin.support.manage": { module: "admin", fr: "Répondre aux tickets de support", ar: "الرد على تذاكر الدعم", en: "Answer support tickets" },
   "admin.library.manage": { module: "admin", fr: "Valider la bibliothèque partagée", ar: "المصادقة على المكتبة المشتركة", en: "Review the shared library" },
   "admin.support.macros": { module: "admin", fr: "Gérer les réponses types du support", ar: "تدبير الردود الجاهزة للدعم", en: "Manage support canned replies" },
+  "admin.establishments.manage": { module: "admin", fr: "Gérer les établissements", ar: "تدبير المؤسسات", en: "Manage establishments" },
   "admin.support.assign": { module: "admin", fr: "Assigner les tickets et changer leur priorité", ar: "إسناد التذاكر وتغيير أولويتها", en: "Assign tickets and change priority" },
 };
 
-export const ADMIN_PERMISSION_KEYS: AdminPermissionKey[] = ["admin.teachers.manage", "admin.plans.manage", "admin.subscriptions.manage", "admin.payments.manage", "admin.overrides.manage", "admin.audit.view", "admin.roles.manage", "admin.settings.manage", "admin.support.manage", "admin.support.macros", "admin.support.assign", "admin.library.manage"];
+export const ADMIN_PERMISSION_KEYS: AdminPermissionKey[] = ["admin.teachers.manage", "admin.plans.manage", "admin.subscriptions.manage", "admin.payments.manage", "admin.overrides.manage", "admin.audit.view", "admin.roles.manage", "admin.settings.manage", "admin.support.manage", "admin.support.macros", "admin.support.assign", "admin.library.manage", "admin.establishments.manage"];
 
 /** Type de fichier → permission d'ajout (même règle que le déclencheur SQL) */
 export function uploadPermissionFor(fileName: string, mime = ""): PermissionKey {

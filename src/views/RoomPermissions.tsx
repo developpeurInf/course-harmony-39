@@ -9,7 +9,7 @@ import { useAppSettings } from "@/contexts/AppSettingsContext";
 import { useAccess } from "@/contexts/AccessContext";
 import { Switch } from "@/components/ui/switch";
 import { Button } from "@/components/ui/button";
-import { CLASS_MODULES, roomModuleOn, type ClassModuleKey, type StudentModules } from "@/lib/classModules";
+import { CLASS_MODULES, closedByDirection, roomModuleOn, type ClassModuleKey, type StudentModules } from "@/lib/classModules";
 import { cn } from "@/lib/utils";
 
 /**
@@ -32,6 +32,7 @@ export default function RoomPermissions() {
 
   // Module coupé plus haut (administration ou offre) : affiché mais non modifiable
   const upstreamOff = (key: ClassModuleKey) => {
+    if (closedByDirection(room, key)) return true;
     const def = CLASS_MODULES.find((m) => m.key === key);
     return !!def?.feature && (!feature(def.feature) || !hasModule(def.feature));
   };
@@ -119,7 +120,9 @@ export default function RoomPermissions() {
                   {off ? (
                     <span className="inline-flex items-center gap-1">
                       <PowerOff className="h-3 w-3" />
-                      {tr("Désactivé par l'administration ou absent de votre offre", "معطل من طرف الإدارة أو غير مدرج في عرضك", "Disabled by the administration or not in your plan")}
+                      {closedByDirection(room, m.key)
+                        ? tr("Fermé par la direction de l'établissement", "أغلقته إدارة المؤسسة", "Closed by the school management")
+                        : tr("Désactivé par l'administration ou absent de votre offre", "معطل من طرف الإدارة أو غير مدرج في عرضك", "Disabled by the administration or not in your plan")}
                     </span>
                   ) : (
                     pick(m.hint)

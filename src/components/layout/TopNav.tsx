@@ -89,6 +89,7 @@ const TopNav = () => {
       [path.startsWith("/geogebra"), "GeoGebra"],
       [path.startsWith("/class-management"), tr("Gestion des classes", "إدارة الأقسام", "Class management")],
       [path.startsWith("/profile"), tr("Mon profil", "الملف الشخصي", "My profile")],
+      [path.startsWith("/timetable"), tr("Emploi du temps", "استعمال الزمن", "Timetable")],
       [path.startsWith("/subscription"), tr("Abonnement", "الاشتراك", "Subscription")],
       [path.startsWith("/create-room"), tr("Nouvelle classe", "قسم جديد", "New class")],
       [path.startsWith("/settings"), tr("Paramètres", "الإعدادات", "Settings")],

@@ -19,7 +19,8 @@ type Row = { level: string; subject: string; school_name: string };
 const SEEN = "class-setup-dialog-seen";
 
 /** null = colonne présente mais vide ; undefined = migration pas encore lancée */
-export const roomNeedsSetup = (r: Room) => r.level === null || (r.level !== undefined && !r.subject);
+// (classe d'un établissement : niveau et matière sont fixés par la direction)
+export const roomNeedsSetup = (r: Room) => !r.establishment_class_id && (r.level === null || (r.level !== undefined && !r.subject));
 
 export function ClassSetupDialog({ open, onOpenChange, onlyRoomId }: { open: boolean; onOpenChange: (v: boolean) => void; onlyRoomId?: string }) {
   const { user } = useAuth();

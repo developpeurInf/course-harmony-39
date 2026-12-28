@@ -10,6 +10,7 @@ import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 import { useAppSettings } from "@/contexts/AppSettingsContext";
 import { DEFAULT_APP_SETTINGS, pickText, type I18nText, type Lang } from "@/lib/appSettings";
+import { onBrandChange, readBrand, setBrand } from "@/lib/establishment";
 import { BrandMark, useBrand } from "@/components/AppBrand";
 
 const USER_TYPE_KEY = "auth-last-user-type";
@@ -56,6 +57,18 @@ const BrandHeader = ({ language }: { language: string }) => {
         {brand.customTagline && <p className="text-xs text-muted-foreground">{brand.customTagline}</p>}
       </div>
     </div>
+  );
+};
+
+/** Appareil habillé aux couleurs d'un établissement : retour à l'application d'origine */
+const OtherSchoolLink = ({ language }: { language: string }) => {
+  const [brand, show] = useState(readBrand);
+  useEffect(() => onBrandChange(show), []);
+  if (!brand) return null;
+  return (
+    <button type="button" onClick={() => setBrand(null)} className="mt-6 text-xs text-muted-foreground underline underline-offset-2 hover:text-foreground">
+      {language === "ar" ? `لست من ${brand.name}؟` : language === "en" ? `Not from ${brand.name}?` : `Vous n'êtes pas de ${brand.name} ?`}
+    </button>
   );
 };
 
@@ -298,7 +311,7 @@ const AuthForm = () => {
       "professor",
       Presentation,
       t("Professor"),
-      tr("Adresse e-mail et mot de passe", "البريد الإلكتروني وكلمة المرور", "Email and password")
+      tr("Direction aussi : e-mail et mot de passe", "والإدارة أيضا: البريد الإلكتروني وكلمة المرور", "School management too: email and password")
     );
     return (
       <div className="w-full">
@@ -310,6 +323,7 @@ const AuthForm = () => {
         <div className="mt-6 flex flex-col gap-2.5">
           {professorFirst ? [professorBtn, studentBtn] : [studentBtn, professorBtn]}
         </div>
+        <OtherSchoolLink language={language} />
         <LoginHelpContact language={language} />
       </div>
     );
