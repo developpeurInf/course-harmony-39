@@ -339,13 +339,13 @@ export function DiagnosticAiPanel({ config, classes, lang, exams, courseIds, onC
   return (
     <div className="space-y-3 rounded-lg border border-primary/30 bg-primary/5 p-3">
       <div className="flex items-center gap-1.5 text-xs font-semibold text-primary">
-        <Sparkles className="h-3.5 w-3.5" />{advanced ? L("التحليل بالذكاء الاصطناعي", "Analyse par l'IA", "AI analysis") : L("التحرير بالذكاء الاصطناعي", "Rédaction par l'IA", "AI writing")}
+        <Sparkles className="h-3.5 w-3.5" />{advanced ? L("التحليل التلقائي", "Analyse automatique", "Automatic analysis") : L("التحرير التلقائي", "Rédaction automatique", "Automatic writing")}
       </div>
       {!advanced && (
         <p className="text-[10px] leading-snug text-foreground/80">
           {template === "t1"
-            ? L("يحرر الذكاء الاصطناعي التقدير العام والملاحظات والمقترحات، ومكونات الرائز إذا اخترت الاختبار أو وثيقته. النموذج لا يتغير.", "L'IA rédige l'appréciation, les observations et les propositions, et la composition du test si vous choisissez le test ou son document. La mise en page ne change pas.", "The AI writes the overall level, findings and proposals, and the test structure if you pick the test or its document. The layout does not change.")
-            : L("يحرر الذكاء الاصطناعي التقديم والملاحظة وأساليب الدعم، والملاحظات والمقترحات. النموذج لا يتغير.", "L'IA rédige l'introduction, la remarque et les méthodes de soutien, ainsi que les observations et propositions. La mise en page ne change pas.", "The AI writes the introduction, the note and the support methods, plus findings and proposals. The layout does not change.")}
+            ? L("يحرر النظام التقدير العام والملاحظات والمقترحات، ومكونات الرائز إذا اخترت الاختبار أو وثيقته. النموذج لا يتغير.", "Le système rédige l'appréciation, les observations et les propositions, et la composition du test si vous choisissez le test ou son document. La mise en page ne change pas.", "The system writes the overall level, findings and proposals, and the test structure if you pick the test or its document. The layout does not change.")
+            : L("يحرر النظام التقديم والملاحظة وأساليب الدعم، والملاحظات والمقترحات. النموذج لا يتغير.", "Le système rédige l'introduction, la remarque et les méthodes de soutien, ainsi que les observations et propositions. La mise en page ne change pas.", "The system writes the introduction, the note and the support methods, plus findings and proposals. The layout does not change.")}
         </p>
       )}
 
@@ -394,7 +394,7 @@ export function DiagnosticAiPanel({ config, classes, lang, exams, courseIds, onC
               </div>
             ))}
           </div>
-          <p className="text-[10px] text-muted-foreground">{L("بدونها، يقدّر الذكاء الاصطناعي النسب ويشير إلى ذلك.", "Sans ces taux, l'IA les estime et l'indique.", "Without them, the AI estimates and says so.")}</p>
+          <p className="text-[10px] text-muted-foreground">{L("بدونها، تُقدَّر النسب تلقائيا ويشار إلى ذلك.", "Si vous ne les indiquez pas, ces taux sont estimés automatiquement et le rapport le précise.", "Without them, they are estimated automatically and the report says so.")}</p>
         </div>
       )}
 

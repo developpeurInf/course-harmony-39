@@ -49,7 +49,7 @@ export function ActivityTab({ teacherId }: { teacherId: string }) {
     { icon: ClipboardList, label: L("Exercices", "التمارين", "Exercises"), value: act.exercises },
     { icon: GraduationCap, label: L("Quiz et examens", "الاختبارات والامتحانات", "Quizzes & exams"), value: act.quizzes },
     { icon: Send, label: L("Copies reçues (30 j)", "أوراق مستلمة (30 يوما)", "Submissions (30 d)"), value: act.submissions_30 },
-    { icon: Bot, label: L("Appels IA ce mois", "طلبات الذكاء الاصطناعي هذا الشهر", "AI calls this month"), value: `${act.ai_month} · ${Number(act.ai_tokens_month || 0).toLocaleString()} tk` },
+    { icon: Bot, label: L("Générations automatiques ce mois", "طلبات التوليد التلقائي هذا الشهر", "Automatic generations this month"), value: `${act.ai_month} · ${Number(act.ai_tokens_month || 0).toLocaleString()} tk` },
   ];
 
   return (

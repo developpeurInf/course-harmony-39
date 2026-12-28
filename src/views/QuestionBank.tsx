@@ -174,8 +174,8 @@ const QuestionBank = () => {
                 {it.level && <span>· {it.level}</span>}
                 {it.tags.map((t) => <span key={t} className="rounded-full border px-1.5">{t}</span>)}
                 {it.source === "ai" && (
-                  <span className="rounded bg-primary/10 px-1.5 py-0.5 text-primary" title={tr("Générée par l'IA", "مولدة بالذكاء الاصطناعي", "AI-generated")}>
-                    IA{it.source_course_id && courses.find((c) => c.id === it.source_course_id) ? ` · ${courses.find((c) => c.id === it.source_course_id)!.title}` : ""}
+                  <span className="rounded bg-primary/10 px-1.5 py-0.5 text-primary" title={tr("Générée automatiquement", "مولدة تلقائياً", "Generated automatically")}>
+                    {tr("Auto", "تلقائي", "Auto")}{it.source_course_id && courses.find((c) => c.id === it.source_course_id) ? ` · ${courses.find((c) => c.id === it.source_course_id)!.title}` : ""}
                   </span>
                 )}
                 <span className="ms-auto">{it.points} pt{it.times_used

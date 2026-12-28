@@ -19,7 +19,7 @@ export function buildWordTemplate(id: string, L: Tr, isRtl: boolean): { html: st
   const today = new Date().toLocaleDateString(isRtl ? "ar-MA" : "fr-FR", { day: "numeric", month: "long", year: "numeric" });
   switch (id) {
     case "lesson":
-      page.header = L("Mathématiques — Tronc commun", "الرياضيات — الجذع المشترك", "Mathematics");
+      page.header = L("Matière — Niveau", "المادة — المستوى", "Subject — Level");
       page.pageNumbers = "footer";
       return {
         page,
@@ -85,7 +85,7 @@ export function buildWordTemplate(id: string, L: Tr, isRtl: boolean): { html: st
       return {
         page,
         html: `<h1${d}><span style="font-size:28pt">${L("Prénom NOM", "الاسم الكامل", "Full name")}</span></h1>
-<p${d}><span style="color:#0F766E">${L("Professeur de mathématiques", "أستاذ الرياضيات", "Mathematics teacher")}</span> · ${L("Ville", "المدينة", "City")} · email@exemple.com · 06 00 00 00 00</p>
+<p${d}><span style="color:#0F766E">${L("Professeur", "أستاذ", "Teacher")}</span> · ${L("Ville", "المدينة", "City")} · email@exemple.com · 06 00 00 00 00</p>
 <hr>
 <h2${d}>${L("Profil", "نبذة", "Profile")}</h2>
 <p${d}>${L("Quelques lignes pour vous présenter.", "بضعة أسطر للتعريف بنفسك.", "A few lines about you.")}</p>

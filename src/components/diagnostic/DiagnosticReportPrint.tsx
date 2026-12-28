@@ -212,7 +212,7 @@ export const DiagnosticReportPrint: React.FC<DiagnosticReportPrintProps> = ({
 
   // Matière affichée
   const displayedSubject = React.useMemo(() => {
-    const raw = (config.matiere || "Mathématique").trim();
+    const raw = (config.matiere || "").trim();
     if (lang === "ar") {
       if (/math/i.test(raw)) return "الرياضيات";
       if (/physique|pc/i.test(raw)) return "الفيزياء والكيمياء";

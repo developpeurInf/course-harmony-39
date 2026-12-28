@@ -379,7 +379,7 @@ const RoomCourses = () => {
                       id="title"
                       value={title}
                       onChange={(e) => setTitle(e.target.value)}
-                      placeholder={language === "ar" ? "مثال: الرياضيات المتقدمة" : language === "fr" ? "ex. : Introduction à l'informatique" : "e.g., Introduction to Computer Science"}
+                      placeholder={language === "ar" ? "مثال: مدخل إلى المعلوميات" : language === "fr" ? "ex. : Introduction à l'informatique" : "e.g., Introduction to Computer Science"}
                     />
                   </div>
                   <div className="space-y-2">
@@ -611,7 +611,7 @@ const RoomCourses = () => {
                 id="edit-title"
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
-                placeholder={language === "ar" ? "مثال: الرياضيات المتقدمة" : language === "fr" ? "ex., Mathématiques Appliquées" : "e.g., Introduction to Computer Science"}
+                placeholder={language === "ar" ? "مثال: مدخل إلى المعلوميات" : language === "fr" ? "ex. : Introduction à l'informatique" : "e.g., Introduction to Computer Science"}
               />
             </div>
             <div className="space-y-2">

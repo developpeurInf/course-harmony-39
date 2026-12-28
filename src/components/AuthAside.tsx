@@ -56,9 +56,9 @@ export default function AuthAside() {
         <p className="eyebrow">{brand.appName}</p>
         <h2 className="mt-3 text-2xl font-semibold leading-tight tracking-tight text-foreground">
           {tr(
-            "L'espace de travail de la classe de mathématiques.",
-            "فضاء العمل لقسم الرياضيات.",
-            "The workspace for the maths classroom."
+            "L'espace de travail de votre classe.",
+            "فضاء العمل الخاص بقسمك.",
+            "The workspace for your classroom."
           )}
         </h2>
         <ul className="mt-10 space-y-6">

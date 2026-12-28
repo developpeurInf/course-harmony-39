@@ -115,7 +115,7 @@ export function MathTab({
         <RStack>
           <SmallBtn icon={SquareFunction} label={L("Équation centrée", "معادلة في الوسط", "Display equation")} withLabel onClick={() => onEquation(true)} />
           <SmallBtn icon={Wand2} label={L("Convertir les $…$", "تحويل ‎$…$", "Convert $…$")} withLabel
-            title={L("Transforme les formules écrites entre $…$ (texte collé depuis ChatGPT, un PDF…) en vraies équations", "يحول الصيغ المكتوبة بين ‎$…$ إلى معادلات حقيقية", "Turns formulas written between $…$ into real equations")}
+            title={L("Transforme les formules écrites entre $…$ (texte collé depuis une page web, un PDF…) en vraies équations", "يحول الصيغ المكتوبة بين ‎$…$ إلى معادلات حقيقية", "Turns formulas written between $…$ into real equations")}
             onClick={() => { const n = convertDollarMath(ed); toast[n ? "success" : "info"](n ? L(`${n} équation(s) créée(s)`, `تم إنشاء ${n} معادلة`, `${n} equation(s) created`) : L("Aucune formule $…$ trouvée", "لم يتم العثور على أي صيغة ‎$…$", "No $…$ formula found")); }} />
           <SmallBtn icon={DollarSign} label={L("Saisie $…$ automatique", "إدخال ‎$…$ تلقائي", "Auto $…$ typing")} withLabel active={autoDollar}
             title={L("Taper $x^2$ crée directement une équation", "كتابة ‎$x^2$ تنشئ معادلة مباشرة", "Typing $x^2$ creates an equation")} onClick={() => setAutoDollar(!autoDollar)} />

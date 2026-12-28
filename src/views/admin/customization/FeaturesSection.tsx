@@ -29,7 +29,7 @@ export default function FeaturesSection({ draft, update }: SectionProps) {
       title: L("Outils du professeur", "أدوات الأستاذ", "Teacher tools"),
       items: [
         { k: "questionBank", label: L("Banque de questions", "بنك الأسئلة", "Question bank"), desc: L("Questions réutilisables dans tous les quiz.", "أسئلة قابلة لإعادة الاستعمال في كل الاختبارات.", "Questions reusable in every quiz.") },
-        { k: "lessonPlans", label: L("Fiches pédagogiques", "الجذاذات", "Lesson plans"), desc: L("Fiches de préparation générées avec l'IA.", "جذاذات التحضير المولدة بالذكاء الاصطناعي.", "AI-generated lesson plans.") },
+        { k: "lessonPlans", label: L("Fiches pédagogiques", "الجذاذات", "Lesson plans"), desc: L("Fiches de préparation générées automatiquement.", "جذاذات التحضير المولدة تلقائياً.", "Automatically generated lesson plans.") },
         { k: "reports", label: L("Rapports", "التقارير", "Reports"), desc: L("Tableaux de bord et rapports de résultats.", "لوحات القيادة وتقارير النتائج.", "Dashboards and results reports.") },
         { k: "diagnostic", label: L("Évaluation diagnostique", "التقويم التشخيصي", "Diagnostic assessment"), desc: L("Grilles diagnostiques et rapports PDF associés.", "شبكات التقويم التشخيصي وتقارير PDF المرتبطة.", "Diagnostic grids and related PDF reports.") },
         { k: "pdfEditor", label: L("Éditeur PDF", "محرر PDF", "PDF editor"), desc: L("Annoter, modifier, organiser et masquer des PDF, puis les joindre à un cours.", "تعليق وتعديل وتنظيم وإخفاء ملفات PDF ثم إرفاقها بدرس.", "Annotate, edit, organize and redact PDFs, then attach them to a course.") },

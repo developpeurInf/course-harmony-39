@@ -359,7 +359,7 @@ export function CreateTeacherDialog({ open, onOpenChange, onCreated }: { open: b
   const [result, setResult] = useState<{ email: string; password: string; name: string } | null>(null);
   const [copied, setCopied] = useState(false);
   const empty = {
-    name: "", email: "", phone: "", school: "", city: "", subject: "Mathématiques", password: "",
+    name: "", email: "", phone: "", school: "", city: "", subject: "", password: "",
     plan_id: "", kind: "trial", starts: localDateStr(new Date()), ends: "", price: "",
     payment_amount: "", payment_method: "transfer", payment_reference: "",
   };

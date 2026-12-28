@@ -148,11 +148,11 @@ export default function AiQuizGenerator({
     <Dialog open={open} onOpenChange={(o) => !adding && onOpenChange(o)}>
       <DialogContent className="max-h-[92vh] w-[95vw] max-w-3xl overflow-y-auto">
         <DialogHeader>
-          <DialogTitle className="flex items-center gap-2"><Sparkles className="h-5 w-5 text-primary" />{L("Générer des questions avec l'IA", "توليد أسئلة بالذكاء الاصطناعي", "Generate questions with AI")}</DialogTitle>
+          <DialogTitle className="flex items-center gap-2"><Sparkles className="h-5 w-5 text-primary" />{L("Générer automatiquement des questions", "توليد أسئلة تلقائياً", "Generate questions automatically")}</DialogTitle>
           <DialogDescription>
-            {L("L'IA lit le document du cours et propose des questions. Relisez-les toujours : vous gardez seulement celles qui vous conviennent.",
-              "يقرأ الذكاء الاصطناعي وثيقة الدرس ويقترح أسئلة. راجعها دائماً واحتفظ فقط بما يناسبك.",
-              "The AI reads the course document and suggests questions. Always review them and keep only those you want.")}
+            {L("Le système lit le document du cours et propose des questions. Relisez-les toujours : vous gardez seulement celles qui vous conviennent.",
+              "يقرأ النظام وثيقة الدرس ويقترح أسئلة. راجعها دائماً واحتفظ فقط بما يناسبك.",
+              "The system reads the course document and suggests questions. Always review them and keep only those you want.")}
           </DialogDescription>
         </DialogHeader>
 

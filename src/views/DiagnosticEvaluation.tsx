@@ -110,6 +110,7 @@ import {
 } from "@/components/diagnostic/DiagnosticReportTemplate2";
 import { useAppSettings } from "@/contexts/AppSettingsContext";
 import { getReportBranding } from "@/lib/reportBranding";
+import { SUBJECTS } from "@/lib/proposed/catalog";
 import { downloadExcelFile } from "@/lib/download";
 import { supabase } from "@/integrations/supabase/client";
 import { LazyChart } from "@/components/charts/LazyChart";
@@ -243,6 +244,9 @@ export const DiagnosticEvaluation: React.FC = () => {
   const roomsKey = (rooms || []).map(r => r.id).join(",");
   const roomsRef = useRef(rooms);
   roomsRef.current = rooms;
+  // Matière du rapport : celle des classes, si elles ont toutes la même
+  const roomSubjects = Array.from(new Set((rooms || []).map(r => r.subject_label || SUBJECTS.find(s => s.key === r.subject)?.label[0]).filter(Boolean)));
+  const roomsSubject = roomSubjects.length === 1 ? (roomSubjects[0] as string) : undefined;
   const tRef = useRef(t);
   tRef.current = t;
 
@@ -549,13 +553,13 @@ export const DiagnosticEvaluation: React.FC = () => {
   const redactionMode = appData.config.mode_redaction;
   const fillFromData = (force: boolean) => updateAppData(prev => ({
     ...prev,
-    config: fillConfigFromData(prev.config, prev.classes, lang, { teacher: user?.name, school: reportBranding.schoolName }, force),
+    config: fillConfigFromData(prev.config, prev.classes, lang, { teacher: user?.name, school: reportBranding.schoolName, subject: roomsSubject }, force),
   }));
   const chooseRedactionMode = (m: "ai" | "manual") => {
     updateAppData(prev => ({
       ...prev,
       config: m === "ai"
-        ? { ...fillConfigFromData(prev.config, prev.classes, lang, { teacher: user?.name, school: reportBranding.schoolName }), mode_redaction: m }
+        ? { ...fillConfigFromData(prev.config, prev.classes, lang, { teacher: user?.name, school: reportBranding.schoolName, subject: roomsSubject }), mode_redaction: m }
         : { ...prev.config, mode_redaction: m },
     }));
     if (m === "ai") {
@@ -1421,8 +1425,8 @@ export const DiagnosticEvaluation: React.FC = () => {
           </p>
           <div className="grid gap-3 sm:grid-cols-2">
             <button type="button" onClick={() => chooseRedactionMode("ai")} className="rounded-md border bg-background p-3 text-start transition-colors hover:border-primary">
-              <span className="flex items-center gap-1.5 text-sm font-semibold text-foreground"><Sparkles className="h-4 w-4 text-muted-foreground" />{tx("Automatique (IA)", "تلقائي (الذكاء الاصطناعي)", "Automatic (AI)")}</span>
-              <span className="mt-1 block text-xs text-foreground/80">{tx("Les paramètres sont remplis depuis vos données, puis l'IA rédige résultats, observations et propositions selon les notes et le test. Tout reste modifiable.", "تُملأ الإعدادات من معطياتك، ثم يحرر الذكاء الاصطناعي النتائج والملاحظات والمقترحات حسب النقط والرائز. كل شيء يبقى قابلا للتعديل.", "Settings are filled from your data, then the AI writes results, findings and proposals from the marks and the test. Everything stays editable.")}</span>
+              <span className="flex items-center gap-1.5 text-sm font-semibold text-foreground"><Sparkles className="h-4 w-4 text-muted-foreground" />{tx("Automatique", "تلقائي", "Automatic")}</span>
+              <span className="mt-1 block text-xs text-foreground/80">{tx("Les paramètres sont remplis depuis vos données, puis le système rédige résultats, observations et propositions selon les notes et le test. Tout reste modifiable.", "تُملأ الإعدادات من معطياتك، ثم يحرر النظام النتائج والملاحظات والمقترحات حسب النقط والرائز. كل شيء يبقى قابلا للتعديل.", "Settings are filled from your data, then the system writes results, findings and proposals from the marks and the test. Everything stays editable.")}</span>
             </button>
             <button type="button" onClick={() => chooseRedactionMode("manual")} className="rounded-md border bg-background p-3 text-start transition-colors hover:border-primary">
               <span className="flex items-center gap-1.5 text-sm font-semibold text-foreground"><Edit3 className="h-4 w-4" />{tx("Manuel", "يدوي", "Manual")}</span>
@@ -1434,10 +1438,10 @@ export const DiagnosticEvaluation: React.FC = () => {
         <div className="flex flex-wrap items-center gap-2 text-xs text-foreground/80 no-print print:hidden">
           <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 font-semibold ${redactionMode === "ai" ? "bg-primary/10 text-primary" : "bg-muted text-foreground/80"}`}>
             {redactionMode === "ai" ? <Sparkles className="h-3.5 w-3.5" /> : <Edit3 className="h-3.5 w-3.5" />}
-            {redactionMode === "ai" ? tx("Rédaction automatique (IA)", "تحرير تلقائي (ذكاء اصطناعي)", "Automatic writing (AI)") : tx("Rédaction manuelle", "تحرير يدوي", "Manual writing")}
+            {redactionMode === "ai" ? tx("Rédaction automatique", "تحرير تلقائي", "Automatic writing") : tx("Rédaction manuelle", "تحرير يدوي", "Manual writing")}
           </span>
           <button type="button" className="underline underline-offset-2 hover:text-primary" onClick={() => chooseRedactionMode(redactionMode === "ai" ? "manual" : "ai")}>
-            {redactionMode === "ai" ? tx("Passer en manuel", "التحويل إلى اليدوي", "Switch to manual") : tx("Passer en automatique (IA)", "التحويل إلى التلقائي", "Switch to automatic (AI)")}
+            {redactionMode === "ai" ? tx("Passer en manuel", "التحويل إلى اليدوي", "Switch to manual") : tx("Passer en automatique", "التحويل إلى التلقائي", "Switch to automatic")}
           </button>
         </div>
       )}
@@ -2117,10 +2121,10 @@ export const DiagnosticEvaluation: React.FC = () => {
         <div className="space-y-6">
           {canAccess("ai.diagnostic") && (
             <div className="flex flex-col gap-2 rounded-lg border border-primary/30 bg-primary/5 p-3 text-xs text-primary sm:flex-row sm:items-center sm:justify-between">
-              <span className="flex items-start gap-1.5"><Sparkles className="mt-0.5 h-3.5 w-3.5 shrink-0" />{tx("L'IA peut rédiger l'appréciation, les observations pédagogiques et les propositions à partir des notes des classes choisies. Vous pourrez tout modifier ensuite.", "يمكن للذكاء الاصطناعي تحرير التقدير العام والملاحظات البيداغوجية والمقترحات انطلاقا من نقط الأقسام المختارة. يمكنك تعديل كل شيء بعد ذلك.", "The AI can write the overall level, the findings and the proposals from the marks of the selected classes. You can edit everything afterwards.")}</span>
+              <span className="flex items-start gap-1.5"><Sparkles className="mt-0.5 h-3.5 w-3.5 shrink-0" />{tx("Le système peut rédiger l'appréciation, les observations pédagogiques et les propositions à partir des notes des classes choisies. Vous pourrez tout modifier ensuite.", "يمكن للنظام تحرير التقدير العام والملاحظات البيداغوجية والمقترحات انطلاقا من نقط الأقسام المختارة. يمكنك تعديل كل شيء بعد ذلك.", "The system can write the overall level, the findings and the proposals from the marks of the selected classes. You can edit everything afterwards.")}</span>
               <Button size="sm" disabled={quickAiBusy} onClick={() => void quickGenerateTexts()} className="h-8 shrink-0 gap-1 bg-primary text-xs text-primary-foreground hover:bg-primary/90">
                 {quickAiBusy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Sparkles className="h-3.5 w-3.5" />}
-                {quickAiBusy ? tx("Rédaction…", "جارٍ التحرير…", "Writing…") : tx("Générer avec l'IA", "التوليد بالذكاء الاصطناعي", "Generate with AI")}
+                {quickAiBusy ? tx("Rédaction…", "جارٍ التحرير…", "Writing…") : tx("Générer automatiquement", "التوليد تلقائياً", "Generate automatically")}
               </Button>
             </div>
           )}
@@ -2525,7 +2529,7 @@ export const DiagnosticEvaluation: React.FC = () => {
                   {([
                     { id: "t1" as const, title: L("النموذج 1", "Modèle 1", "Template 1"), desc: L("تقرير مفصل مع الفئات والملاحظات", "Rapport détaillé : tranches, observations, propositions", "Detailed: levels, observations, proposals") },
                     { id: "t2" as const, title: L("النموذج 2", "Modèle 2", "Template 2"), desc: L("تقرير حسب الأقسام", "Rapport par classes (<5, 5-10, 10-15, 15-20)", "By class (<5, 5-10, 10-15, 15-20)") },
-                    { id: "t3" as const, title: L("النموذج 3", "Modèle 3", "Template 3"), desc: L("تحليل التحكم في الموارد وخطة الدعم (بالذكاء الاصطناعي)", "Maîtrise par ressource, besoins des groupes, plan de remédiation (IA)", "Mastery per resource, group needs, remediation plan (AI)") },
+                    { id: "t3" as const, title: L("النموذج 3", "Modèle 3", "Template 3"), desc: L("تحليل التحكم في الموارد وخطة الدعم", "Maîtrise par ressource, besoins des groupes, plan de remédiation", "Mastery per resource, group needs, remediation plan") },
                     { id: "t4" as const, title: L("النموذج 4", "Modèle 4", "Template 4"), desc: L("لوائح فئات الدعم بأسماء المتعلمين", "Groupes de besoin : listes nominatives par catégorie", "Need-based groups: named lists") },
                   ]).map(opt => (
                     <button

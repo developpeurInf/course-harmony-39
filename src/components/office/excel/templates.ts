@@ -63,7 +63,7 @@ export function buildExcelTemplate(tid: string, name: string, id: string, L: Tr)
     case "grades": {
       const students = ["Amine", "Sara", "Youssef", "Imane", "Omar", "Salma", "Hamza", "Nour"];
       const rows: any[][] = [
-        [L("Carnet de notes — Mathématiques", "دفتر النقط — الرياضيات", "Gradebook — Mathematics")],
+        [L("Carnet de notes — Matière", "دفتر النقط — المادة", "Gradebook — Subject")],
         [L("Élève", "التلميذ", "Student"), L("Devoir 1", "الفرض 1", "Test 1"), L("Devoir 2", "الفرض 2", "Test 2"), L("Devoir 3", "الفرض 3", "Test 3"), L("Activités", "الأنشطة", "Activities"), L("Moyenne", "المعدل", "Average"), L("Mention", "الميزة", "Grade"), L("Rang", "الرتبة", "Rank")],
       ];
       students.forEach((s, i) => {

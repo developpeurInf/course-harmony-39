@@ -273,9 +273,9 @@ const LessonPlans = () => {
       <div>
         <h1 className="text-xl font-semibold tracking-tight text-foreground">{tr("Fiches pédagogiques", "الجذاذات", "Lesson plans")}</h1>
         <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
-          {tr("L'IA rédige une première version de la fiche (compétences, objectifs, déroulement). Vous la corrigez, l'imprimez et l'enregistrez.",
-            "يكتب الذكاء الاصطناعي نسخة أولى من الجذاذة (الكفايات، الأهداف، سير الحصة). تصححها ثم تطبعها وتحفظها.",
-            "The AI drafts the plan (competencies, objectives, steps). You edit, print and save it.")}
+          {tr("Le système rédige une première version de la fiche (compétences, objectifs, déroulement). Vous la corrigez, l'imprimez et l'enregistrez.",
+            "يكتب النظام نسخة أولى من الجذاذة (الكفايات، الأهداف، سير الحصة). تصححها ثم تطبعها وتحفظها.",
+            "The system drafts the plan (competencies, objectives, steps). You edit, print and save it.")}
         </p>
       </div>
 
@@ -346,8 +346,8 @@ const LessonPlans = () => {
                       </Button>
                       <p className="text-[11px] text-muted-foreground" role="status">
                         {partsBusy
-                          ? waitNote || (docIds.length ? tr("L'IA lit les documents du cours…", "يقرأ الذكاء الاصطناعي وثائق الدرس…", "Reading the course documents…") : tr("L'IA analyse les cours…", "يحلل الذكاء الاصطناعي الدروس…", "Analysing the courses…"))
-                          : docIds.length ? tr("Les parties sont tirées des documents du cours.", "تستخرج الأجزاء من وثائق الدرس.", "Parts come from the course documents.") : tr("Sans document, l'IA propose les parties habituelles du programme.", "بدون وثيقة، يقترح الذكاء الاصطناعي الأجزاء المعتادة في المنهاج.", "Without a document, the AI suggests the usual curriculum parts.")}
+                          ? waitNote || (docIds.length ? tr("Le système lit les documents du cours…", "يقرأ النظام وثائق الدرس…", "Reading the course documents…") : tr("Le système analyse les cours…", "يحلل النظام الدروس…", "Analysing the courses…"))
+                          : docIds.length ? tr("Les parties sont tirées des documents du cours.", "تستخرج الأجزاء من وثائق الدرس.", "Parts come from the course documents.") : tr("Sans document, le système propose les parties habituelles du programme.", "بدون وثيقة، يقترح النظام الأجزاء المعتادة في المنهاج.", "Without a document, the system suggests the usual curriculum parts.")}
                       </p>
                     </div>
                     {partGroups.length > 0 && (
@@ -459,7 +459,7 @@ const LessonPlans = () => {
                 { at: 72, label: tr("Évaluation, devoirs et remédiation", "التقويم والواجب والدعم", "Assessment, homework and remediation") },
                 { at: 100, label: tr("Mise en page de la fiche", "إخراج الجذاذة", "Laying out the plan") },
               ]}
-              note={tr("L'avancement est estimé : l'IA renvoie la fiche complète en une fois. La fiche mise en page s'affichera ici.", "التقدم تقديري: يرسل الذكاء الاصطناعي الجذاذة كاملة دفعة واحدة. ستظهر الجذاذة هنا.", "Progress is estimated: the AI returns the whole plan at once. The laid-out plan will appear here.")}
+              note={tr("L'avancement est estimé : le système renvoie la fiche complète en une fois. La fiche mise en page s'affichera ici.", "التقدم تقديري: يرسل النظام الجذاذة كاملة دفعة واحدة. ستظهر الجذاذة هنا.", "Progress is estimated: the system returns the whole plan at once. The laid-out plan will appear here.")}
               lateLabel={tr("encore un instant…", "لحظة من فضلك…", "almost there…")}
             />
             </>

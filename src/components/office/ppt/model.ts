@@ -180,7 +180,7 @@ export function blankDeck(L: Tr, theme = "office", ratio: "16:9" | "4:3" = "16:9
 export function pptTemplates(L: Tr) {
   return [
     { id: "blank", label: L("Présentation vide", "عرض فارغ", "Blank presentation"), theme: "white" },
-    { id: "lesson", label: L("Cours de maths", "درس رياضيات", "Math lesson"), theme: "math" },
+    { id: "lesson", label: L("Cours", "درس", "Lesson"), theme: "math" },
     { id: "chalk", label: L("Tableau noir", "سبورة", "Chalkboard"), theme: "chalk" },
     { id: "pitch", label: L("Présentation de projet", "عرض مشروع", "Project pitch"), theme: "ocean" },
     { id: "dark", label: L("Conférence", "محاضرة", "Talk"), theme: "dark" },

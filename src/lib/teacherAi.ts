@@ -38,19 +38,19 @@ type Tr = (fr: string, ar: string, en: string) => string;
 /** Message lisible pour un code d'erreur renvoyé par la fonction */
 export function aiErrorMessage(code: string, tr: Tr) {
   switch (code) {
-    case "AI_NOT_CONFIGURED": return tr("L'IA n'est pas encore configurée (clé GEMINI_API_KEY ou ANTHROPIC_API_KEY, ou fonction teacher-ai manquante).", "الذكاء الاصطناعي غير مهيأ بعد.", "AI is not configured yet.");
+    case "AI_NOT_CONFIGURED": return tr("La génération automatique n'est pas encore configurée. Contactez l'administrateur.", "التوليد التلقائي غير مهيأ بعد. اتصل بالمسؤول.", "Automatic generation is not configured yet. Contact the administrator.");
     case "PERMISSION_DENIED": return tr("Cette fonction n'est pas incluse dans votre offre.", "هذه الميزة غير متضمنة في عرضك.", "This feature is not included in your plan.");
     case "DAILY_LIMIT": return tr("Limite quotidienne de générations atteinte. Réessayez demain.", "تم بلوغ الحد اليومي. أعد المحاولة غداً.", "Daily limit reached. Try again tomorrow.");
     case "MATERIAL_TOO_LARGE": return tr("Document trop lourd (20 Mo maximum).", "الوثيقة كبيرة جداً (20 م.ب كحد أقصى).", "Document too large (20 MB max).");
     case "NO_SOURCE": return tr("Choisissez un document du cours ou collez un texte.", "اختر وثيقة من الدرس أو ألصق نصاً.", "Pick a course document or paste some text.");
-    case "REFUSED": return tr("L'IA n'a pas pu traiter ce contenu.", "تعذر على الذكاء الاصطناعي معالجة هذا المحتوى.", "The AI could not process this content.");
-    case "TOO_LONG": return tr("La réponse de l'IA était trop longue. Réessayez (ou réduisez le document).", "رد الذكاء الاصطناعي طويل جداً. أعد المحاولة.", "The AI answer was too long. Try again.");
+    case "REFUSED": return tr("Ce contenu n'a pas pu être traité automatiquement.", "تعذرت معالجة هذا المحتوى تلقائياً.", "This content could not be processed automatically.");
+    case "TOO_LONG": return tr("Le texte généré était trop long. Réessayez (ou réduisez le document).", "النص المولد طويل جداً. أعد المحاولة.", "The generated text was too long. Try again.");
     case "EXAM_NOT_FOUND": return tr("Test introuvable.", "الاختبار غير موجود.", "Test not found.");
-    case "AI_TIMEOUT": return tr("L'IA a mis trop de temps à répondre (serveur saturé). Réessayez dans quelques minutes.", "استغرق الذكاء الاصطناعي وقتاً طويلاً (الخادم مشغول). أعد المحاولة بعد دقائق.", "The AI took too long (server busy). Try again in a few minutes.");
+    case "AI_TIMEOUT": return tr("La génération automatique a pris trop de temps (serveur saturé). Réessayez dans quelques minutes.", "استغرق التوليد التلقائي وقتاً طويلاً (الخادم مشغول). أعد المحاولة بعد دقائق.", "Automatic generation took too long (server busy). Try again in a few minutes.");
     case "NOTHING_TO_REMEDIATE": return tr("Aucune erreur dans ce quiz : bravo !", "لا توجد أخطاء في هذا الاختبار: أحسنت!", "No mistakes in this quiz: well done!");
     case "STUDENTS_ONLY": return tr("Réservé aux élèves.", "خاص بالتلاميذ.", "Students only.");
-    case "AI_BUSY": return tr("Le service d'IA est surchargé ou sa limite gratuite est atteinte. Réessayez dans quelques minutes.", "خدمة الذكاء الاصطناعي مشغولة أو تم بلوغ حدها المجاني. أعد المحاولة بعد دقائق.", "The AI service is busy or its free limit is reached. Try again in a few minutes.");
-    case "AI_QUOTA": return tr("Quota de l'IA atteint pour aujourd'hui (clé Google). Réessayez demain ou augmentez le quota de la clé.", "تم استنفاد حصة الذكاء الاصطناعي لهذا اليوم. أعد المحاولة غداً.", "Today's AI quota is used up. Try again tomorrow.");
+    case "AI_BUSY": return tr("Le service de génération automatique est surchargé ou sa limite gratuite est atteinte. Réessayez dans quelques minutes.", "خدمة التوليد التلقائي مشغولة أو تم بلوغ حدها المجاني. أعد المحاولة بعد دقائق.", "The automatic generation service is busy or its free limit is reached. Try again in a few minutes.");
+    case "AI_QUOTA": return tr("Quota de génération automatique atteint pour aujourd'hui. Réessayez demain.", "تم استنفاد حصة التوليد التلقائي لهذا اليوم. أعد المحاولة غداً.", "Today's automatic generation quota is used up. Try again tomorrow.");
     default: return tr("La génération a échoué. Réessayez.", "فشل التوليد. أعد المحاولة.", "Generation failed. Try again.");
   }
 }

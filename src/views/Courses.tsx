@@ -584,7 +584,7 @@ const Courses = () => {
                     <Label htmlFor="title">{language === "ar" ? "عنوان الدرس" : language === "fr" ? "Titre du cours" : "Course Title"}</Label>
                     <Input
                       id="title"
-                      placeholder={language === "ar" ? "مثال: الرياضيات المتقدمة" : language === "fr" ? "ex., Notions de logique" : "e.g., Introduction to Computer Science"}
+                      placeholder={language === "ar" ? "مثال: مدخل إلى المنطق" : language === "fr" ? "ex., Notions de logique" : "e.g., Introduction to Computer Science"}
                       value={title}
                       onChange={(e) => setTitle(e.target.value)}
                     />

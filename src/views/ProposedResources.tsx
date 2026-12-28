@@ -142,7 +142,7 @@ export default function ProposedResources({ kind }: { kind: ProposedKind }) {
         <PageHeader
           title={L(KIND_LABEL[kind])}
           description={kind === "exam"
-            ? tr("Créez un sujet avec l'IA, assemblez un devoir à partir de la banque vérifiée ou téléchargez un sujet prêt.", "أنشئ موضوعا بالذكاء الاصطناعي، أو ركب فرضا من البنك المراجع، أو حمل موضوعا جاهزا.", "Create a paper with AI, build one from the verified bank, or download a ready-made paper.")
+            ? tr("Créez un sujet automatiquement, assemblez un devoir à partir de la banque vérifiée ou téléchargez un sujet prêt.", "أنشئ موضوعا تلقائياً، أو ركب فرضا من البنك المراجع، أو حمل موضوعا جاهزا.", "Create a paper automatically, build one from the verified bank, or download a ready-made paper.")
             : tr("Documents prêts à l'emploi selon le programme officiel, pour le niveau et la matière de cette classe.", "وثائق جاهزة وفق البرنامج الرسمي، حسب مستوى ومادة هذا القسم.", "Ready-to-use documents following the official curriculum for this class's level and subject.")}
           meta={fromDb ? (<>
             <span className="font-medium text-foreground">{room?.name}</span>
@@ -181,7 +181,7 @@ export default function ProposedResources({ kind }: { kind: ProposedKind }) {
         <div className="space-y-4">
           <Segmented value={examTab} onChange={chooseExamTab} ariaLabel={tr("Mode de création", "طريقة الإنشاء", "Creation mode")}
             options={[
-              { value: "ai", label: tr("Créer avec l'IA", "إنشاء بالذكاء الاصطناعي", "Create with AI") },
+              { value: "ai", label: tr("Créer automatiquement", "إنشاء تلقائياً", "Create automatically") },
               { value: "bank", label: tr("Banque d'exercices vérifiés", "بنك التمارين المراجعة", "Verified exercise bank") },
               { value: "docs", label: tr("Sujets prêts", "مواضيع جاهزة", "Ready-made papers") },
             ]} />

@@ -172,7 +172,7 @@ export const DEFAULT_DIAGNOSTIC_DATA: DiagnosticAppData = {
     lycee: "الثانوية التأهيلية محمد بنيس",
     niveau_titre: "2BAC-PC/SVT",
     nom_enseignant: "Jaouad Maataoui",
-    matiere: "Mathématique",
+    matiere: "",
     niveau: "2BPCF / 2BSVT",
     annee_scolaire: "2026 / 2027",
     periode_diagnostic: "01 au 09 octobre 2026",
@@ -327,7 +327,7 @@ export function fillConfigFromData(
   config: DiagnosticConfig,
   classes: { nom: string; date: string }[],
   lang: DiagLang,
-  src: { teacher?: string; school?: string },
+  src: { teacher?: string; school?: string; subject?: string },
   force = false,
 ): DiagnosticConfig {
   const demo = DEFAULT_DIAGNOSTIC_DATA.config as unknown as Record<string, unknown>;
@@ -339,6 +339,8 @@ export function fillConfigFromData(
   };
   put("nom_enseignant", src.teacher);
   put("lycee", src.school);
+  // « Mathématique » : ancienne valeur d'exemple, encore présente dans les données enregistrées
+  if (src.subject && (force || !out.matiere || out.matiere === "Mathématique")) out.matiere = src.subject;
   put("annee_scolaire", currentSchoolYear());
   put("periode_diagnostic", periodFromDates(classes.map((c) => c.date), lang));
   put("classes_concernees", listJoin(classes.map((c) => c.nom), lang));

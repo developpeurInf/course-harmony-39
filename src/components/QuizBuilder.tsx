@@ -633,10 +633,10 @@ const QuizBuilder: React.FC<QuizBuilderProps> = ({ examId, isOpen = true, onClos
                   size="sm"
                   onClick={() => setAiOpen(true)}
                   className="text-xs gap-1.5 font-medium border-primary/30 text-primary hover:bg-primary/5"
-                  title={tr("Générer des questions avec l'IA à partir du cours", "توليد أسئلة بالذكاء الاصطناعي من الدرس", "Generate questions from the course with AI")}
+                  title={tr("Générer automatiquement des questions à partir du cours", "توليد أسئلة تلقائياً من الدرس", "Generate questions from the course automatically")}
                 >
                   <Sparkles className="h-3.5 w-3.5" />
-                  {tr("IA", "ذكاء اصطناعي", "AI")}
+                  {tr("Génération auto", "توليد تلقائي", "Auto-generate")}
                 </Button>
                 <Button
                   variant="outline"

@@ -220,6 +220,6 @@ export function useAiJob<T = any, M = any>(
 export function waitMessage(left: number | null, tr: (fr: string, ar: string, en: string) => string) {
   if (left === null) return null;
   return left > 0
-    ? tr(`Le service d'IA est surchargé ou sa limite gratuite est atteinte. Nouvel essai dans ${left} s.`, `خدمة الذكاء الاصطناعي مشغولة أو تم بلوغ حدها المجاني. محاولة جديدة بعد ${left} ث.`, `The AI service is busy or its free limit is reached. Trying again in ${left} s.`)
+    ? tr(`Le service de génération automatique est surchargé ou sa limite gratuite est atteinte. Nouvel essai dans ${left} s.`, `خدمة التوليد التلقائي مشغولة أو تم بلوغ حدها المجاني. محاولة جديدة بعد ${left} ث.`, `The automatic generation service is busy or its free limit is reached. Trying again in ${left} s.`)
     : tr("Reprise en cours…", "جار الاستئناف…", "Resuming…");
 }

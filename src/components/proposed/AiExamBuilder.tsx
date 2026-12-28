@@ -451,9 +451,9 @@ export function AiExamBuilder({ level, subject, chapters, teacher, school, roomN
   })();
   const jobWait = job?.status === "waiting" && job.retry_at ? Math.max(0, Math.ceil((Date.parse(job.retry_at) - Date.now()) / 1000)) : null;
   const jobNote = jobWait === null ? null : jobWait > 0
-    ? tr(`Limite de demandes à l'IA atteinte (offre gratuite). Reprise automatique dans ${jobWait} s : ${jobReady} exercice(s) sur ${jobTotal} déjà prêts.`,
+    ? tr(`Limite de demandes automatiques atteinte (offre gratuite). Reprise automatique dans ${jobWait} s : ${jobReady} exercice(s) sur ${jobTotal} déjà prêts.`,
       `تم بلوغ حد الطلبات. استئناف تلقائي بعد ${jobWait} ث : ${jobReady} من ${jobTotal} تمارين جاهزة.`,
-      `AI request limit reached. Resuming in ${jobWait} s: ${jobReady} of ${jobTotal} exercises ready.`)
+      `Automatic request limit reached. Resuming in ${jobWait} s: ${jobReady} of ${jobTotal} exercises ready.`)
     : tr("Reprise en cours…", "جار الاستئناف…", "Resuming…");
   const statusOf = (j: ExamJob) => {
     const got = (j.exercises || []).filter(Boolean).length;
@@ -471,9 +471,9 @@ export function AiExamBuilder({ level, subject, chapters, teacher, school, roomN
         <div className="min-w-0 space-y-4">
           {/* 1. Exam modèle */}
           <Section index={1} title={tr("Exam modèle (facultatif)", "امتحان نموذجي (اختياري)", "Model exam (optional)")}
-            description={tr("Donnez un exam existant, en PDF ou en photos. L'IA reprend ses exercices et ses questions, mais change les fonctions, les valeurs et les paramètres. Vous pouvez ensuite changer le nombre d'exercices, de questions et leur type.",
-              "أضف امتحانا موجودا (PDF أو صور). يعيد الذكاء الاصطناعي نفس التمارين والأسئلة مع تغيير الدوال والقيم والمعاملات.",
-              "Give an existing exam (PDF or photos). The AI keeps its exercises and questions but changes the functions, values and parameters.")}
+            description={tr("Donnez un exam existant, en PDF ou en photos. Le système reprend ses exercices et ses questions, mais change les fonctions, les valeurs et les paramètres. Vous pouvez ensuite changer le nombre d'exercices, de questions et leur type.",
+              "أضف امتحانا موجودا (PDF أو صور). يعيد النظام نفس التمارين والأسئلة مع تغيير الدوال والقيم والمعاملات.",
+              "Give an existing exam (PDF or photos). The system keeps its exercises and questions but changes the functions, values and parameters.")}
             actions={hasModel && <button type="button" onClick={() => removeModel()} className={btn.ghost} disabled={modelBusy}>{tr("Retirer", "إزالة", "Remove")}</button>}>
             <div className="space-y-3">
               {modelFiles.length > 0 && (
@@ -541,7 +541,7 @@ export function AiExamBuilder({ level, subject, chapters, teacher, school, roomN
 
           {/* 2. Cours */}
           <Section index={2} title={tr("Cours évalués", "الدروس المعنية", "Lessons covered")}
-            description={hasModel ? tr("Facultatif avec un exam modèle : les chapitres cochés précisent le programme à respecter.", "اختياري مع امتحان نموذجي.", "Optional with a model exam.") : tr("Un ou plusieurs chapitres. L'IA s'appuie sur le résumé de cours de chaque chapitre.", "درس أو أكثر. يعتمد الذكاء الاصطناعي على ملخص كل درس.", "One or more chapters.")}
+            description={hasModel ? tr("Facultatif avec un exam modèle : les chapitres cochés précisent le programme à respecter.", "اختياري مع امتحان نموذجي.", "Optional with a model exam.") : tr("Un ou plusieurs chapitres. La génération s'appuie sur le résumé de cours de chaque chapitre.", "درس أو أكثر. يعتمد التوليد على ملخص كل درس.", "One or more chapters.")}
             actions={picked.length > 0 && <button type="button" onClick={() => setPicked([])} className={btn.ghost}>{tr("Tout désélectionner", "إلغاء التحديد", "Clear")}</button>}
             bodyClassName="p-0">
             <div className="max-h-80 overflow-y-auto">
@@ -569,9 +569,9 @@ export function AiExamBuilder({ level, subject, chapters, teacher, school, roomN
 
           {/* 2. Exercices */}
           <Section index={3} title={tr("Exercices", "التمارين", "Exercises")}
-            description={tr("Le sujet contient exactement les exercices de ce tableau : leur nombre, leur type et le nombre de questions par niveau de difficulté. Les consignes pour l'IA précisent le contenu, pas le nombre d'exercices.",
+            description={tr("Le sujet contient exactement les exercices de ce tableau : leur nombre, leur type et le nombre de questions par niveau de difficulté. Les consignes précisent le contenu, pas le nombre d'exercices.",
               "يحتوي الموضوع بالضبط على تمارين هذا الجدول: عددها ونوعها وعدد الأسئلة حسب الصعوبة.",
-              "The paper contains exactly the exercises in this table: their number, type and questions per difficulty. AI instructions shape the content, not the number of exercises.")}
+              "The paper contains exactly the exercises in this table: their number, type and questions per difficulty. Your instructions shape the content, not the number of exercises.")}
             actions={<Counter value={specs.length} min={1} max={MAX_EX} onChange={setCount} label={tr("Nombre d'exercices", "عدد التمارين", "Number of exercises")} />}
             bodyClassName="p-0">
             <ol className="divide-y">
@@ -608,10 +608,10 @@ export function AiExamBuilder({ level, subject, chapters, teacher, school, roomN
                         {(() => {
                           const inModel = modelInfo.exercises.filter((e) => e.type === s.type).length;
                           const asked = specs.filter((x) => x.type === s.type).length;
-                          if (!inModel) return <span className="text-muted-foreground">{tr(`le modèle n'a pas d'exercice de ce type : l'IA en écrit un nouveau dans le même style`, "لا يوجد تمرين من هذا النوع في النموذج", "no exercise of this type in the model")}</span>;
+                          if (!inModel) return <span className="text-muted-foreground">{tr(`le modèle n'a pas d'exercice de ce type : un nouveau sera écrit dans le même style`, "لا يوجد تمرين من هذا النوع في النموذج", "no exercise of this type in the model")}</span>;
                           if (asked < inModel) return <span className="text-amber-700">{tr(`le modèle a ${inModel} exercices de ce type : choisissez celui à reprendre`, `في النموذج ${inModel} تمارين من هذا النوع: اختر التمرين`, `the model has ${inModel} exercises of this type: pick one`)}</span>;
                           const m = s.model != null ? modelInfo.exercises[s.model] : null;
-                          if (m && s.easy + s.medium + s.hard !== m.easy + m.medium + m.hard) return <span className="text-muted-foreground">{tr(`${m.easy + m.medium + m.hard} questions dans le modèle : l'IA ajuste le nombre`, "تعديل عدد الأسئلة", "the AI adjusts the number of questions")}</span>;
+                          if (m && s.easy + s.medium + s.hard !== m.easy + m.medium + m.hard) return <span className="text-muted-foreground">{tr(`${m.easy + m.medium + m.hard} questions dans le modèle : le nombre sera ajusté`, "تعديل عدد الأسئلة", "the number of questions will be adjusted")}</span>;
                           return null;
                         })()}
                       </div>
@@ -702,15 +702,15 @@ export function AiExamBuilder({ level, subject, chapters, teacher, school, roomN
               <Field label={tr("Consignes imprimées sous le barème", "تعليمات تحت سلم التنقيط", "Instructions under the marking scheme")}>
                 <input value={header.instructions} placeholder={tr("La calculatrice non programmable est autorisée.", "يسمح باستعمال الآلة الحاسبة غير القابلة للبرمجة.", "Non-programmable calculators allowed.")} onChange={(e) => setH("instructions", e.target.value)} className={inputCls} />
               </Field>
-              <Field label={tr("Consignes pour l'IA (facultatif)", "تعليمات للذكاء الاصطناعي (اختياري)", "Instructions for the AI (optional)")}>
+              <Field label={tr("Consignes pour la génération (facultatif)", "تعليمات للتوليد (اختياري)", "Instructions for the generation (optional)")}>
                 <textarea value={notes} onChange={(e) => setNotes(e.target.value)} rows={2} maxLength={1000} placeholder={tr("Ex. : insister sur les limites en l'infini.", "مثال: التركيز على النهايات عند اللانهاية.", "e.g. focus on limits at infinity.")} className={textareaCls} />
               </Field>
               {notesMissing.length > 0 && (
                 <div className="flex flex-wrap items-center gap-2 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900" role="status">
                   <span className="min-w-0 flex-1">{tr(
-                    `Vos consignes parlent d'un exercice ${notesMissing.map(typeLabel).join(" et ")}, mais le tableau des exercices n'en contient pas : l'IA ne fait que les exercices du tableau.`,
+                    `Vos consignes parlent d'un exercice ${notesMissing.map(typeLabel).join(" et ")}, mais le tableau des exercices n'en contient pas : seuls les exercices du tableau sont générés.`,
                     `تعليماتك تذكر تمرين ${notesMissing.map(typeLabel).join(" و ")} غير موجود في جدول التمارين.`,
-                    `Your instructions mention a ${notesMissing.map(typeLabel).join(" and ")} exercise, but the exercise table has none: the AI only writes the exercises in the table.`)}</span>
+                    `Your instructions mention a ${notesMissing.map(typeLabel).join(" and ")} exercise, but the exercise table has none: only the exercises in the table are generated.`)}</span>
                   {notesMissing.map((t) => (
                     <button key={t} type="button" onClick={() => addExercise(t)} disabled={specs.length >= MAX_EX} className={cn(btn.secondary, "h-7 gap-1 px-2 text-xs")}><Plus className="h-3.5 w-3.5" />{typeLabel(t)}</button>
                   ))}

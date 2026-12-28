@@ -117,12 +117,12 @@ export function PaperReportPanel({ exam, stats, students, marks, info, lang, onR
       const since = askedAt.current || Date.parse(j.created_at);
       if (withText(latest.current) && latest.current!.at && Date.parse(latest.current!.at) >= since) {
         if (restored) return;
-        toast(tr("Le texte de l'IA est prêt. Vous avez modifié le rapport entre-temps.", "نص الذكاء الاصطناعي جاهز. لقد عدلت التقرير في هذه الأثناء.", "The AI text is ready. You edited the report in the meantime."), { duration: 60_000, action: { label: tr("Remplacer mon texte", "استبدال نصي", "Replace my text"), onClick: apply } });
+        toast(tr("Le texte automatique est prêt. Vous avez modifié le rapport entre-temps.", "النص التلقائي جاهز. لقد عدلت التقرير في هذه الأثناء.", "The automatic text is ready. You edited the report in the meantime."), { duration: 60_000, action: { label: tr("Remplacer mon texte", "استبدال نصي", "Replace my text"), onClick: apply } });
         return;
       }
       apply();
-      toast.success(tr("Rapport rédigé par l'IA. Relisez-le avant de l'imprimer.", "حرر الذكاء الاصطناعي التقرير. راجعه قبل طباعته.", "Report written by the AI. Review it before printing."),
-        changed ? { description: tr(`Phrases de l'IA écartées car contraires aux notes : ${changed}.`, `جمل حذفت لأنها تخالف النقط: ${changed}.`, `AI sentences dropped because they contradicted the marks: ${changed}.`) } : undefined);
+      toast.success(tr("Rapport rédigé automatiquement. Relisez-le avant de l'imprimer.", "تم تحرير التقرير تلقائياً. راجعه قبل طباعته.", "Report written automatically. Review it before printing."),
+        changed ? { description: tr(`Phrases automatiques écartées car contraires aux notes : ${changed}.`, `جمل حذفت لأنها تخالف النقط: ${changed}.`, `Automatic sentences dropped because they contradicted the marks: ${changed}.`) } : undefined);
     },
   });
   const elapsed = useElapsed(job.startedAt);
@@ -284,13 +284,13 @@ export function PaperReportPanel({ exam, stats, students, marks, info, lang, onR
 
           <div className={card}>
             {heading(3, tr("Textes", "النصوص", "Texts"))}
-            {!hasText && <p className="mb-2 text-xs">{tr("Un premier texte est déjà écrit à partir des notes. L'IA peut le détailler.", "كتب نص أولي انطلاقاً من النقط. يمكن للذكاء الاصطناعي تفصيله.", "A first text is already written from the marks. The AI can add detail.")}</p>}
-            <p className="mb-3 text-xs text-muted-foreground">{tr("L'IA reçoit les énoncés et les taux de réussite, jamais les noms des élèves.", "يتلقى الذكاء الاصطناعي نصوص الأسئلة ونسب النجاح فقط، دون أسماء التلاميذ.", "The AI gets the questions and success rates, never the students' names.")}</p>
+            {!hasText && <p className="mb-2 text-xs">{tr("Un premier texte est déjà écrit à partir des notes. La rédaction automatique peut le détailler.", "كتب نص أولي انطلاقاً من النقط. يمكن للتحرير التلقائي تفصيله.", "A first text is already written from the marks. Automatic writing can add detail.")}</p>}
+            <p className="mb-3 text-xs text-muted-foreground">{tr("Le service de rédaction automatique reçoit les énoncés et les taux de réussite, jamais les noms des élèves.", "تتلقى خدمة التحرير التلقائي نصوص الأسئلة ونسب النجاح فقط، دون أسماء التلاميذ.", "The automatic writing service gets the questions and success rates, never the students' names.")}</p>
             {job.busy ? (
               <>
               <AiProgress compact elapsed={elapsed} finishing={false} expected={35} title={tr("Rédaction du rapport", "تحرير التقرير", "Writing the report")}
                 stages={[{ at: 0, label: tr("Lecture des résultats", "قراءة النتائج", "Reading the results") }, { at: 30, label: tr("Analyse des questions difficiles", "تحليل الأسئلة الصعبة", "Analysing the hard questions") }, { at: 65, label: tr("Plan de remédiation", "خطة المعالجة", "Remediation plan") }]}
-                note={waitMessage(job.waitLeft, tr) || tr("Le rapport est déjà utilisable avec le texte affiché. L'IA a 90 secondes au plus pour le détailler.", "التقرير قابل للاستعمال بالنص المعروض. للذكاء الاصطناعي 90 ثانية على الأكثر لتفصيله.", "The report is already usable with the text shown. The AI has 90 seconds at most to add detail.")} />
+                note={waitMessage(job.waitLeft, tr) || tr("Le rapport est déjà utilisable avec le texte affiché. La rédaction automatique a 90 secondes au plus pour le détailler.", "التقرير قابل للاستعمال بالنص المعروض. للتحرير التلقائي 90 ثانية على الأكثر لتفصيله.", "The report is already usable with the text shown. Automatic writing has 90 seconds at most to add detail.")} />
               <button type="button" className={cn(btn.secondary, "mt-3")} onClick={job.cancel}>{tr("Arrêter et garder le texte affiché", "إيقاف والاحتفاظ بالنص المعروض", "Stop and keep the text shown")}</button>
               </>
             ) : (
@@ -301,7 +301,7 @@ export function PaperReportPanel({ exam, stats, students, marks, info, lang, onR
                 <div className="flex flex-wrap items-center gap-3">
                   <div className="flex flex-wrap gap-2">
                     {view === "preview" && <button type="button" className={btn.secondary} onClick={() => setView("texts")}>{tr("Modifier les textes", "تعديل النصوص", "Edit texts")}</button>}
-                    <button type="button" className={btn.primary} disabled={!job.ready} onClick={() => void generate()}><Sparkles className="h-4 w-4" />{aiError ? tr("Réessayer avec l'IA", "إعادة المحاولة بالذكاء الاصطناعي", "Try the AI again") : hasText ? tr("Rédiger à nouveau avec l'IA", "إعادة التحرير بالذكاء الاصطناعي", "Write again with AI") : tr("Détailler avec l'IA", "التفصيل بالذكاء الاصطناعي", "Add detail with AI")}</button>
+                    <button type="button" className={btn.primary} disabled={!job.ready} onClick={() => void generate()}><Sparkles className="h-4 w-4" />{aiError ? tr("Réessayer la rédaction automatique", "إعادة التحرير التلقائي", "Try automatic writing again") : hasText ? tr("Rédiger à nouveau automatiquement", "إعادة التحرير التلقائي", "Write again automatically") : tr("Détailler automatiquement", "التفصيل تلقائياً", "Add detail automatically")}</button>
                   </div>
                 </div>
                 {aiError && (
@@ -309,7 +309,7 @@ export function PaperReportPanel({ exam, stats, students, marks, info, lang, onR
                     {aiErrorMessage(aiError, tr)} {tr("Votre rapport garde le texte affiché : vous pouvez le modifier et l'imprimer.", "يحتفظ تقريرك بالنص المعروض: يمكنك تعديله وطباعته.", "Your report keeps the text shown: you can edit and print it.")}
                   </p>
                 )}
-                {!can("ai.exam_report") && <p className="text-xs text-muted-foreground">{tr("La rédaction par l'IA n'est pas incluse dans votre offre ; vous pouvez modifier le texte vous-même.", "التحرير بالذكاء الاصطناعي غير متضمن في عرضك؛ يمكنك تعديل النص بنفسك.", "AI writing is not in your plan; you can edit the text yourself.")}</p>}
+                {!can("ai.exam_report") && <p className="text-xs text-muted-foreground">{tr("La rédaction automatique n'est pas incluse dans votre offre ; vous pouvez modifier le texte vous-même.", "التحرير التلقائي غير متضمن في عرضك؛ يمكنك تعديل النص بنفسك.", "Automatic writing is not in your plan; you can edit the text yourself.")}</p>}
               </div>
             )}
             {report.lang !== rlang && <p className="mt-3 text-xs text-amber-700 dark:text-amber-300">{tr("Les textes sont dans l'autre langue. Rédigez-les à nouveau pour les avoir dans la langue du rapport.", "النصوص محررة باللغة الأخرى. أعد تحريرها لتكون بلغة التقرير.", "The texts are in the other language. Write them again to match the report language.")}</p>}

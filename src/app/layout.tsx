@@ -33,7 +33,7 @@ const mono = IBM_Plex_Mono({
 
 export const metadata: Metadata = {
   title: "Math infini",
-  description: "Plateforme d'enseignement des mathématiques : cours, exercices, quiz et suivi des élèves.",
+  description: "Plateforme d'enseignement : cours, exercices, quiz et suivi des élèves.",
   manifest: "/manifest.webmanifest",
   appleWebApp: { capable: true, title: "Math infini", statusBarStyle: "default" },
   formatDetection: { telephone: false },

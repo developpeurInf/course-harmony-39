@@ -34,7 +34,7 @@ export function SubjectInput({ id, value, onChange, label, required }: { id: str
   const { L } = useT();
   return (
     <Field id={id} label={label || L("Matière", "المادة", "Subject")}>
-      <Input id={id} list={`${id}-list`} value={value} required={required} maxLength={60} onChange={(e) => onChange(e.target.value)} placeholder={L("Mathématiques", "الرياضيات", "Mathematics")} />
+      <Input id={id} list={`${id}-list`} value={value} required={required} maxLength={60} onChange={(e) => onChange(e.target.value)} placeholder={L("Nom de la matière", "اسم المادة", "Subject name")} />
       <datalist id={`${id}-list`}>{EST_SUBJECTS.map((s) => <option key={s.label[0]} value={L(...s.label)} />)}</datalist>
     </Field>
   );
@@ -90,7 +90,7 @@ function CreateTeachers({ open, onClose, onDone }: { open: boolean; onClose: () 
         <TabsContent value="many" className="pt-3">
           <Field id="t-bulk" label={L("Un professeur par ligne : nom ; e-mail ; matière ; téléphone", "أستاذ في كل سطر: الاسم ; البريد ; المادة ; الهاتف", "One teacher per line: name ; email ; subject ; phone")}
             hint={lines.length ? L(`${lines.length} ligne(s) lue(s)${bad ? `, ${bad} à corriger` : ""}`, `${lines.length} سطر${bad ? `، ${bad} للتصحيح` : ""}`, `${lines.length} line(s) read${bad ? `, ${bad} to fix` : ""}`) : L("Vous pouvez coller les colonnes directement depuis Excel.", "يمكنك لصق الأعمدة مباشرة من Excel.", "You can paste columns straight from Excel.")}>
-            <Textarea id="t-bulk" dir="ltr" rows={8} value={bulk} onChange={(e) => setBulk(e.target.value)} placeholder={"Amina Idrissi ; amina@ecole.ma ; Mathématiques ; 0600000000"} />
+            <Textarea id="t-bulk" dir="ltr" rows={8} value={bulk} onChange={(e) => setBulk(e.target.value)} placeholder={"Amina Idrissi ; amina@ecole.ma ; Français ; 0600000000"} />
           </Field>
         </TabsContent>
       </Tabs>

@@ -58,7 +58,7 @@ export function RemediationButton({ submissionId, language, tr, size = "sm" }: {
         <DialogContent className="max-h-[90vh] max-w-2xl overflow-y-auto">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2"><Sparkles className="h-5 w-5 text-primary" />{tr("Exercices pour progresser", "تمارين للتقدم", "Exercises to improve")}</DialogTitle>
-            <DialogDescription>{tr("Préparés par l'IA à partir de tes erreurs. Essaie d'abord seul, puis regarde l'indice et la correction.", "أعدها الذكاء الاصطناعي انطلاقا من أخطائك. حاول أولا وحدك ثم انظر إلى التلميح والتصحيح.", "Prepared by AI from your mistakes. Try alone first, then look at the hint and the answer.")}</DialogDescription>
+            <DialogDescription>{tr("Préparés automatiquement à partir de tes erreurs. Essaie d'abord seul, puis regarde l'indice et la correction.", "أعدت تلقائيا انطلاقا من أخطائك. حاول أولا وحدك ثم انظر إلى التلميح والتصحيح.", "Prepared automatically from your mistakes. Try alone first, then look at the hint and the answer.")}</DialogDescription>
           </DialogHeader>
           {busy || !data ? (
             <div className="flex flex-col items-center gap-2 py-10 text-sm text-muted-foreground"><Loader2 className="h-6 w-6 animate-spin" />{waitMessage(job.waitLeft, tr) || tr("Préparation des exercices…", "جارٍ إعداد التمارين…", "Preparing exercises…")}</div>

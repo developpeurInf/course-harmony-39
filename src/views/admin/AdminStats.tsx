@@ -69,7 +69,7 @@ export default function AdminStats() {
     { icon: Activity, label: L("Profs connectés (7 j / 30 j)", "أساتذة متصلون (7 / 30 يوما)", "Teachers active (7 d / 30 d)"), value: `${stats.active_7} / ${stats.active_30}` },
     { icon: UserX, label: L("Inactifs depuis 30 j", "غير نشطين منذ 30 يوما", "Inactive for 30 d"), value: stats.inactive_30 },
     { icon: Repeat, label: L("Taux de renouvellement (12 mois)", "نسبة التجديد (12 شهرا)", "Renewal rate (12 months)"), value: stats.renewal_rate == null ? "—" : `${stats.renewal_rate} %` },
-    { icon: Bot, label: L("Appels IA ce mois", "طلبات الذكاء الاصطناعي هذا الشهر", "AI calls this month"), value: aiMonth },
+    { icon: Bot, label: L("Générations automatiques ce mois", "طلبات التوليد التلقائي هذا الشهر", "Automatic generations this month"), value: aiMonth },
   ];
 
   return (
@@ -145,7 +145,7 @@ export default function AdminStats() {
         </section>
 
         <section className="min-w-0 rounded-lg border bg-card p-4">
-          <h2 className="mb-2 text-sm font-semibold">{L("Appels IA par mois", "طلبات الذكاء الاصطناعي شهريا", "AI calls per month")}</h2>
+          <h2 className="mb-2 text-sm font-semibold">{L("Générations automatiques par mois", "طلبات التوليد التلقائي شهريا", "Automatic generations per month")}</h2>
           <div className="h-44" dir="ltr">
             <LazyChart>{(R) => (
 <R.ResponsiveContainer width="100%" height="100%">
@@ -168,7 +168,7 @@ export default function AdminStats() {
         </section>
 
         <section className="min-w-0 rounded-lg border bg-card">
-          <h2 className="border-b px-4 py-2.5 text-sm font-semibold">{L("Plus gros usage IA ce mois", "أكثر استعمال للذكاء الاصطناعي هذا الشهر", "Top AI usage this month")}</h2>
+          <h2 className="border-b px-4 py-2.5 text-sm font-semibold">{L("Plus gros usage de la génération automatique ce mois", "أكثر استعمال للتوليد التلقائي هذا الشهر", "Top automatic generation usage this month")}</h2>
           {stats.ai_top.length === 0 ? (
             <p className="px-4 py-3 text-xs text-muted-foreground">{L("Aucun appel ce mois.", "لا طلبات هذا الشهر.", "No call this month.")}</p>
           ) : (

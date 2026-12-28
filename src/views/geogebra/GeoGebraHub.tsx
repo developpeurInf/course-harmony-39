@@ -25,9 +25,9 @@ export default function GeoGebraHub() {
         <h1 className="text-xl font-semibold tracking-tight text-foreground">GeoGebra</h1>
         <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
           {L(
-            "Les applications de mathématiques GeoGebra dans l'application : fonctions, géométrie, 3D, calcul formel et probabilités. Vos constructions s'enregistrent toutes seules dans ce navigateur.",
-            "تطبيقات جيوجبرا للرياضيات داخل المنصة: الدوال والهندسة والفضاء والحساب الرمزي والاحتمالات. تحفظ إنشاءاتك تلقائيا في هذا المتصفح.",
-            "GeoGebra math apps inside the platform: functions, geometry, 3D, CAS and probability. Your constructions save automatically in this browser."
+            "Les applications GeoGebra dans l'application : fonctions, géométrie, 3D, calcul formel et probabilités. Vos constructions s'enregistrent toutes seules dans ce navigateur.",
+            "تطبيقات جيوجبرا داخل المنصة: الدوال والهندسة والفضاء والحساب الرمزي والاحتمالات. تحفظ إنشاءاتك تلقائيا في هذا المتصفح.",
+            "GeoGebra apps inside the platform: functions, geometry, 3D, CAS and probability. Your constructions save automatically in this browser."
           )}
         </p>
       </div>
