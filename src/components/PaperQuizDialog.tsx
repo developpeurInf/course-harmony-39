@@ -3,7 +3,7 @@
  * des photos par l'IA (fonction teacher-ai, action « omr »). Le professeur vérifie chaque
  * feuille (élève, réponses lues) avant l'enregistrement (rpc record_paper_submission).
  */
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { AlertTriangle, Camera, Loader2, Printer, Save, ScanLine, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
@@ -15,7 +15,8 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { cn } from "@/lib/utils";
 import { escapeHtml, getReportBranding, reportHeaderLines } from "@/lib/reportBranding";
 import { openPrintable } from "@/lib/appreciations";
-import { aiErrorMessage, callTeacherAi } from "@/lib/teacherAi";
+import { aiErrorMessage } from "@/lib/teacherAi";
+import { deleteAiJob, fetchAiJob, fetchAiJobPayload, isActiveJob, listAiJobs, resumeAiJob, startAiJob, updateAiJobMeta, type AiJob } from "@/lib/aiJobs";
 
 type Tr = (fr: string, ar: string, en: string) => string;
 interface Q { id: string; question_order: number; question_type: string; points: number }
@@ -23,6 +24,9 @@ interface O { id: string; question_id: string; is_correct: boolean; option_order
 interface S { id: string; name: string }
 interface Sheet {
   key: string;
+  /** tâche du serveur qui lit cette photo, et rang de la photo dans la tâche */
+  jobId?: string;
+  step?: number;
   preview: string;
   status: "reading" | "done" | "error";
   error?: string;
@@ -33,6 +37,11 @@ interface Sheet {
 }
 
 const LETTERS = "ABCDEF";
+/** photos envoyées par tâche (taille de la demande) et lues en parallèle */
+const OMR_BATCH = 8;
+type OmrSheet = { readable: boolean; sheet_number: string; student_name: string; answers: { n: number; marked: string[]; doubtful: boolean }[] };
+/** retouches du professeur gardées avec la tâche : élève choisi, cases corrigées, photos retirées ou enregistrées */
+type OmrMeta = { keys?: string[]; removed?: number[]; edits?: Record<string, { studentId?: string; marks?: string[] }> };
 
 /** Photo → JPEG ≤ 1600 px, base64 sans en-tête */
 function compress(file: File): Promise<{ b64: string; url: string }> {
@@ -130,6 +139,126 @@ export function PaperQuizDialog({ open, onOpenChange, examId, title, roomName, q
 <body>${pages}<script>window.addEventListener('load',function(){setTimeout(function(){window.print();},300);});</script></body></html>`);
   };
 
+  // Lecture des feuilles sur le serveur (lib/aiJobs) : fermer la fenêtre, changer de page,
+  // rafraîchir ou passer sur un autre appareil ne fait rien perdre. En rouvrant, les photos
+  // encore en lecture ou déjà lues (non enregistrées) sont retrouvées, avec les retouches.
+  const scope = `omr:${examId}`;
+  const [watch, setWatch] = useState<string[]>([]);
+  const metas = useRef(new Map<string, OmrMeta>());
+
+  const fromResult = (r: { ok: boolean; data?: { sheet?: OmrSheet }; error?: string } | null | undefined, edit?: { studentId?: string; marks?: string[] }): Partial<Sheet> => {
+    if (!r) return { status: "reading" };
+    if (!r.ok || !r.data?.sheet) return { status: "error", error: aiErrorMessage(r?.error || "AI_ERROR", tr) };
+    const sh = r.data.sheet;
+    const marks = rows.map((_, i) => {
+      const a = (sh.answers || []).find((x) => x.n === i + 1);
+      return (a?.marked || []).map((x) => String(x).trim().toUpperCase()).filter((x) => LETTERS.includes(x) && x.length === 1).sort().join("");
+    });
+    const doubtful = (sh.answers || []).filter((a) => a.doubtful).map((a) => a.n - 1);
+    const num = parseInt(String(sh.sheet_number || "").replace(/\D/g, ""), 10);
+    const byNum = num >= 1 && num <= students.length ? students[num - 1] : undefined;
+    const nameNorm = (x: string) => x.toLowerCase().replace(/\s+/g, " ").trim();
+    const byName = sh.student_name ? students.find((x) => nameNorm(x.name) === nameNorm(sh.student_name)) : undefined;
+    return {
+      status: sh.readable ? "done" : "error",
+      error: sh.readable ? undefined : tr("Photo floue ou feuille non reconnue", "صورة غير واضحة أو ورقة غير معروفة", "Blurry photo or unknown sheet"),
+      studentId: edit?.studentId ?? (byNum?.id || byName?.id || ""),
+      marks: edit?.marks && edit.marks.length === marks.length ? edit.marks : marks,
+      doubtful: edit?.marks ? [] : doubtful,
+    };
+  };
+  /** applique l'avancement d'une tâche aux feuilles qui en viennent */
+  const applyJob = (j: AiJob<{ sheet: OmrSheet }, OmrMeta>) => {
+    if (j.meta) metas.current.set(j.id, j.meta);
+    setSheets((l) => l.map((x) => {
+      if (x.jobId !== j.id || x.step === undefined || x.status !== "reading") return x;
+      const r = j.results?.[x.step];
+      if (!r && !isActiveJob(j)) return { ...x, status: "error", error: aiErrorMessage(j.error || "AI_ERROR", tr) };
+      return r ? { ...x, ...fromResult(r) } : x;
+    }));
+  };
+  const saveMeta = (jobId: string, patch: (m: OmrMeta) => OmrMeta) => {
+    const next = patch(metas.current.get(jobId) || {});
+    metas.current.set(jobId, next);
+    void updateAiJobMeta(jobId, next).catch(() => undefined);
+  };
+  /** photo retirée ou enregistrée : elle n'est plus proposée à la réouverture */
+  const forget = (sh: Sheet) => {
+    if (!sh.jobId || sh.step === undefined) return;
+    const id = sh.jobId;
+    saveMeta(id, (m) => ({ ...m, removed: [...new Set([...(m.removed || []), sh.step!])] }));
+    setSheets((l) => {
+      if (!l.some((x) => x.jobId === id && x.key !== sh.key)) void deleteAiJob(id).catch(() => undefined);
+      return l;
+    });
+  };
+  const editSheet = (key: string, patch: Partial<Sheet>) => setSheets((l) => l.map((x) => {
+    if (x.key !== key) return x;
+    const next = { ...x, ...patch };
+    if (x.jobId && x.step !== undefined) {
+      const k = String(x.step);
+      saveMeta(x.jobId, (m) => ({ ...m, edits: { ...(m.edits || {}), [k]: { studentId: next.studentId, marks: next.marks } } }));
+    }
+    return next;
+  }));
+
+  // À l'ouverture : feuilles en lecture ou lues pendant l'absence du professeur
+  useEffect(() => {
+    if (!open || !examId) return;
+    let gone = false;
+    void (async () => {
+      const jobs = await listAiJobs<{ sheet: OmrSheet }, OmrMeta>("omr", scope, { limit: 20, sinceMs: 3 * 24 * 3600 * 1000 }).catch(() => []);
+      const restored: Sheet[] = [];
+      for (const j of [...jobs].reverse()) {
+        if (j.meta) metas.current.set(j.id, j.meta);
+        const removed = new Set(j.meta?.removed || []);
+        const steps = (await fetchAiJobPayload(j.id).catch(() => null))?.steps || [];
+        for (let i = 0; i < j.total; i++) {
+          if (removed.has(i)) continue;
+          const img = String(steps[i]?.image || "");
+          restored.push({
+            key: `${j.id}:${i}`, jobId: j.id, step: i, preview: img ? `data:image/jpeg;base64,${img}` : "",
+            status: "reading", studentId: "", marks: [], doubtful: [],
+            ...fromResult(j.results?.[i], j.meta?.edits?.[String(i)]),
+            ...(!j.results?.[i] && !isActiveJob(j) ? { status: "error" as const, error: aiErrorMessage(j.error || "AI_ERROR", tr) } : {}),
+          } as Sheet);
+        }
+      }
+      if (gone) return;
+      setSheets((l) => [...l.filter((x) => !x.jobId || !restored.some((r) => r.key === x.key)), ...restored.filter((r) => !l.some((x) => x.key === r.key))]);
+      setWatch(jobs.filter(isActiveJob).map((j) => j.id));
+    })();
+    return () => { gone = true; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, examId]);
+
+  // Avancement des tâches en cours (toutes les 2 s) et reprise après la limite de l'IA
+  const watchKey = watch.join(",");
+  useEffect(() => {
+    if (!watch.length) return;
+    let stop = false;
+    const resuming = new Set<string>();
+    const tick = async () => {
+      for (const id of watch) {
+        if (stop) return;
+        const j = await fetchAiJob<{ sheet: OmrSheet }, OmrMeta>(id).catch(() => null);
+        if (stop || !j) continue;
+        applyJob(j);
+        if (!isActiveJob(j)) { setWatch((w) => w.filter((x) => x !== id)); continue; }
+        const due = j.status === "waiting" && (!j.retry_at || Date.parse(j.retry_at) <= Date.now());
+        const stale = j.status === "running" && Date.now() - Date.parse(j.updated_at) > 175_000;
+        if ((due || stale) && !resuming.has(id)) {
+          resuming.add(id);
+          void resumeAiJob(id).catch(() => undefined).finally(() => resuming.delete(id));
+        }
+      }
+    };
+    void tick();
+    const t = window.setInterval(() => void tick(), 2000);
+    return () => { stop = true; window.clearInterval(t); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [watchKey]);
+
   const readFiles = async (files: FileList | null) => {
     if (!files?.length) return;
     if (!accessStore.guard("ai.omr")) return;
@@ -137,40 +266,22 @@ export function PaperQuizDialog({ open, onOpenChange, examId, title, roomName, q
     const items: { file: File; key: string }[] = Array.from(files).map((f, i) => ({ file: f, key: `${Date.now()}-${i}-${f.name}` }));
     const prepared = await Promise.all(items.map(async (it) => ({ ...it, img: await compress(it.file).catch(() => null) })));
     setSheets((l) => [...l, ...prepared.map((p) => ({ key: p.key, preview: p.img?.url || "", status: p.img ? "reading" as const : "error" as const, error: p.img ? undefined : tr("Image illisible", "صورة غير مقروءة", "Unreadable image"), studentId: "", marks: [], doubtful: [] }))]);
-    // 3 lectures en parallèle
-    let next = 0;
-    const worker = async () => {
-      while (next < prepared.length) {
-        const p = prepared[next++];
-        if (!p.img) continue;
-        try {
-          const r = await callTeacherAi<{ sheet: { readable: boolean; sheet_number: string; student_name: string; answers: { n: number; marked: string[]; doubtful: boolean }[] } }>({
-            action: "omr", image: p.img.b64, options_per_question: layout,
-          });
-          const sh = r.sheet;
-          const marks = rows.map((_, i) => {
-            const a = sh.answers.find((x) => x.n === i + 1);
-            return (a?.marked || []).map((x) => String(x).trim().toUpperCase()).filter((x) => LETTERS.includes(x) && x.length === 1).sort().join("");
-          });
-          const doubtful = sh.answers.filter((a) => a.doubtful).map((a) => a.n - 1);
-          const num = parseInt(String(sh.sheet_number || "").replace(/\D/g, ""), 10);
-          const byNum = num >= 1 && num <= students.length ? students[num - 1] : undefined;
-          const nameNorm = (s: string) => s.toLowerCase().replace(/\s+/g, " ").trim();
-          const byName = sh.student_name ? students.find((s) => nameNorm(s.name) === nameNorm(sh.student_name)) : undefined;
-          setSheets((l) => l.map((x) => (x.key === p.key ? {
-            ...x,
-            status: sh.readable ? "done" : "error",
-            error: sh.readable ? undefined : tr("Photo floue ou feuille non reconnue", "صورة غير واضحة أو ورقة غير معروفة", "Blurry photo or unknown sheet"),
-            studentId: byNum?.id || byName?.id || "",
-            marks,
-            doubtful,
-          } : x)));
-        } catch (e: any) {
-          setSheets((l) => l.map((x) => (x.key === p.key ? { ...x, status: "error", error: aiErrorMessage(String(e?.message || ""), tr) } : x)));
-        }
+    const ok = prepared.filter((p) => p.img);
+    for (let k = 0; k < ok.length; k += OMR_BATCH) {
+      const batch = ok.slice(k, k + OMR_BATCH);
+      try {
+        // 3 photos lues à la fois sur le serveur ; les photos sont gardées avec la tâche pour la réouverture
+        const id = await startAiJob("omr", batch.map((p) => ({ image: p.img!.b64, options_per_question: layout })), {
+          scope, meta: { keys: batch.map((p) => p.key) } satisfies OmrMeta, parallel: 3, keepPayload: true,
+        });
+        metas.current.set(id, { keys: batch.map((p) => p.key) });
+        setSheets((l) => l.map((x) => { const i = batch.findIndex((p) => p.key === x.key); return i >= 0 ? { ...x, jobId: id, step: i } : x; }));
+        setWatch((w) => [...w, id]);
+      } catch (e: any) {
+        const keys = new Set(batch.map((p) => p.key));
+        setSheets((l) => l.map((x) => (keys.has(x.key) ? { ...x, status: "error", error: aiErrorMessage(String(e?.message || ""), tr) } : x)));
       }
-    };
-    await Promise.all([worker(), worker(), worker()]);
+    }
   };
 
   const ready = sheets.filter((s) => s.status === "done" && s.studentId);
@@ -192,6 +303,7 @@ export function PaperQuizDialog({ open, onOpenChange, examId, title, roomName, q
         setSheets((l) => l.map((x) => (x.key === sh.key ? { ...x, error: tr("Non enregistrée", "لم تحفظ", "Not saved") } : x)));
       } else {
         ok += 1;
+        forget(sh);
         setSheets((l) => l.filter((x) => x.key !== sh.key));
       }
     }
@@ -232,13 +344,13 @@ export function PaperQuizDialog({ open, onOpenChange, examId, title, roomName, q
                       {sh.preview ? <a href={sh.preview} target="_blank" rel="noreferrer"><img src={sh.preview} alt="" className="h-28 w-20 shrink-0 rounded object-cover" /></a> : <div className="h-28 w-20 shrink-0 rounded bg-muted" />}
                       <div className="min-w-0 flex-1 space-y-1.5">
                         {sh.status === "reading" ? (
-                          <p className="flex items-center gap-2 py-6 text-sm text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" />{tr("Lecture de la feuille…", "قراءة الورقة…", "Reading the sheet…")}</p>
+                          <p className="flex items-center gap-2 py-6 text-sm text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" />{tr("Lecture de la feuille… (continue même si vous fermez cette fenêtre)", "قراءة الورقة… (تستمر حتى لو أغلقت النافذة)", "Reading the sheet… (continues even if you close this window)")}</p>
                         ) : sh.status === "error" ? (
                           <p className="flex items-center gap-2 py-6 text-sm text-rose-700"><AlertTriangle className="h-4 w-4" />{sh.error}</p>
                         ) : (
                           <>
                             <div className="flex flex-wrap items-center gap-2">
-                              <Select value={sh.studentId || "none"} onValueChange={(v) => setSheets((l) => l.map((x) => (x.key === sh.key ? { ...x, studentId: v === "none" ? "" : v } : x)))}>
+                              <Select value={sh.studentId || "none"} onValueChange={(v) => editSheet(sh.key, { studentId: v === "none" ? "" : v })}>
                                 <SelectTrigger className={cn("h-8 w-56", (!sh.studentId || dupes.has(sh.studentId)) && "border-amber-400")}><SelectValue /></SelectTrigger>
                                 <SelectContent>
                                   <SelectItem value="none">{tr("— Choisir l'élève —", "— اختر التلميذ —", "— Pick the student —")}</SelectItem>
@@ -262,7 +374,7 @@ export function PaperQuizDialog({ open, onOpenChange, examId, title, roomName, q
                                       value={m}
                                       onChange={(e) => {
                                         const v = e.target.value.toUpperCase().split("").filter((c) => LETTERS.slice(0, opts.length).includes(c)).filter((c, k, a) => a.indexOf(c) === k).sort().join("");
-                                        setSheets((l) => l.map((x) => (x.key === sh.key ? { ...x, marks: x.marks.map((mm, k) => (k === i ? v : mm)), doubtful: x.doubtful.filter((d) => d !== i) } : x)));
+                                        editSheet(sh.key, { marks: sh.marks.map((mm, k) => (k === i ? v : mm)), doubtful: sh.doubtful.filter((d) => d !== i) });
                                       }}
                                       className="h-6 w-9 border-0 bg-transparent p-0 text-center font-semibold uppercase"
                                       aria-label={`Q${i + 1}`}
@@ -275,7 +387,7 @@ export function PaperQuizDialog({ open, onOpenChange, examId, title, roomName, q
                           </>
                         )}
                       </div>
-                      <Button variant="ghost" size="icon" className="h-8 w-8 shrink-0 text-rose-600" onClick={() => setSheets((l) => l.filter((x) => x.key !== sh.key))} aria-label={tr("Retirer", "إزالة", "Remove")}><Trash2 className="h-4 w-4" /></Button>
+                      <Button variant="ghost" size="icon" className="h-8 w-8 shrink-0 text-rose-600" onClick={() => { forget(sh); setSheets((l) => l.filter((x) => x.key !== sh.key)); }} aria-label={tr("Retirer", "إزالة", "Remove")}><Trash2 className="h-4 w-4" /></Button>
                     </li>
                   );
                 })}

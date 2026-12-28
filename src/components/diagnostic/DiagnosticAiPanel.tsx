@@ -17,7 +17,8 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { useElapsed } from "@/components/ai/AiProgress";
 import { accessStore } from "@/contexts/AccessContext";
 import { aiErrorMessage, loadAiMaterials } from "@/lib/teacherAi";
-import { BAND_LABEL, MASTERY_LABEL, emptyAnalysis, generateDiagnosticAnalysis, partsForTemplate, type DiagPart, type DiagnosticAiAnalysis, type Mastery } from "@/lib/diagnosticAi";
+import { BAND_LABEL, MASTERY_LABEL, collectDiagnostic, diagnosticSteps, emptyAnalysis, partsForTemplate, type DiagPart, type DiagnosticAiAnalysis, type Mastery } from "@/lib/diagnosticAi";
+import { useAiJob, waitMessage, type AiJob } from "@/lib/aiJobs";
 import { getLangContent, numberToWords, setLangContent, type DiagnosticConfig } from "@/lib/diagnosticStorage";
 import type { DiagnosticClass } from "@/lib/diagnosticStatsEngine";
 import type { DiagLang } from "@/lib/diagnosticTranslations";
@@ -50,12 +51,9 @@ export function DiagnosticAiPanel({ config, classes, lang, exams, courseIds, onC
   const [materialId, setMaterialId] = useState("none");
   const [materials, setMaterials] = useState<(CourseMaterialLike & { course_id: string; id: string })[]>([]);
   const [notes, setNotes] = useState("");
-  const [busy, setBusy] = useState(false);
-  // État de chaque partie pendant / après la génération
-  const [partState, setPartState] = useState<Partial<Record<DiagPart, "running" | "done" | "error">>>({});
-  const [partErrors, setPartErrors] = useState<Partial<Record<DiagPart, string>>>({});
-  const [startedAt, setStartedAt] = useState<number | null>(null);
-  const elapsed = useElapsed(startedAt);
+  // État de chaque partie après la génération (pendant, il vient de la tâche suivie sur le serveur)
+  const [doneState, setPartState] = useState<Partial<Record<DiagPart, "running" | "done" | "error">>>({});
+  const [doneErrors, setPartErrors] = useState<Partial<Record<DiagPart, string>>>({});
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState<DiagnosticAiAnalysis>(emptyAnalysis());
 
@@ -74,29 +72,42 @@ export function DiagnosticAiPanel({ config, classes, lang, exams, courseIds, onC
       return { ...c, analyse_ia: next };
     });
 
+  // La génération tourne sur le serveur (lib/aiJobs) : changer d'onglet, de page ou d'appareil ne la
+  // perd pas ; au retour, l'avancement de chaque partie est affiché puis le résultat est appliqué.
+  const job = useAiJob<{ analysis: Partial<DiagnosticAiAnalysis> }, { parts: DiagPart[] }>("diagnostic", `panel:${lang}`, {
+    onFinish: (j, restored) => applyJob(j, restored),
+  });
+  const busy = job.busy;
+  const elapsed = useElapsed(job.startedAt);
+  const live = job.job ? collectDiagnostic(job.job.results || [], job.job.meta?.parts || []) : null;
+  const partState = live ? live.state : doneState;
+  const partErrors: Partial<Record<DiagPart, string>> = live ? Object.fromEntries(live.failed.map((f) => [f.part, f.error])) : doneErrors;
+
   const generate = async (only?: DiagPart[]) => {
     if (busy || !accessStore.guard("ai.diagnostic")) return;
     if (!classes.length) return toast.error(tr("Sélectionnez au moins une classe.", "اختر قسماً واحداً على الأقل.", "Select at least one class."));
     const parts = only && only.length ? only : partsForTemplate(template, examId !== "none" || materialId !== "none");
-    setBusy(true);
-    setPartState(Object.fromEntries(parts.map((p) => [p, "running"])));
+    setPartState({});
     setPartErrors({});
-    setStartedAt(Date.now());
     try {
-      const { analysis: got, failed } = await generateDiagnosticAnalysis(
-        {
-          config, classes, lang,
-          exercises: content.exercices.map((e, i) => ({ title: e.titre, description: e.description, rate: rates[String(i)] ?? null })),
-          examId: examId === "none" ? undefined : examId,
-          materialId: materialId === "none" ? undefined : materialId,
-          notes,
-        },
-        (part, status, error) => {
-          setPartState((s) => ({ ...s, [part]: status }));
-          if (error) setPartErrors((s) => ({ ...s, [part]: error }));
-        },
-        parts,
-      );
+      await job.start(diagnosticSteps({
+        config, classes, lang,
+        exercises: content.exercices.map((e, i) => ({ title: e.titre, description: e.description, rate: rates[String(i)] ?? null })),
+        examId: examId === "none" ? undefined : examId,
+        materialId: materialId === "none" ? undefined : materialId,
+        notes,
+      }, parts), { meta: { parts }, parallel: parts.length });
+    } catch (e: any) {
+      toast.error(aiErrorMessage(String(e?.message || ""), tr));
+    }
+  };
+
+  const applyJob = (j: AiJob<{ analysis: Partial<DiagnosticAiAnalysis> }, { parts: DiagPart[] }>, restored: boolean) => {
+    const parts = j.meta?.parts || [];
+    const { analysis: got, failed, state } = collectDiagnostic(j.results || [], parts);
+    setPartState(state);
+    setPartErrors(Object.fromEntries(failed.map((f) => [f.part, f.error])));
+    {
       // Les parties reçues remplacent les anciennes ; les autres sont conservées.
       // Constats, propositions, appréciation et composition du test vont aussi dans l'onglet 4
       // (modèles 1 et 3), l'introduction / remarque / soutien dans les textes du modèle 2.
@@ -133,10 +144,8 @@ export function DiagnosticAiPanel({ config, classes, lang, exams, courseIds, onC
       } else {
         toast.error(`${aiErrorMessage(failed[0].error, tr)} ${tr("Les parties réussies sont conservées.", "تم الاحتفاظ بالأجزاء الناجحة.", "Successful parts were kept.")}`);
       }
-    } finally {
-      setBusy(false);
-      setStartedAt(null);
     }
+    void restored;
   };
   const ALL_PARTS: DiagPart[] = ["summary", "exercises", "report2", "resources", "groups", "plan"];
   const failedParts = ALL_PARTS.filter((p) => partState[p] === "error");
@@ -183,6 +192,7 @@ export function DiagnosticAiPanel({ config, classes, lang, exams, courseIds, onC
             <div className="h-full rounded-full bg-primary transition-all duration-300" style={{ width: `${pct}%` }} />
           </div>
           <div className="mt-1 flex justify-between text-[10px] text-muted-foreground"><span>{doneCount}/{tracked.length}</span><span>{Math.floor(elapsed)} s</span></div>
+          <p className="mt-1 text-[10px] text-muted-foreground">{waitMessage(job.waitLeft, tr) || tr("La génération continue même si vous changez d'onglet ou de page.", "يستمر التوليد حتى لو غيرت التبويب أو الصفحة.", "Generation continues even if you switch tab or page.")}</p>
         </div>
       )}
       <ul className="space-y-1 text-[11px]">

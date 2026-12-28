@@ -45,6 +45,7 @@ import {
   Video,
   PenLine,
   Briefcase,
+  FilePenLine,
   FileType2,
   Sheet,
   Presentation,
@@ -337,6 +338,9 @@ const Sidebar = () => {
                 { to: to("quizzes"), icon: Timer, label: t("Quiz programmés", "الاختبارات المبرمجة", "Scheduled quizzes") },
                 { to: to("proposed-exams"), icon: Lightbulb, label: t("Exams proposés", "الامتحانات المقترحة", "Suggested exams") },
               ]
+            : []),
+          ...(show("gradebook")
+            ? [{ to: to("paper-exams"), icon: FilePenLine, label: t("Exams sur papier", "الفروض الورقية", "Paper exams"), locked: !can("gradebook.manage") }]
             : []),
           ...(show("homework")
             ? [

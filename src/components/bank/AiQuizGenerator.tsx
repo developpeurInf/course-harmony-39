@@ -1,8 +1,10 @@
 /**
  * Générer des questions de quiz avec l'IA à partir d'un document du cours (PDF, image)
  * ou d'un texte collé. Le professeur relit, décoche ce qu'il ne veut pas, puis ajoute.
+ * La génération tourne sur le serveur : la fenêtre peut être fermée (ou la page rafraîchie, ou
+ * l'appli ouverte sur un autre appareil) ; en la rouvrant, on retrouve l'avancement ou les questions.
  */
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Check, Loader2, Sparkles } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -16,7 +18,9 @@ import { MathHtml, MathText } from "@/components/math/MathContent";
 import { accessStore } from "@/contexts/AccessContext";
 import { supabase } from "@/integrations/supabase/client";
 import { insertIntoExam, saveToBank, type DraftQuestion } from "@/lib/questionBank";
-import { aiErrorMessage, callTeacherAi, loadAiMaterials, type AiQuizQuestion } from "@/lib/teacherAi";
+import { aiErrorMessage, loadAiMaterials, type AiQuizQuestion } from "@/lib/teacherAi";
+import { deleteAiJob, useAiJob, waitMessage } from "@/lib/aiJobs";
+import { AiProgress, useElapsed } from "@/components/ai/AiProgress";
 import type { CourseMaterialLike } from "@/lib/courseMedia";
 
 type Lang = "fr" | "ar" | "en";
@@ -42,7 +46,6 @@ export default function AiQuizGenerator({
   const [level, setLevel] = useState("");
   const [qLang, setQLang] = useState<"ar" | "fr">(language === "ar" ? "ar" : "fr");
   const [types, setTypes] = useState({ multiple_choice: true, true_false: true, short_answer: false });
-  const [busy, setBusy] = useState(false);
   const [alsoBank, setAlsoBank] = useState(true);
   const [result, setResult] = useState<AiQuizQuestion[] | null>(null);
   const [keep, setKeep] = useState<Set<number>>(new Set());
@@ -72,24 +75,35 @@ export default function AiQuizGenerator({
     })();
   }, [open, courseId]);
 
+  type QuizMeta = { materialId: string; text: string; count: number; level: string; qLang: "ar" | "fr" };
+  const job = useAiJob<{ quiz: { title: string; questions: AiQuizQuestion[] } }, QuizMeta>("quiz", open && examId ? `exam:${examId}` : "", {
+    restoreDone: "always", maxAgeMs: 24 * 3600 * 1000,
+    onFinish: (j, restored) => {
+      const r = j.results?.[0];
+      if (!r?.ok) { if (!restored) toast.error(aiErrorMessage(r?.error || j.error || "AI_ERROR", L)); return; }
+      const qs = (r.data?.quiz?.questions || []).filter((q) => q.question?.trim());
+      const m = j.meta;
+      if (m) { setMaterialId(m.materialId || "none"); setText(m.text || ""); setCount(m.count || 10); setLevel(m.level || ""); setQLang(m.qLang || "fr"); }
+      jobId.current = j.id;
+      setResult(qs);
+      setKeep(new Set(qs.map((_, i) => i)));
+    },
+  });
+  const jobId = useRef<string | null>(null);
+  const busy = job.busy;
+  const elapsed = useElapsed(job.startedAt);
+
   const generate = async () => {
     if (busy) return;
     if (!accessStore.guard("ai.quiz_generator")) return;
     const t = Object.entries(types).filter(([, v]) => v).map(([k]) => k);
     if (!t.length) return;
-    setBusy(true);
     setResult(null);
     try {
-      const r = await callTeacherAi<{ quiz: { title: string; questions: AiQuizQuestion[] } }>({
-        action: "quiz", language: qLang, text, material_id: materialId === "none" ? undefined : materialId, count, level, types: t,
-      });
-      const qs = (r.quiz?.questions || []).filter((q) => q.question?.trim());
-      setResult(qs);
-      setKeep(new Set(qs.map((_, i) => i)));
+      await job.start([{ language: qLang, text, material_id: materialId === "none" ? undefined : materialId, count, level, types: t }],
+        { meta: { materialId, text: text.slice(0, 20000), count, level, qLang } });
     } catch (e: any) {
       toast.error(aiErrorMessage(String(e?.message || ""), L));
-    } finally {
-      setBusy(false);
     }
   };
 
@@ -117,6 +131,8 @@ export default function AiQuizGenerator({
         await saveToBank(chosen.map((d) => ({ ...d, chapter: src?.course_title || null })), { source: "ai", courseId: src?.course_id || courseId || null })
           .catch((e) => console.warn("bank", e));
       }
+      // questions ajoutées : la génération n'est plus proposée à la réouverture
+      if (jobId.current) { void deleteAiJob(jobId.current).catch(() => undefined); jobId.current = null; }
       toast.success(L(`${n} question(s) ajoutée(s).`, `تمت إضافة ${n} سؤال.`, `${n} question(s) added.`));
       onOpenChange(false);
       await onDone();
@@ -129,7 +145,7 @@ export default function AiQuizGenerator({
   };
 
   return (
-    <Dialog open={open} onOpenChange={(o) => !busy && !adding && onOpenChange(o)}>
+    <Dialog open={open} onOpenChange={(o) => !adding && onOpenChange(o)}>
       <DialogContent className="max-h-[92vh] w-[95vw] max-w-3xl overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2"><Sparkles className="h-5 w-5 text-primary" />{L("Générer des questions avec l'IA", "توليد أسئلة بالذكاء الاصطناعي", "Generate questions with AI")}</DialogTitle>
@@ -196,10 +212,15 @@ export default function AiQuizGenerator({
         )}
 
         {busy && (
-          <div className="flex flex-col items-center gap-2 py-8 text-sm text-muted-foreground">
-            <Loader2 className="h-7 w-7 animate-spin text-primary" />
-            {L("Lecture du cours et rédaction des questions… (jusqu'à une minute)", "قراءة الدرس وكتابة الأسئلة… (قد يستغرق دقيقة)", "Reading the course and writing questions… (up to a minute)")}
-          </div>
+          <AiProgress className="py-6" elapsed={elapsed} finishing={false} expected={40}
+            title={L("Rédaction des questions", "كتابة الأسئلة", "Writing the questions")}
+            lateLabel={L("encore un instant", "لحظة من فضلك", "almost there")}
+            stages={[
+              { at: 0, label: L("Lecture du cours", "قراءة الدرس", "Reading the course") },
+              { at: 35, label: L(`Rédaction de ${count} questions`, `كتابة ${count} أسئلة`, `Writing ${count} questions`) },
+              { at: 80, label: L("Corrections et explications", "التصحيح والشرح", "Answers and explanations") },
+            ]}
+            note={waitMessage(job.waitLeft, L) || L("Vous pouvez fermer cette fenêtre : la génération continue et vous retrouverez les questions en la rouvrant.", "يمكنك إغلاق هذه النافذة: يستمر التوليد وستجد الأسئلة عند فتحها.", "You can close this window: generation continues and the questions will be here when you reopen it.")} />
         )}
 
         {result && (
@@ -234,7 +255,7 @@ export default function AiQuizGenerator({
         )}
 
         <DialogFooter className="gap-2">
-          <Button variant="outline" onClick={() => onOpenChange(false)} disabled={busy || adding}>{L("Fermer", "إغلاق", "Close")}</Button>
+          <Button variant="outline" onClick={() => onOpenChange(false)} disabled={adding}>{L("Fermer", "إغلاق", "Close")}</Button>
           {result ? (
             <>
               <label className="me-auto flex items-center gap-2 text-sm">

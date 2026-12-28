@@ -39,10 +39,55 @@ export function loadKatex(): Promise<any> {
 /** Le texte contient-il une formule ? */
 export const hasMath = (text: string | null | undefined) => !!text && /\$[^$]+\$|\\\(|\\\[/.test(text);
 
+// Intervalle « à la française » : ]a, b[ , ]a, b] , [a, b[ . Écrit tel quel, KaTeX prend
+// le « ] » d'ouverture pour une fermeture et espace mal le signe qui suit.
+const FR_INTERVAL_RE = /(^|[^\\a-zA-Z])(\]|\[)([^[\]{}$]*?,[^[\]{}$]*?)(\]|\[)/g;
+
+/** Corrige, avant le rendu, les fautes de LaTeX fréquentes dans les textes produits par l'IA :
+ *  parenthèse oubliée avant « \\} » ( « \\{(A, 2) ; (B, 3\\}} » ) et intervalles à la française. */
+export function normalizeLatex(latex: string): string {
+  return latex
+    .replace(/\(([^()\\]*?)\\\}\}/g, "($1)\\}")
+    .replace(/\(([^()\\]*?)\\\}/g, "($1)\\}")
+    .replace(FR_INTERVAL_RE, (all, pre: string, open: string, body: string, close: string) =>
+      open === "[" && close === "]" ? all : `${pre}\\left${open}${body}\\right${close}`,
+    );
+}
+
+/** Dernier recours si KaTeX refuse la formule : accolades en trop ou manquantes. */
+function balanceBraces(latex: string): string {
+  let depth = 0;
+  let out = "";
+  for (let i = 0; i < latex.length; i++) {
+    const c = latex[i];
+    if (c === "\\" && i + 1 < latex.length) {
+      out += c + latex[i + 1];
+      i++;
+      continue;
+    }
+    if (c === "{") depth++;
+    if (c === "}") {
+      if (depth === 0) continue; // accolade fermante orpheline : on l'enlève
+      depth--;
+    }
+    out += c;
+  }
+  return out + "}".repeat(depth);
+}
+
 /** Rendu d'une formule seule (aperçu de l'éditeur). */
 export function renderLatexToString(katex: any, latex: string, displayMode = false): string {
+  const opts = { displayMode, strict: "ignore", output: "htmlAndMathml" };
+  const src = normalizeLatex(latex);
+  for (const tex of [src, balanceBraces(src)]) {
+    try {
+      return katex.renderToString(tex, { ...opts, throwOnError: true });
+    } catch {
+      /* on essaie la version réparée, puis l'affichage d'erreur de KaTeX */
+    }
+  }
   try {
-    return katex.renderToString(latex, { displayMode, throwOnError: false, strict: "ignore", output: "htmlAndMathml" });
+    return katex.renderToString(latex, { ...opts, throwOnError: false });
   } catch {
     return latex;
   }

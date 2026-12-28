@@ -82,10 +82,18 @@ export interface ExamModelInfo {
   exercises: { title: string; type: AiExType; easy: number; medium: number; hard: number; summary: string }[];
 }
 
+/** demande d'analyse d'un exam modèle (étape d'une tâche suivie sur le serveur, voir lib/aiJobs) */
+export function examModelStep(files: ModelFile[], language: ExamLang, level: string, subject: string) {
+  return { language, level, subject, model: files.map(({ mime, data }) => ({ mime, data })) };
+}
+
+export function cleanModelInfo(m: Partial<ExamModelInfo> | null | undefined): ExamModelInfo {
+  return { title: m?.title || "", chapters: m?.chapters || [], exercises: (m?.exercises || []).slice(0, 8) };
+}
+
 export async function analyzeExamModel(files: ModelFile[], language: ExamLang, level: string, subject: string): Promise<ExamModelInfo> {
-  const r = await callTeacherAi<{ model: ExamModelInfo }>({ action: "exam_model", language, level, subject, model: files.map(({ mime, data }) => ({ mime, data })) });
-  const m = r.model || { title: "", chapters: [], exercises: [] };
-  return { title: m.title || "", chapters: m.chapters || [], exercises: (m.exercises || []).slice(0, 8) };
+  const r = await callTeacherAi<{ model: ExamModelInfo }>({ action: "exam_model", ...examModelStep(files, language, level, subject) });
+  return cleanModelInfo(r.model);
 }
 
 /** Lit un fichier choisi par le professeur : PDF tel quel (4 Mo au plus), photo réduite à 1600 px en JPEG */

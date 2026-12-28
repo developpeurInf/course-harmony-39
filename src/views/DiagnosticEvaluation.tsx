@@ -93,7 +93,8 @@ import { DiagnosticReportPrint } from "@/components/diagnostic/DiagnosticReportP
 import { DiagnosticReportTemplate3 } from "@/components/diagnostic/DiagnosticReportTemplate3";
 import { DiagnosticReportTemplate4 } from "@/components/diagnostic/DiagnosticReportTemplate4";
 import { DiagnosticAiPanel } from "@/components/diagnostic/DiagnosticAiPanel";
-import { emptyAnalysis, generateDiagnosticAnalysis } from "@/lib/diagnosticAi";
+import { collectDiagnostic, diagnosticSteps, emptyAnalysis } from "@/lib/diagnosticAi";
+import { useAiJob } from "@/lib/aiJobs";
 import { aiErrorMessage } from "@/lib/teacherAi";
 import type { PermissionKey } from "@/lib/permissions";
 
@@ -560,21 +561,10 @@ export const DiagnosticEvaluation: React.FC = () => {
     }
   };
   // Onglet 4 : rédaction directe des observations, propositions et appréciation par l'IA
-  const [quickAiBusy, setQuickAiBusy] = useState(false);
-  const quickGenerateTexts = async () => {
-    if (!classesForReport.length) {
-      toast.error(tx("Sélectionnez au moins une classe.", "اختر قسماً واحداً على الأقل.", "Select at least one class."));
-      return;
-    }
-    setQuickAiBusy(true);
-    try {
-      const rates = appData.config.taux_exercices || {};
-      const { analysis: got, failed } = await generateDiagnosticAnalysis({
-        config: appData.config,
-        classes: classesForReport,
-        lang,
-        exercises: langContent.exercices.map((e, i) => ({ title: e.titre, description: e.description, rate: rates[String(i)] ?? null })),
-      }, undefined, ["summary"]);
+  // (tâche suivie sur le serveur : elle continue si le professeur change d'onglet ou de page)
+  const quickJob = useAiJob("diagnostic", `quick:${lang}`, {
+    onFinish: (j) => {
+      const { analysis: got, failed } = collectDiagnostic(j.results || [], ["summary"]);
       if (failed.length) {
         toast.error(aiErrorMessage(failed[0].error, tx));
         return;
@@ -592,8 +582,24 @@ export const DiagnosticEvaluation: React.FC = () => {
         };
       });
       toast.success(tx("Textes rédigés : relisez-les et modifiez-les si besoin.", "تم تحرير النصوص: راجعها وعدّلها عند الحاجة.", "Texts written: review and edit them if needed."));
-    } finally {
-      setQuickAiBusy(false);
+    },
+  });
+  const quickAiBusy = quickJob.busy;
+  const quickGenerateTexts = async () => {
+    if (!classesForReport.length) {
+      toast.error(tx("Sélectionnez au moins une classe.", "اختر قسماً واحداً على الأقل.", "Select at least one class."));
+      return;
+    }
+    const rates = appData.config.taux_exercices || {};
+    try {
+      await quickJob.start(diagnosticSteps({
+        config: appData.config,
+        classes: classesForReport,
+        lang,
+        exercises: langContent.exercices.map((e, i) => ({ title: e.titre, description: e.description, rate: rates[String(i)] ?? null })),
+      }, ["summary"]));
+    } catch (e: any) {
+      toast.error(aiErrorMessage(String(e?.message || ""), tx));
     }
   };
   // Écrit ce qui reste en attente en quittant la page / l'application

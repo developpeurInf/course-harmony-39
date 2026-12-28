@@ -97,18 +97,7 @@ export async function generateDiagnosticAnalysis(
   onPart?: (part: DiagPart, status: "done" | "error", error?: string) => void,
   parts: DiagPart[] = DIAG_PARTS,
 ): Promise<{ analysis: Partial<DiagnosticAiAnalysis>; failed: { part: DiagPart; error: string }[] }> {
-  const body = {
-    action: "diagnostic",
-    language: req.lang,
-    context: { year: req.config.annee_scolaire, period: req.config.periode_diagnostic },
-    subject: req.config.matiere,
-    level: req.config.niveau || req.config.niveau_titre,
-    stats: anonymousStats(req.classes),
-    exercises: req.exercises,
-    exam_id: req.examId || undefined,
-    material_id: req.materialId || undefined,
-    text: req.notes || undefined,
-  };
+  const body = { action: "diagnostic", ...diagnosticBody(req) };
   const analysis: Partial<DiagnosticAiAnalysis> = {};
   const failed: { part: DiagPart; error: string }[] = [];
   await Promise.all(parts.map(async (part) => {
@@ -122,12 +111,51 @@ export async function generateDiagnosticAnalysis(
       onPart?.(part, "error", error);
     }
   }));
+  return { analysis: fixGroups(analysis), failed };
+}
+
+/** Demande envoyée à teacher-ai (sans l'action ni la partie) */
+export function diagnosticBody(req: DiagnosticAiRequest) {
+  return {
+    language: req.lang,
+    context: { year: req.config.annee_scolaire, period: req.config.periode_diagnostic },
+    subject: req.config.matiere,
+    level: req.config.niveau || req.config.niveau_titre,
+    stats: anonymousStats(req.classes),
+    exercises: req.exercises,
+    exam_id: req.examId || undefined,
+    material_id: req.materialId || undefined,
+    text: req.notes || undefined,
+  };
+}
+
+/** Étapes d'une tâche suivie sur le serveur (lib/aiJobs) : une par partie, faites en parallèle */
+export function diagnosticSteps(req: DiagnosticAiRequest, parts: DiagPart[]) {
+  const body = diagnosticBody(req);
+  return parts.map((part) => ({ ...body, part }));
+}
+
+/** Résultat d'une tâche : parties reçues, parties en échec, état de chaque partie */
+export function collectDiagnostic(results: ({ ok: boolean; data?: { analysis?: Partial<DiagnosticAiAnalysis> }; error?: string } | null)[], parts: DiagPart[]) {
+  const analysis: Partial<DiagnosticAiAnalysis> = {};
+  const failed: { part: DiagPart; error: string }[] = [];
+  const state: Partial<Record<DiagPart, "running" | "done" | "error">> = {};
+  parts.forEach((part, i) => {
+    const r = results[i];
+    if (!r) state[part] = "running";
+    else if (r.ok) { Object.assign(analysis, r.data?.analysis || {}); state[part] = "done"; }
+    else { failed.push({ part, error: r.error || "AI_ERROR" }); state[part] = "error"; }
+  });
+  return { analysis: fixGroups(analysis), failed, state };
+}
+
+function fixGroups(analysis: Partial<DiagnosticAiAnalysis>) {
   if (analysis.groups) {
     // Toujours 4 groupes dans l'ordre t1..t4
     const g = analysis.groups;
     analysis.groups = (["t1", "t2", "t3", "t4"] as BandKey[]).map((band) => g.find((x) => x.band === band) || { band, needs: "", support_type: "", activities: "" });
   }
-  return { analysis, failed };
+  return analysis;
 }
 
 export const MASTERY_LABEL: Record<DiagLang, Record<Mastery, string>> = {

@@ -58,6 +58,7 @@ const TopNav = () => {
       [path.startsWith("/dashboard"), tr("Tableau de bord", "لوحة القيادة", "Dashboard")],
       [path.includes("/students-activities"), tr("Suivi pédagogique et classement", "التتبع التربوي والترتيب", "Learning analytics & ranking")],
       [path.includes("/gradebook"), tr("Carnet de notes", "دفتر النقط", "Gradebook")],
+      [path.includes("/paper-exams"), tr("Exams sur papier", "الفروض الورقية", "Paper exams")],
       [path.includes("/lesson-log"), tr("Cahier de textes", "دفتر النصوص", "Lesson log")],
       [path.startsWith("/lesson-plans"), tr("Fiches pédagogiques", "الجذاذات", "Lesson plans")],
       [path.startsWith("/question-bank"), tr("Banque de questions", "بنك الأسئلة", "Question bank")],

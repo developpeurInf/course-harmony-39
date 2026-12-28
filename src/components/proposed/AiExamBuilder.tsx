@@ -10,21 +10,23 @@
  * rafraîchissement, dans un autre onglet ou sur un autre appareil, et chaque sujet généré est gardé
  * dans l'historique de la classe.
  */
-import { useEffect, useMemo, useState, type ReactNode } from "react";
-import { ChevronDown, FileText, FolderOpen, History, ImageIcon, Loader2, Minus, Plus, RefreshCw, ScanSearch, Sparkles, Trash2, Upload, X } from "lucide-react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { ChevronDown, FilePenLine, FileText, FolderOpen, History, ImageIcon, Loader2, Minus, Plus, RefreshCw, ScanSearch, Sparkles, Trash2, Upload, X } from "lucide-react";
+import { Link } from "@/lib/router";
 import { cn } from "@/lib/utils";
 import { Field, Section, Segmented, Tag, btn, inputCls, textareaCls } from "@/components/page/PageKit";
 import { toast } from "sonner";
 import { useLanguage } from "@/contexts/LanguageContext";
-import { accessStore } from "@/contexts/AccessContext";
+import { accessStore, useAccess } from "@/contexts/AccessContext";
 import { MathText } from "@/components/math/MathContent";
 import { AiProgress, useElapsed } from "@/components/ai/AiProgress";
 import { aiErrorMessage } from "@/lib/teacherAi";
+import { deleteAiJob, fetchAiJobPayload, useAiJob, waitMessage, type AiJob } from "@/lib/aiJobs";
 import { currentSchoolYear } from "@/lib/proposed/examGen";
 import { LEVELS, SUBJECTS, type LevelKey, type SubjectKey } from "@/lib/proposed/catalog";
 import type { NumberedChapter } from "@/lib/proposed/order";
 import {
-  analyzeExamModel, defaultLines, deleteExamJob, fetchExamJob, fetchPdfBase64, finalScore, fitToSpec, generateAiExam, listExamJobs, minTotal, openAiExam,
+  cleanModelInfo, defaultLines, examModelStep, deleteExamJob, fetchExamJob, fetchPdfBase64, finalScore, fitToSpec, generateAiExam, listExamJobs, minTotal, openAiExam,
   readModelFile, rescalePoints, resumeExamJob, saveExamJob, startExamJob,
   type AiExSpec, type AiExType, type AiExercise, type ExamHeader, type ExamJob, type ExamJobSetup, type ExamLang, type ExamModelInfo, type ModelFile,
 } from "@/lib/proposed/aiExam";
@@ -58,6 +60,7 @@ function load<T>(k: string): T | null { try { const v = localStorage.getItem(k);
 function save(k: string, v: unknown) { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* stockage plein */ } }
 
 export function AiExamBuilder({ level, subject, chapters, teacher, school, roomName, roomId }: Props) {
+  const canGrade = useAccess().can("gradebook.manage");
   const { language } = useLanguage();
   const L = (v: [string, string, string]) => (language === "ar" ? v[1] : language === "en" ? v[2] : v[0]);
   const tr = (fr: string, ar: string, en: string) => L([fr, ar, en]);
@@ -86,16 +89,12 @@ export function AiExamBuilder({ level, subject, chapters, teacher, school, roomN
   const [editScale, setEditScale] = useState(true);
   useEffect(() => { save("aiExam:layout", layout); }, [layout]);
   const [startedAt, setStartedAt] = useState<number | null>(null);
-  const [waitNote, setWaitNote] = useState<string | null>(null);
   const [finishing, setFinishing] = useState(false);
   const [redoing, setRedoing] = useState<number | null>(null);
   // Exam modèle (non mémorisé : fichiers trop lourds pour le stockage du navigateur)
   const [modelFiles, setModelFiles] = useState<ModelFile[]>([]);
   const [modelInfo, setModelInfo] = useState<ExamModelInfo | null>(null);
-  const [modelBusy, setModelBusy] = useState(false);
-  const [modelStartedAt, setModelStartedAt] = useState<number | null>(null);
   const elapsed = useElapsed(startedAt);
-  const modelElapsed = useElapsed(modelStartedAt);
   // génération suivie sur le serveur, sujet affiché (pour enregistrer les retouches) et historique de la classe
   const [jobId, setJobId] = useState<string | null>(null);
   const [job, setJob] = useState<ExamJob | null>(null);
@@ -120,6 +119,7 @@ export function AiExamBuilder({ level, subject, chapters, teacher, school, roomN
     if (s?.exercises?.length) { setPicked(s.chapters); setSpecs(s.specs); setLang(s.lang); setExercises(s.exercises); setCustom(s.custom || []); setLines(s.lines || []); }
     else { setPicked([]); setSpecs(DEFAULT_SPECS); setExercises(null); setCustom([]); setLines([]); }
     setActive(null); setJobId(null); setJob(null); setStartedAt(null);
+    setModelFiles([]); setModelInfo(null);
     if (!level || !subject) { setHistory([]); return; }
     // côté serveur : une génération en cours (lancée ici ou sur un autre appareil) ou un sujet plus récent
     let gone = false;
@@ -314,48 +314,57 @@ export function AiExamBuilder({ level, subject, chapters, teacher, school, roomN
     const next = pdf ? [pdf] : [...modelFiles, ...out];
     if (pdf && modelFiles.length + out.length > 1) toast.info(tr("Un PDF ou des photos : seul le PDF est gardé.", "PDF أو صور: تم الاحتفاظ بملف PDF فقط.", "A PDF or photos: only the PDF is kept."));
     if (next.reduce((a, m) => a + m.data.length, 0) > 9_000_000) { toast.error(tr("Fichiers trop lourds (6 Mo au plus en tout).", "الملفات ثقيلة جدا.", "Files too large (6 MB max in total).")); return; }
-    setModelFiles(next); setModelInfo(null);
+    setModelFiles(next); setModelInfo(null); forgetModel();
   };
   const removeModel = (k?: number) => {
     const next = k === undefined ? [] : modelFiles.filter((_, j) => j !== k);
-    setModelFiles(next); setModelInfo(null);
+    setModelFiles(next); setModelInfo(null); forgetModel();
     if (!next.length) setSpecs((s) => s.map((x) => ({ ...x, model: null })));
   };
+  // Analyse du modèle : tâche suivie sur le serveur (même avancement après un changement de page,
+  // un rafraîchissement ou sur un autre appareil). Le fichier est gardé avec la tâche, si bien que
+  // le modèle analysé est retrouvé tel quel au retour sur la page.
+  const applyModel = async (j: AiJob<{ model: ExamModelInfo }, { names: string[] }>, restored: boolean) => {
+    const r = j.results?.[0];
+    if (!r?.ok) { if (!restored) toast.error(aiErrorMessage(r?.error || j.error || "AI_ERROR", tr)); return; }
+    const info = cleanModelInfo(r.data?.model);
+    if (!info.exercises.length) {
+      if (!restored) toast.error(tr("Aucun exercice trouvé dans ce fichier. Vérifiez qu'il s'agit bien d'un exam lisible.", "لم يتم العثور على أي تمرين في هذا الملف.", "No exercise found in this file."));
+      return;
+    }
+    const payload = await fetchAiJobPayload(j.id).catch(() => null);
+    const files: ModelFile[] = (payload?.steps?.[0]?.model || []).map((m: { mime: string; data: string }, k: number) => ({ name: j.meta?.names?.[k] || `page-${k + 1}`, mime: m.mime, data: m.data }));
+    if (files.length) setModelFiles(files);
+    setModelInfo(info);
+    modelJobId.current = j.id;
+    if (restored) return;
+    // le tableau des exercices reprend le modèle ; le professeur peut ensuite tout modifier
+    setSpecs(info.exercises.map((e, i) => ({ type: e.type, easy: e.easy, medium: e.medium, hard: e.hard, chapters: [], points: null, model: i })));
+    toast.success(tr(`${info.exercises.length} exercice(s) repris du modèle. Ajustez le nombre de questions ou le type si besoin.`, `تم استخراج ${info.exercises.length} تمرين من النموذج.`, `${info.exercises.length} exercise(s) taken from the model.`));
+  };
+  const modelJob = useAiJob<{ model: ExamModelInfo }, { names: string[] }>("exam_model", level && subject ? scope : "", {
+    onFinish: (j, restored) => void applyModel(j, restored), restoreDone: "always", maxAgeMs: 24 * 3600 * 1000,
+  });
+  const modelJobId = useRef<string | null>(null);
+  const modelBusy = modelJob.busy;
+  const modelElapsed = useElapsed(modelJob.startedAt);
+  /** un nouveau modèle remplace l'ancien : l'ancienne analyse n'est plus proposée au retour */
+  const forgetModel = () => { if (modelJobId.current) { void deleteAiJob(modelJobId.current).catch(() => undefined); modelJobId.current = null; } };
   const analyzeModel = async () => {
     if (!hasModel || modelBusy || busy) return;
     if (!accessStore.guard("ai.exam_generator")) return;
-    setModelBusy(true); setWaitNote(null); setModelStartedAt(Date.now());
+    forgetModel();
     try {
-      let info: ExamModelInfo | null = null;
-      for (let round = 0; round < 3 && !info; round++) {
-        try { info = await analyzeExamModel(modelFiles, lang, levelOf(lang), subjectOf(lang)); }
-        catch (e: any) {
-          const code = String(e?.message || "");
-          if (round === 2 || (code !== "AI_BUSY" && code !== "AI_TIMEOUT")) throw e;
-          const ms = Math.min(65000, Math.max(Number(e?.retryAfterMs) || 0, 12000));
-          for (let left = Math.ceil(ms / 1000); left > 0; left--) {
-            setWaitNote(tr(`Limite de demandes à l'IA atteinte. Nouvel essai automatique dans ${left} s.`, `تم بلوغ حد الطلبات. محاولة جديدة بعد ${left} ث.`, `AI request limit reached. Retrying in ${left} s.`));
-            await new Promise((r) => setTimeout(r, 1000));
-          }
-          setWaitNote(null);
-        }
-      }
-      if (!info?.exercises.length) { toast.error(tr("Aucun exercice trouvé dans ce fichier. Vérifiez qu'il s'agit bien d'un exam lisible.", "لم يتم العثور على أي تمرين في هذا الملف.", "No exercise found in this file.")); return; }
-      setModelInfo(info);
-      // le tableau des exercices reprend le modèle ; le professeur peut ensuite tout modifier
-      setSpecs(info.exercises.map((e, i) => ({ type: e.type, easy: e.easy, medium: e.medium, hard: e.hard, chapters: [], points: null, model: i })));
-      toast.success(tr(`${info.exercises.length} exercice(s) repris du modèle. Ajustez le nombre de questions ou le type si besoin.`, `تم استخراج ${info.exercises.length} تمرين من النموذج.`, `${info.exercises.length} exercise(s) taken from the model.`));
+      await modelJob.start([examModelStep(modelFiles, lang, levelOf(lang), subjectOf(lang))], { meta: { names: modelFiles.map((m) => m.name) }, keepPayload: true });
     } catch (e: any) {
       toast.error(aiErrorMessage(String(e?.message || ""), tr));
-    } finally {
-      setModelBusy(false); setWaitNote(null); setModelStartedAt(null);
     }
   };
 
   const generate = async () => {
     if (busy || invalid) return;
     if (!accessStore.guard("ai.exam_generator")) return;
-    setStartedAt(Date.now()); setFinishing(false); setWaitNote(null); setJob(null);
+    setStartedAt(Date.now()); setFinishing(false); setJob(null);
     try {
       const req = await request();
       const setup: ExamJobSetup = {
@@ -504,7 +513,7 @@ export function AiExamBuilder({ level, subject, chapters, teacher, school, roomN
                       { at: 30, label: tr("Repérage des exercices", "تحديد التمارين", "Finding the exercises") },
                       { at: 65, label: tr("Types et nombre de questions", "الأنواع وعدد الأسئلة", "Types and number of questions") },
                     ]}
-                    note={waitNote || undefined} />
+                    note={waitMessage(modelJob.waitLeft, tr) || tr("Vous pouvez changer de page : l'analyse continue et vous la retrouverez ici.", "يمكنك تغيير الصفحة: يستمر التحليل وستجده هنا.", "You can leave the page: the analysis continues and will be here when you come back.")} />
                 </div>
               )}
               {modelInfo && (
@@ -916,6 +925,9 @@ export function AiExamBuilder({ level, subject, chapters, teacher, school, roomN
                   <div className="flex shrink-0 items-center gap-1.5">
                     {!running && (j.exercises || []).some(Boolean) && (
                       <button type="button" onClick={() => openFromHistory(j)} disabled={busy} className={cn(btn.secondary, "h-8 gap-1 px-2.5 text-xs")}><FolderOpen className="h-3.5 w-3.5" />{tr("Ouvrir", "فتح", "Open")}</button>
+                    )}
+                    {roomId && canGrade && !running && (j.exercises || []).some(Boolean) && (
+                      <Link to={`/rooms/${roomId}/paper-exams?from=${j.id}`} className={cn(btn.secondary, "h-8 gap-1 px-2.5 text-xs")}><FilePenLine className="h-3.5 w-3.5" />{tr("Noter les copies", "تنقيط الأوراق", "Mark papers")}</Link>
                     )}
                     {!running && (
                       <button type="button" onClick={() => void removeFromHistory(j)} aria-label={tr("Supprimer de l'historique", "حذف من السجل", "Delete from history")} className={cn(btn.icon, "hover:text-destructive")}><Trash2 className="h-4 w-4" /></button>

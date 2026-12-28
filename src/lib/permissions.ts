@@ -66,6 +66,7 @@ export type PermissionKey =
   | "quiz.live"
   | "ai.quiz_generator"
   | "ai.exam_generator"
+  | "ai.exam_report"
   | "ai.omr"
   | "quiz.results_export"
   | "diagnostic.use"
@@ -230,6 +231,7 @@ export const PERMISSION_LABELS: Record<string, { module: string; fr: string; ar:
   "student.appreciations": { module: "followUp", fr: "Appréciations des bulletins", ar: "ملاحظات النشرات", en: "Report card comments" },
   "reports.parent_report": { module: "followUp", fr: "Bilan par élève pour les parents", ar: "حصيلة التلميذ للآباء", en: "Student report for parents" },
   "gradebook.manage": { module: "gradebook", fr: "Carnet de notes et export Massar", ar: "دفتر النقط والتصدير إلى مسار", en: "Gradebook and Massar export" },
+  "ai.exam_report": { module: "gradebook", fr: "Rapport d'un devoir sur papier avec l'IA", ar: "تقرير الفرض الورقي بالذكاء الاصطناعي", en: "Paper exam report with AI" },
   "pdf.use": { module: "pdfEditor", fr: "Ouvrir l'éditeur PDF (lire, télécharger, mode tableau)", ar: "فتح محرر PDF (قراءة، تحميل، وضع السبورة)", en: "Open the PDF editor (read, download, board mode)" },
   "pdf.annotate": { module: "pdfEditor", fr: "Annoter un PDF (surligner, dessiner, notes)", ar: "التعليق على PDF (تظليل، رسم، ملاحظات)", en: "Annotate a PDF (highlight, draw, notes)" },
   "pdf.edit": { module: "pdfEditor", fr: "Modifier le texte, insérer images et signatures, formulaires", ar: "تعديل النص وإدراج الصور والتوقيعات والنماذج", en: "Edit text, insert images and signatures, forms" },

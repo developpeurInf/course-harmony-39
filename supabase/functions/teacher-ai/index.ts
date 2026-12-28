@@ -10,6 +10,9 @@
 //                          exam modèle (body.model), exercices semblables au modèle, valeurs changées
 //   action "exam_model"  → analyse d'un exam modèle (PDF ou photos) : exercices, types, nombre de questions
 //   action "exam_job_start" / "exam_job_resume" → même génération d'exam, suivie dans la table ai_exam_jobs
+//   action "job_start" / "job_resume" → n'importe quelle action ci-dessus en tâche de fond (table ai_jobs)
+//   action "exam_report" → rapport d'un devoir passé sur papier : appréciation, difficultés par question,
+//                          plan de remédiation (statistiques anonymes, aucun nom d'élève)
 //   action "diagnostic"  → analyse d'une évaluation diagnostique : constats, propositions, analyse par
 //                          ressource, besoins par groupe et plan de remédiation (statistiques
 //                          anonymes + test de l'appli ou document ; aucun nom d'élève n'est envoyé)
@@ -39,7 +42,7 @@ const corsHeaders = {
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, "Content-Type": "application/json" } });
 
-const DAILY_LIMIT = { quiz: 40, lesson_plan: 40, course_parts: 60, exam_model: 40, omr: 400, diagnostic: 120, remediation: 6, exam: 40 } as const; // diagnostic : 4 parties par analyse
+const DAILY_LIMIT = { quiz: 40, lesson_plan: 40, course_parts: 60, exam_model: 40, omr: 400, diagnostic: 120, remediation: 6, exam: 40, exam_report: 30 } as const; // diagnostic : 4 parties par analyse
 const MAX_TEXT = 60000;
 const MAX_FILE_BYTES = 20 * 1024 * 1024;
 const LANG = { ar: "Arabic (Modern Standard Arabic, as used in Moroccan schools)", fr: "French", en: "English" } as const;
@@ -196,6 +199,37 @@ const DIAG_SCHEMA = {
         },
       },
     },
+  },
+};
+
+const strList = { type: "array", items: { type: "string" } };
+const REPORT_SCHEMA = {
+  type: "object",
+  additionalProperties: false,
+  required: ["summary", "remarks", "strengths", "difficulties", "plan", "recommendations"],
+  properties: {
+    summary: { type: "string" },
+    remarks: strList,
+    strengths: strList,
+    difficulties: {
+      type: "array",
+      items: {
+        type: "object",
+        additionalProperties: false,
+        required: ["question", "errors", "cause", "remediation"],
+        properties: { question: { type: "string" }, errors: { type: "string" }, cause: { type: "string" }, remediation: { type: "string" } },
+      },
+    },
+    plan: {
+      type: "array",
+      items: {
+        type: "object",
+        additionalProperties: false,
+        required: ["period", "content", "target", "activities", "indicators"],
+        properties: { period: { type: "string" }, content: { type: "string" }, target: { type: "string" }, activities: { type: "string" }, indicators: { type: "string" } },
+      },
+    },
+    recommendations: strList,
   },
 };
 
@@ -855,6 +889,31 @@ Deno.serve(async (req) => {
     if (!uid) return json({ error: "NOT_AUTHENTICATED" }, 401);
     const { data: prof } = await admin.from("profiles").select("role").eq("id", uid).maybeSingle();
     const body = await req.json();
+    const ctx: Ctx = { admin, caller, uid, role: prof?.role, provider, apiKey };
+    if (body?.action === "job_start") return await aiJobStart(ctx, body);
+    if (body?.action === "job_resume") return await aiJobResume(ctx, body);
+    return await handleAction(ctx, body, deadline);
+  } catch (error) {
+    return errorResponse(error);
+  }
+});
+
+type Ctx = { admin: any; caller: any; uid: string; role?: string; provider: string; apiKey: string };
+
+function errorResponse(error: unknown) {
+  console.error(error);
+  if (error instanceof AiError && error.status === 504) return json({ error: "AI_TIMEOUT" }, 504);
+  if (error instanceof AiError && error.code === "AI_QUOTA") return json({ error: "AI_QUOTA", detail: String(error.message).slice(0, 300) }, 429);
+  if (error instanceof AiError && (error.status === 429 || error.status === 503 || error.status === 529)) return json({ error: "AI_BUSY", retry_after_ms: error.retryAfterMs ?? null, detail: String(error.message).slice(0, 300) }, 503);
+  if (error instanceof AiError) return json({ error: "AI_ERROR", status: error.status, detail: String((error as Error).message).slice(0, 300) }, 502);
+  return json({ error: String((error as Error)?.message || error) }, 500);
+}
+
+/** Traite une action (appel direct, ou une étape d'une tâche suivie dans ai_jobs) */
+async function handleAction(ctx: Ctx, body: any, deadline: number): Promise<Response> {
+  const { admin, caller, uid, provider, apiKey } = ctx;
+  const prof = { role: ctx.role };
+  try {
     if (body?.action === "remediation") {
       if (prof?.role !== "student") return json({ error: "STUDENTS_ONLY" }, 403);
       // Fonction accordée par l'offre du professeur de l'élève (absente avant migration : autorisée)
@@ -870,10 +929,10 @@ Deno.serve(async (req) => {
 
     if (body?.material_id && body?.action === "omr") delete body.material_id;
     const action = body?.action;
-    if (action !== "quiz" && action !== "lesson_plan" && action !== "course_parts" && action !== "omr" && action !== "diagnostic") return json({ error: "INVALID_ACTION" }, 400);
+    if (action !== "quiz" && action !== "lesson_plan" && action !== "course_parts" && action !== "omr" && action !== "diagnostic" && action !== "exam_report") return json({ error: "INVALID_ACTION" }, 400);
     const language: "ar" | "fr" | "en" = body?.language === "ar" ? "ar" : body?.language === "en" && action === "diagnostic" ? "en" : "fr";
 
-    const perm = action === "quiz" ? "ai.quiz_generator" : action === "omr" ? "ai.omr" : action === "diagnostic" ? "ai.diagnostic" : "ai.lesson_plan"; // course_parts : fiches
+    const perm = action === "quiz" ? "ai.quiz_generator" : action === "omr" ? "ai.omr" : action === "diagnostic" ? "ai.diagnostic" : action === "exam_report" ? "ai.exam_report" : "ai.lesson_plan"; // course_parts : fiches
     const { data: allowed, error: permErr } = await caller.rpc("has_permission", { p_key: perm });
     if (!permErr && allowed === false) return json({ error: "PERMISSION_DENIED" }, 403);
 
@@ -1022,6 +1081,31 @@ Deno.serve(async (req) => {
         (content.length ? "\n\nThe attached document is the diagnostic test or the related course." : "") +
         (DIAG_PARTS[String(body?.part || "")] ? `\n\nWrite ONLY these fields now: ${DIAG_PARTS[String(body.part)].join(", ")}. Be concise.` : "");
       schema = DIAG_SCHEMA;
+    } else if (action === "exam_report") {
+      // Devoir passé sur papier : résultats calculés par l'appli (aucun nom d'élève)
+      const num = (x: unknown) => (x === null || x === undefined || x === "" || !Number.isFinite(Number(x)) ? null : Number(x));
+      const questions = (Array.isArray(body?.questions) ? body.questions : []).slice(0, 60).map((q: any) => ({
+        label: clipS(q?.label, 30), text: clipS(q?.text, 600), points: num(q?.points), success_pct: num(q?.success_pct), zero_count: num(q?.zero_count),
+      }));
+      const stats = JSON.stringify(body?.stats ?? {}).slice(0, 8000);
+      if (!num(body?.stats?.graded)) return json({ error: "NO_SOURCE" }, 400);
+      prompt =
+        `Write, in ${LANG[language]}, the teacher's report on a written test taken on paper by a class of the Moroccan education system. ` +
+        `Subject: ${clipS(body?.subject, 80) || "unspecified"}. Level: ${clipS(body?.level, 120) || "unspecified"}. Test: ${clipS(body?.exam?.title, 200)}. ` +
+        "Use only the figures below; do not invent any number, topic or student. Marks are out of 20; success_pct is the share of the available points obtained by the class on a question. " +
+        "summary: 2–3 sentences assessing the class results (mean, pass rate, spread, absences if any). " +
+        "remarks: 3 to 5 remarks that explain the figures to a reader who was not in class: what the gap between mean and median shows, how spread out the marks are, which group of students needs support first, what the absences change; each remark cites the figure it explains and does not repeat the summary. " +
+        "strengths: 1 to 3 short points on what is acquired (questions with a success rate of 70 % or more); empty array if there is none. " +
+        "difficulties: the least successful questions, below 60 %, at most 5, hardest first; empty array if there is none. question: its label exactly as given followed by the skill assessed when the question text shows it; " +
+        "errors: the errors observed by the teacher when the notes mention them, otherwise the usual errors on this kind of question, worded as probable and not as observed; cause: the likely reason for these errors (missing prerequisite, confusion between two notions, calculation, reading of the question, lack of time), worded as probable unless the notes state it; remediation: one concrete targeted activity. " +
+        "plan: 2 to 4 rows of a remediation plan over the next sessions (period, content, target group such as students below 8/20, activities, measurable success indicator). " +
+        "recommendations: 2 to 4 short practical points for the teacher. " +
+        (questions.length ? "" : "There is no per-question detail: difficulties must be an empty array, and the plan stays general. ") +
+        "Keep every string short (at most 2 sentences), in the sober tone of a school report. Do NOT use LaTeX: write mathematics in plain Unicode (x², √x, ≤, ≥, π, f(x))." +
+        `\n\n<class_statistics>\n${stats}\n</class_statistics>` +
+        (questions.length ? `\n\n<questions>\n${questions.map((q: any) => JSON.stringify(q)).join("\n")}\n</questions>` : "") +
+        (body?.notes ? `\n\n<teacher_notes>\n${String(body.notes).slice(0, 3000)}\n</teacher_notes>` : "");
+      schema = REPORT_SCHEMA;
     } else if (action === "course_parts") {
       if (!courseList.length && !content.length && !text) return json({ error: "NO_SOURCE" }, 400);
       prompt =
@@ -1082,13 +1166,108 @@ Deno.serve(async (req) => {
       output_tokens: result.usage.output_tokens,
     }).then(() => undefined, () => undefined);
 
-    return json(action === "quiz" ? { quiz: parsed } : action === "omr" ? { sheet: parsed } : action === "diagnostic" ? { analysis: parsed } : action === "course_parts" ? { parts: parsed.parts || [] } : { plan: parsed });
+    return json(action === "quiz" ? { quiz: parsed } : action === "omr" ? { sheet: parsed } : action === "diagnostic" ? { analysis: parsed } : action === "exam_report" ? { report: parsed } : action === "course_parts" ? { parts: parsed.parts || [] } : { plan: parsed });
   } catch (error) {
-    console.error(error);
-    if (error instanceof AiError && error.status === 504) return json({ error: "AI_TIMEOUT" }, 504);
-    if (error instanceof AiError && error.code === "AI_QUOTA") return json({ error: "AI_QUOTA", detail: String(error.message).slice(0, 300) }, 429);
-    if (error instanceof AiError && (error.status === 429 || error.status === 503 || error.status === 529)) return json({ error: "AI_BUSY", retry_after_ms: error.retryAfterMs ?? null, detail: String(error.message).slice(0, 300) }, 503);
-    if (error instanceof AiError) return json({ error: "AI_ERROR", status: error.status, detail: String((error as Error).message).slice(0, 300) }, 502);
-    return json({ error: String((error as Error)?.message || error) }, 500);
+    return errorResponse(error);
   }
-});
+}
+
+// ---- Tâches suivies sur le serveur (table ai_jobs) ----
+// Tous les traitements IA de l'appli (analyse d'exam modèle, fiches, quiz, diagnostic, lecture de
+// QCM papier, remédiation) peuvent tourner ici en tâche de fond : l'appli lit l'avancement dans la
+// table, si bien qu'un rafraîchissement, un changement de page ou d'appareil ne fait rien perdre.
+// Une tâche = une ou plusieurs étapes (par ex. les parties d'une analyse diagnostique), chacune étant
+// une demande ordinaire à cette fonction. La limite par minute de l'IA met la tâche en attente
+// (status waiting, retry_at) ; l'appli demande la reprise (job_resume) une fois le délai passé.
+const AI_JOB_KINDS = new Set(["quiz", "lesson_plan", "course_parts", "diagnostic", "remediation", "exam_model", "omr", "exam_report"]);
+const AI_JOB_MAX_TRIES = 3;
+const AI_JOB_STALE_MS = 170_000;
+
+async function aiJobStart(ctx: Ctx, body: any) {
+  const kind = String(body?.kind || "");
+  if (!AI_JOB_KINDS.has(kind)) return json({ error: "INVALID_ACTION" }, 400);
+  const steps: any[] = (Array.isArray(body?.steps) ? body.steps : []).slice(0, 12);
+  if (!steps.length) return json({ error: "NO_SOURCE" }, 400);
+  if (JSON.stringify(steps).length > 12_000_000) return json({ error: "MATERIAL_TOO_LARGE" }, 413);
+  const parallel = Math.min(6, Math.max(1, Math.floor(Number(body?.parallel) || 1)));
+  const { data: job, error } = await ctx.admin.from("ai_jobs").insert({
+    user_id: ctx.uid, kind, scope: String(body?.scope || "").slice(0, 200), status: "running", total: steps.length,
+    meta: body?.meta ?? null, payload: { steps, parallel, keep: body?.keep_payload === true },
+    results: steps.map(() => null), tries: steps.map(() => 0),
+  }).select("id").single();
+  if (error || !job) { console.error("teacher-ai ai_jobs:", error); return json({ error: "JOB_UNAVAILABLE" }, 503); }
+  background(runAiJob(ctx, job.id));
+  return json({ job_id: job.id });
+}
+
+async function aiJobResume(ctx: Ctx, body: any) {
+  const id = String(body?.job_id || "");
+  const { data: job } = await ctx.admin.from("ai_jobs").select("id, user_id, status, retry_at, updated_at").eq("id", id).maybeSingle();
+  if (!job || job.user_id !== ctx.uid) return json({ error: "ACCESS_DENIED" }, 403);
+  const now = Date.now();
+  const due = job.status === "waiting" && (!job.retry_at || Date.parse(job.retry_at) <= now + 1500);
+  const stale = job.status === "running" && Date.parse(job.updated_at) < now - AI_JOB_STALE_MS;
+  if (!due && !stale) return json({ status: job.status });
+  // Une seule reprise à la fois, même si plusieurs onglets ou appareils la demandent
+  const { data: claimed } = await ctx.admin.from("ai_jobs").update({ status: "running", updated_at: new Date().toISOString() })
+    .eq("id", id).eq("status", job.status).eq("updated_at", job.updated_at).select("id").maybeSingle();
+  if (!claimed) return json({ status: "running" });
+  background(runAiJob(ctx, id));
+  return json({ status: "running" });
+}
+
+async function runAiJob(ctx: Ctx, id: string) {
+  const { admin } = ctx;
+  const started = Date.now();
+  const deadline = started + Number(Deno.env.get("AI_TIME_BUDGET_MS") || 135000);
+  try {
+    const { data: job } = await admin.from("ai_jobs").select("kind, payload, results, tries").eq("id", id).maybeSingle();
+    if (!job?.payload?.steps) return;
+    const steps: any[] = job.payload.steps;
+    const results: any[] = steps.map((_, i) => (Array.isArray(job.results) ? job.results[i] ?? null : null));
+    const tries: number[] = steps.map((_, i) => (Array.isArray(job.tries) ? Number(job.tries[i]) || 0 : 0));
+    const todo = results.map((r, i) => (r ? -1 : i)).filter((i) => i >= 0);
+    let waitMs = 0;
+    let chain = Promise.resolve();
+    const save = () => {
+      const snap = { results: results.slice(), tries: tries.slice(), updated_at: new Date().toISOString() };
+      chain = chain.then(() => admin.from("ai_jobs").update(snap).eq("id", id)).then(() => undefined, () => undefined);
+      return chain;
+    };
+    let next = 0;
+    const worker = async () => {
+      while (next < todo.length) {
+        // pas assez de temps pour une étape de plus : elle sera faite à la reprise
+        if (deadline - Date.now() < 45_000) return;
+        const i = todo[next++];
+        let res: Response;
+        try { res = await handleAction(ctx, { ...steps[i], action: job.kind }, deadline); }
+        catch (e) { res = errorResponse(e); }
+        const data = await res.json().catch(() => ({ error: "AI_ERROR" }));
+        tries[i]++;
+        if (res.ok && !data?.error) results[i] = { ok: true, data };
+        else if ((data?.error === "AI_BUSY" || data?.error === "AI_TIMEOUT") && tries[i] < AI_JOB_MAX_TRIES) {
+          waitMs = Math.max(waitMs, Math.min(65000, Math.max(12000, Number(data?.retry_after_ms) || 0)));
+        } else results[i] = { ok: false, error: String(data?.error || "AI_ERROR") };
+        await save();
+      }
+    };
+    await Promise.all(Array.from({ length: Math.min(job.payload.parallel || 1, Math.max(1, todo.length)) }, worker));
+    await chain;
+    const now = new Date();
+    const left = results.filter((r) => !r).length;
+    const patch: Record<string, unknown> = { results, tries, updated_at: now.toISOString() };
+    if (left) Object.assign(patch, { status: "waiting", retry_at: new Date(now.getTime() + waitMs).toISOString(), error: waitMs ? "AI_BUSY" : null });
+    else {
+      const ok = results.some((r) => r?.ok);
+      Object.assign(patch, {
+        status: ok ? "done" : "failed", error: ok ? null : results[0]?.error || "AI_ERROR", finished_at: now.toISOString(),
+        ...(job.payload.keep ? {} : { payload: null }),
+      });
+    }
+    await admin.from("ai_jobs").update(patch).eq("id", id);
+  } catch (e) {
+    console.error("teacher-ai ai_job:", e);
+    await admin.from("ai_jobs").update({ status: "waiting", retry_at: new Date(Date.now() + 15000).toISOString(), updated_at: new Date().toISOString() }).eq("id", id).then(() => undefined, () => undefined);
+  }
+}

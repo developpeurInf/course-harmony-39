@@ -25,7 +25,8 @@ import { getReportBranding } from "@/lib/reportBranding";
 import { loadKatex } from "@/lib/mathRender";
 import { buildLessonPlanHtml, readPlanHeader } from "@/lib/lessonPlanPrint";
 import { openPrintable } from "@/lib/appreciations";
-import { aiErrorMessage, callTeacherAiRetry, loadAiMaterials, type CoursePart, type LessonPlan } from "@/lib/teacherAi";
+import { aiErrorMessage, loadAiMaterials, type CoursePart, type LessonPlan } from "@/lib/teacherAi";
+import { useAiJob, waitMessage, type AiJob } from "@/lib/aiJobs";
 import { Segmented } from "@/components/page/PageKit";
 import { LEVELS, SUBJECTS, guessFromRoom } from "@/lib/proposed/catalog";
 import type { CourseMaterialLike } from "@/lib/courseMedia";
@@ -64,19 +65,13 @@ const LessonPlans = () => {
   const [pickedParts, setPickedParts] = useState<string[]>([]);
   const [manualParts, setManualParts] = useState<string[]>([]);
   const [manualInput, setManualInput] = useState("");
-  const [partsBusy, setPartsBusy] = useState(false);
   const [useDocs, setUseDocs] = useState(true);
-  const [waitNote, setWaitNote] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
   const [plan, setPlan] = useState<LessonPlan | null>(null);
   const [planId, setPlanId] = useState<string | null>(null);
   const [saved, setSaved] = useState<Saved[]>([]);
   const [missing, setMissing] = useState(false);
   const [saving, setSaving] = useState(false);
   const [preview, setPreview] = useState<string | null>(null);
-  // Avancement affiché pendant la rédaction (estimé d'après le temps écoulé : l'IA répond en une fois)
-  const [startedAt, setStartedAt] = useState<number | null>(null);
-  const elapsed = useElapsed(startedAt);
   const [finishing, setFinishing] = useState(false);
 
   const myRooms = useMemo(() => rooms.filter((r) => r.professor_id === user?.id && !r.archived_at).sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true })), [rooms, user?.id]);
@@ -140,26 +135,29 @@ const LessonPlans = () => {
     setManualParts((l) => (l.includes(v) ? l : [...l, v]));
     setManualInput("");
   };
-  const onWait = (left: number | null) => setWaitNote(left === null ? null : tr(
-    `Limite de demandes à l'IA atteinte (offre gratuite). Nouvel essai automatique dans ${left} s.`,
-    `تم بلوغ حد الطلبات إلى الذكاء الاصطناعي. محاولة جديدة تلقائياً بعد ${left} ث.`,
-    `AI request limit reached. Retrying automatically in ${left} s.`,
-  ));
   const coursePayload = () => chosen.map((c) => ({ title: c.title, description: plain(c.description).slice(0, 400) }));
 
+  // Parties proposées et fiche : tâches suivies sur le serveur. Le professeur peut changer de page,
+  // rafraîchir ou ouvrir l'appli sur un autre appareil : il retrouve l'avancement puis le résultat.
+  type PartsMeta = { roomId: string; courseIds: string[] };
+  const partsJob = useAiJob<{ parts: CoursePart[] }, PartsMeta>("course_parts", roomId ? `room:${roomId}` : "", {
+    onFinish: (j, restored) => {
+      const r = j.results?.[0];
+      if (!r?.ok) { if (!restored) toast.error(aiErrorMessage(r?.error || j.error || "AI_ERROR", tr)); return; }
+      const list = (r.data?.parts || []).filter((p) => p?.title?.trim());
+      if (restored && j.meta?.courseIds?.length) setCourseIds(j.meta.courseIds);
+      setScope("parts"); setAiParts(list); setPickedParts([]);
+      if (!list.length && !restored) toast.error(tr("Aucune partie trouvée. Saisissez-les à la main.", "لم يتم العثور على أجزاء. أدخلها يدوياً.", "No parts found. Type them yourself."));
+    },
+  });
+  const partsBusy = partsJob.busy;
   const suggestParts = async () => {
     if (partsBusy || !chosen.length) return;
     if (!accessStore.guard("ai.lesson_plan")) return;
-    setPartsBusy(true); setWaitNote(null);
     try {
-      const r = await callTeacherAiRetry<{ parts: CoursePart[] }>({ action: "course_parts", language: planLang, level, courses: coursePayload(), material_ids: docIds }, onWait);
-      const list = (r.parts || []).filter((p) => p?.title?.trim());
-      setAiParts(list); setPickedParts([]);
-      if (!list.length) toast.error(tr("Aucune partie trouvée. Saisissez-les à la main.", "لم يتم العثور على أجزاء. أدخلها يدوياً.", "No parts found. Type them yourself."));
+      await partsJob.start([{ language: planLang, level, courses: coursePayload(), material_ids: docIds }], { meta: { roomId, courseIds } });
     } catch (e: any) {
       toast.error(aiErrorMessage(String(e?.message || ""), tr));
-    } finally {
-      setPartsBusy(false); setWaitNote(null);
     }
   };
   const needParts = chosen.length > 0 && scope === "parts" && !partsText.length;
@@ -177,31 +175,42 @@ const LessonPlans = () => {
     void loadSaved();
   }, [loadSaved]);
 
+  type PlanMeta = { roomId: string; courseIds: string[]; topic: string; scope: "full" | "parts"; parts: string[]; planLang: "ar" | "fr"; duration: number; notes: string; level: string };
+  const showPlan = async (j: AiJob<{ plan: LessonPlan }, PlanMeta>, restored: boolean) => {
+    const r = j.results?.[0];
+    if (!r?.ok || !r.data?.plan) { if (!restored) toast.error(aiErrorMessage(r?.error || j.error || "AI_ERROR", tr)); return; }
+    const m = j.meta;
+    if (restored && m) {
+      // réglages de la fiche, pour la retrouver telle qu'elle a été demandée
+      if (m.roomId) setRoomId(m.roomId);
+      setCourseIds(m.courseIds || []); setTopic(m.topic || ""); setScope(m.scope || "full"); setManualParts(m.scope === "parts" ? m.parts || [] : []);
+      setPlanLang(m.planLang || "fr"); setDuration(m.duration || 55); setNotes(m.notes || ""); if (m.level) setLevel(m.level);
+    }
+    setFinishing(true);
+    const html = await planHtml(r.data.plan, false);
+    setPlan(r.data.plan);
+    setPreview(html || null);
+    setPlanId(null);
+    toast.success(tr("Fiche prête.", "الجذاذة جاهزة.", "Plan ready."));
+  };
+  const planJob = useAiJob<{ plan: LessonPlan }, PlanMeta>("lesson_plan", user?.id ? "plan" : "", { onFinish: (j, restored) => void showPlan(j, restored) });
+  const busy = planJob.busy;
+  const elapsed = useElapsed(planJob.startedAt);
+  const waitNote = waitMessage(planJob.waitLeft ?? partsJob.waitLeft, tr);
+
   const generate = async () => {
     if (busy) return;
     if (!accessStore.guard("ai.lesson_plan")) return;
     if (!canGenerate) return;
-    setBusy(true);
     setFinishing(false);
-    setWaitNote(null);
-    setStartedAt(Date.now());
+    const parts = chosen.length && scope === "parts" ? partsText : [];
     try {
-      const r = await callTeacherAiRetry<{ plan: LessonPlan }>({
-        action: "lesson_plan", language: planLang, topic, level, duration, notes,
-        courses: coursePayload(), parts: chosen.length && scope === "parts" ? partsText : [], material_ids: docIds,
-      }, onWait);
-      setFinishing(true);
-      const html = await planHtml(r.plan, false);
-      setPlan(r.plan);
-      setPreview(html || null);
-      setPlanId(null);
-      toast.success(tr("Fiche prête.", "الجذاذة جاهزة.", "Plan ready."));
+      await planJob.start([{
+        language: planLang, topic, level, duration, notes,
+        courses: coursePayload(), parts, material_ids: docIds,
+      }], { meta: { roomId, courseIds, topic, scope, parts, planLang, duration, notes, level } });
     } catch (e: any) {
       toast.error(aiErrorMessage(String(e?.message || ""), tr));
-    } finally {
-      setBusy(false);
-      setStartedAt(null);
-      setWaitNote(null);
     }
   };
 

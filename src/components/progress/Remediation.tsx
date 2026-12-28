@@ -1,11 +1,12 @@
 /** Exercices de remédiation générés par l'IA à partir des erreurs d'un quiz de l'élève */
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Lightbulb, Loader2, Sparkles } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { MathText } from "@/components/math/MathContent";
-import { aiErrorMessage, callTeacherAi } from "@/lib/teacherAi";
+import { aiErrorMessage } from "@/lib/teacherAi";
+import { useAiJob, waitMessage } from "@/lib/aiJobs";
 import { useAuth } from "@/contexts/AuthContext";
 import { useStudentFeatures } from "@/lib/studentFeatures";
 
@@ -17,25 +18,36 @@ interface Remediation {
 
 export function RemediationButton({ submissionId, language, tr, size = "sm" }: { submissionId: string; language: string; tr: Tr; size?: "sm" | "default" }) {
   const [open, setOpen] = useState(false);
-  const [busy, setBusy] = useState(false);
   const [data, setData] = useState<Remediation | null>(null);
   const [shown, setShown] = useState<Record<string, boolean>>({});
   const { user } = useAuth();
   const sf = useStudentFeatures(user?.id);
 
-  const run = async () => {
-    setOpen(true);
-    if (data) return;
-    setBusy(true);
-    try {
-      const r = await callTeacherAi<{ remediation: Remediation }>({ action: "remediation", submission_id: submissionId, language });
-      setData(r.remediation);
-    } catch (e: any) {
+  // Préparés sur le serveur et gardés : fermer la fenêtre, changer de page ou d'appareil ne fait
+  // rien perdre, et les mêmes exercices sont retrouvés en rouvrant (sans nouvel appel à l'IA).
+  const job = useAiJob<{ remediation: Remediation }>("remediation", open ? `sub:${submissionId}` : "", {
+    restoreDone: "always", maxAgeMs: 60 * 24 * 3600 * 1000,
+    onFinish: (j, restored) => {
+      const r = j.results?.[0];
+      if (r?.ok && r.data?.remediation) { setData(r.data.remediation); return; }
+      if (restored) { tried.current = false; return; }
+      toast.error(aiErrorMessage(r?.error || j.error || "AI_ERROR", tr));
+      setOpen(false);
+    },
+  });
+  const busy = job.busy;
+  const tried = useRef(false);
+  useEffect(() => {
+    if (!open || !job.ready || job.busy || data || tried.current) return;
+    tried.current = true;
+    job.start([{ submission_id: submissionId, language }]).catch((e: any) => {
       toast.error(aiErrorMessage(String(e?.message || ""), tr));
       setOpen(false);
-    } finally {
-      setBusy(false);
-    }
+    });
+  }, [open, job.ready, job.busy, data]); // eslint-disable-line react-hooks/exhaustive-deps
+  const run = () => {
+    tried.current = false;
+    setOpen(true);
   };
 
   if (!sf?.remediation) return null;
@@ -49,7 +61,7 @@ export function RemediationButton({ submissionId, language, tr, size = "sm" }: {
             <DialogDescription>{tr("Préparés par l'IA à partir de tes erreurs. Essaie d'abord seul, puis regarde l'indice et la correction.", "أعدها الذكاء الاصطناعي انطلاقا من أخطائك. حاول أولا وحدك ثم انظر إلى التلميح والتصحيح.", "Prepared by AI from your mistakes. Try alone first, then look at the hint and the answer.")}</DialogDescription>
           </DialogHeader>
           {busy || !data ? (
-            <div className="flex flex-col items-center gap-2 py-10 text-sm text-muted-foreground"><Loader2 className="h-6 w-6 animate-spin" />{tr("Préparation des exercices…", "جارٍ إعداد التمارين…", "Preparing exercises…")}</div>
+            <div className="flex flex-col items-center gap-2 py-10 text-sm text-muted-foreground"><Loader2 className="h-6 w-6 animate-spin" />{waitMessage(job.waitLeft, tr) || tr("Préparation des exercices…", "جارٍ إعداد التمارين…", "Preparing exercises…")}</div>
           ) : (
             <div className="space-y-3">
               <p className="rounded-lg bg-primary/5 p-3 text-sm"><MathText text={data.summary} /></p>

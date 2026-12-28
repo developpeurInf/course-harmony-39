@@ -1,12 +1,13 @@
 /**
  * Carnet de notes d'une classe : devoirs, contrôles et activités saisis par le professeur,
  * moyenne des quiz calculée automatiquement, moyenne pondérée par élève.
- * Export Excel (code Massar, nom, notes /20) et copie d'une colonne pour la coller dans Massar.
+ * Une colonne créée par un exam sur papier se remplit depuis cet exam (lecture seule ici).
+ * Remplissage du fichier exporté de Massar, export Excel (code Massar, nom, notes /20) et copie d'une colonne pour la coller dans Massar.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ClipboardCopy, Download, Loader2, Plus, RefreshCw, Trash2 } from "lucide-react";
+import { ClipboardCopy, Download, FilePenLine, FileSpreadsheet, Loader2, Plus, RefreshCw, Trash2 } from "lucide-react";
 import { toast } from "sonner";
-import { Navigate, useParams } from "@/lib/router";
+import { Link, Navigate, useParams } from "@/lib/router";
 import { useAuth } from "@/contexts/AuthContext";
 import { useCourses } from "@/contexts/CourseContext";
 import { useLanguage } from "@/contexts/LanguageContext";
@@ -20,6 +21,7 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
+import { MassarFillDialog } from "@/components/paper/MassarFillDialog";
 import { cn } from "@/lib/utils";
 import { downloadBlob } from "@/lib/download";
 import { computeClassAnalytics } from "@/lib/classAnalytics";
@@ -59,6 +61,9 @@ const RoomGradebook = () => {
   const [quizCoef, setQuizCoef] = useState(1);
   const [colOpen, setColOpen] = useState(false);
   const [newCol, setNewCol] = useState({ title: "", kind: "devoir" as Kind, max: 20, coef: 1 });
+  /** colonnes remplies par un exam sur papier : colonne → exam */
+  const [paper, setPaper] = useState<Map<string, string>>(new Map());
+  const [massarOpen, setMassarOpen] = useState(false);
   const [toDelete, setToDelete] = useState<Column | null>(null);
   const [saving, setSaving] = useState(0);
   const savingRef = useRef(0);
@@ -81,6 +86,9 @@ const RoomGradebook = () => {
       }
       setDbReady(true);
       setColumns(cols || []);
+      // table absente tant que la migration 20261228100000 n'est pas lancée : aucune colonne liée
+      const { data: pe } = await (supabase as any).from("paper_exams").select("id, column_id").eq("room_id", roomId).not("column_id", "is", null);
+      setPaper(new Map((pe || []).map((x: { id: string; column_id: string }) => [x.column_id, x.id])));
       const ids = (cols || []).map((c: Column) => c.id);
       const m = new Map<string, Mark>();
       if (ids.length) {
@@ -273,6 +281,7 @@ const RoomGradebook = () => {
           <Button variant="outline" className="gap-1.5" onClick={() => { setNewCol({ title: `${tr("Devoir", "الفرض", "Test")} ${termCols.filter((c) => c.kind === "devoir").length + 1}`, kind: "devoir", max: 20, coef: 1 }); setColOpen(true); }} disabled={!editable}>
             <Plus className="h-4 w-4" />{tr("Colonne", "عمود", "Column")}
           </Button>
+          <Button variant="outline" className="gap-1.5" onClick={() => setMassarOpen(true)} disabled={!students.length}><FileSpreadsheet className="h-4 w-4" />{tr("Fichier Massar", "ملف مسار", "Massar file")}</Button>
           <Button variant="outline" className="gap-1.5" onClick={() => void exportXlsx()} disabled={!students.length}><Download className="h-4 w-4" />Excel</Button>
           <Button variant="ghost" size="icon" onClick={() => void load()} aria-label={tr("Actualiser", "تحديث", "Refresh")}><RefreshCw className={cn("h-4 w-4", loading && "animate-spin")} /></Button>
           {saving > 0 && <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />}
@@ -314,7 +323,8 @@ const RoomGradebook = () => {
                         const mk = marks.get(key(c.id, s));
                         return mk?.absent ? "abs" : on20(c, s);
                       })} title={tr("Copier pour Massar", "نسخ لمسار", "Copy for Massar")} aria-label={tr(`Copier ${c.title}`, `نسخ ${c.title}`, `Copy ${c.title}`)}><ClipboardCopy className="h-3.5 w-3.5" /></button>
-                      {editable && <button type="button" className="text-muted-foreground hover:text-rose-600" onClick={() => setToDelete(c)} aria-label={tr(`Supprimer ${c.title}`, `حذف ${c.title}`, `Delete ${c.title}`)}><Trash2 className="h-3.5 w-3.5" /></button>}
+                      {paper.has(c.id) ? <Link to={`/rooms/${roomId}/paper-exams?exam=${paper.get(c.id)}`} className="text-muted-foreground hover:text-foreground" title={tr("Ouvrir l'exam sur papier pour changer les notes", "افتح الفرض الورقي لتغيير النقط", "Open the paper exam to change marks")} aria-label={tr(`Ouvrir ${c.title}`, `فتح ${c.title}`, `Open ${c.title}`)}><FilePenLine className="h-3.5 w-3.5" /></Link>
+                        : editable && <button type="button" className="text-muted-foreground hover:text-rose-600" onClick={() => setToDelete(c)} aria-label={tr(`Supprimer ${c.title}`, `حذف ${c.title}`, `Delete ${c.title}`)}><Trash2 className="h-3.5 w-3.5" /></button>}
                     </div>
                     <div className="font-normal text-muted-foreground">/{fmt(Number(c.max_points))}{Number(c.coef) !== 1 ? ` · ×${fmt(Number(c.coef))}` : ""}</div>
                   </th>
@@ -349,7 +359,7 @@ const RoomGradebook = () => {
                         <input
                           className="h-8 w-16 rounded-md border bg-background text-center tabular-nums focus:outline-none focus:ring-2 focus:ring-primary disabled:opacity-60"
                           inputMode="decimal"
-                          disabled={!editable}
+                          disabled={!editable || paper.has(c.id)}
                           value={cellText(c, s.id)}
                           onChange={(e) => setDrafts((d) => ({ ...d, [key(c.id, s.id)]: e.target.value }))}
                           onBlur={() => void commit(c, s.id)}
@@ -376,6 +386,13 @@ const RoomGradebook = () => {
           </table>
         </div>
       )}
+
+      <MassarFillDialog open={massarOpen} onOpenChange={setMassarOpen} students={students} tr={tr}
+        sources={[
+          ...termCols.map((c) => ({ key: c.id, label: c.title, get: (s: string) => on20(c, s) })),
+          { key: "average", label: tr("Moyenne", "المعدل", "Average"), get: average },
+          { key: "quiz", label: tr("Moyenne des quiz", "معدل الاختبارات", "Quiz average"), get: (s: string) => quizNote.get(s) ?? null },
+        ]} />
 
       <Dialog open={colOpen} onOpenChange={setColOpen}>
         <DialogContent className="max-w-sm">
