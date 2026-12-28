@@ -105,9 +105,9 @@ const Dashboard = () => {
   const { prefs } = usePreferences();
   // Personnalisation centrale : phrase d'accueil et modules activés
   const { settings: appSettings, text: settingText, feature } = useAppSettings();
-  const { can, access } = useAccess();
+  const { can, closed } = useAccess();
   // professeur d'un établissement : c'est la direction qui crée et affecte les classes
-  const awaitsClass = !!access?.establishment && !can("class.create");
+  const awaitsClass = closed("class.create");
   const dashboardWelcome = settingText(appSettings.texts?.dashboardWelcome, (language === "ar" || language === "en" ? language : "fr") as Lang);
   // Élève : modules ouverts par son professeur pour sa classe (Habilitations)
   const classModule = useClassModule();

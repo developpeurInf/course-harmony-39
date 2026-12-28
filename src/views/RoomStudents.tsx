@@ -1,4 +1,4 @@
-import { accessStore } from "@/contexts/AccessContext";
+import { accessStore, useAccess } from "@/contexts/AccessContext";
 import { useState, useEffect } from "react";
 import { useParams, Navigate } from "@/lib/router";
 import { useAuth } from "@/contexts/AuthContext";
@@ -93,6 +93,7 @@ const RoomStudents = () => {
   const { t, language } = useLanguage();
   const { roomId } = useParams();
   const { user, resetStudentPassword } = useAuth();
+  const { closed } = useAccess();
   const { refreshData, rooms } = useCourses();
   const { clearRoomStudentsNotifications } = useNotifications();
   const [students, setStudents] = useState<Student[]>([]);
@@ -294,7 +295,7 @@ const RoomStudents = () => {
       >
         <ArrowRightLeft className="h-4 w-4" />
       </Button>
-      <Button
+      {!closed("student.delete") && <Button
         variant="outline"
         size="icon"
         className={`${iconBtn} text-destructive hover:text-destructive`}
@@ -303,7 +304,7 @@ const RoomStudents = () => {
         title={tr("Retirer l'élève", "حذف التلميذ", "Remove Student")}
       >
         <UserX className="h-4 w-4" />
-      </Button>
+      </Button>}
     </div>
   );
 

@@ -65,6 +65,8 @@ interface AccessContextType {
   guard: (key: PermissionKey) => boolean;
   /** vérifie qu'on peut ajouter `adding` éléments au quota */
   guardQuota: (key: QuotaKey, adding?: number) => boolean;
+  /** professeur d'un établissement : fonction fermée par la direction, dont le bouton est caché */
+  closed: (key: PermissionKey) => boolean;
   refresh: () => Promise<void>;
 }
 
@@ -282,11 +284,11 @@ export function AccessProvider({ children }: { children: React.ReactNode }) {
     (key: PermissionKey) => {
       if (can(key)) return true;
       toast.error(explain(key), {
-        description: tr("Voir « Mon abonnement » pour les détails.", "راجع « اشتراكي » للتفاصيل.", "See “My subscription” for details."),
+        description: access?.establishment ? undefined : tr("Voir « Mon abonnement » pour les détails.", "راجع « اشتراكي » للتفاصيل.", "See “My subscription” for details."),
       });
       return false;
     },
-    [can, explain]
+    [can, explain, access?.establishment]
   );
 
   const guardQuota = useCallback(
@@ -312,6 +314,8 @@ export function AccessProvider({ children }: { children: React.ReactNode }) {
 
   const hasModule = useCallback((module: string) => moduleIncluded(module, can), [can]);
 
+  const closed = useCallback((key: PermissionKey) => !!access?.establishment && !can(key), [access?.establishment, can]);
+
   const value = useMemo<AccessContextType>(
     () => ({
       loading,
@@ -327,9 +331,10 @@ export function AccessProvider({ children }: { children: React.ReactNode }) {
       quota,
       guard,
       guardQuota,
+      closed,
       refresh: load,
     }),
-    [loading, enforced, access, isAdmin, status, gated, can, hasModule, adminCan, dirCan, quota, guard, guardQuota, load]
+    [loading, enforced, access, isAdmin, status, gated, can, hasModule, adminCan, dirCan, quota, guard, guardQuota, closed, load]
   );
   current = value;
 

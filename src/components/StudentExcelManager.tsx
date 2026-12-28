@@ -42,7 +42,7 @@ export const StudentExcelManager: React.FC<StudentExcelManagerProps> = ({
 }) => {
   const { user } = useAuth();
   const { t, language } = useLanguage();
-  const { guard, guardQuota } = useAccess();
+  const { guard, guardQuota, closed } = useAccess();
   const tr = (ar: string, fr: string, en: string) => (language === "ar" ? ar : language === "fr" ? fr : en);
   const [isImportDialogOpen, setIsImportDialogOpen] = useState(false);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
@@ -687,12 +687,12 @@ export const StudentExcelManager: React.FC<StudentExcelManagerProps> = ({
               if (fileInputRef.current) fileInputRef.current.value = '';
             }
           }}>
-            <DialogTrigger asChild>
+            {!closed("student.import_excel") && <DialogTrigger asChild>
               <Button>
                 <Upload className="h-4 w-4" />
                 {language === "ar" ? "استيراد من Excel" : language === "fr" ? "Importer depuis Excel" : "Import from Excel"}
               </Button>
-            </DialogTrigger>
+            </DialogTrigger>}
             <DialogContent className="w-[95vw] max-w-md max-h-[90vh] overflow-y-auto">
               <DialogHeader>
                 <DialogTitle>{language === "ar" ? "استيراد التلاميذ من Excel" : language === "fr" ? "Importer des élèves depuis Excel" : "Import Students from Excel"}</DialogTitle>
@@ -811,12 +811,12 @@ export const StudentExcelManager: React.FC<StudentExcelManagerProps> = ({
             setIsManualDialogOpen(open);
             if (!open) resetManualForm();
           }}>
-            <DialogTrigger asChild>
+            {!closed("student.create") && <DialogTrigger asChild>
               <Button variant="secondary" className="font-semibold text-xs sm:text-sm">
                 <UserPlus className="h-4 w-4" />
                 {tr("إضافة تلميذ يدوياً", "Ajouter un élève", "Add a student")}
               </Button>
-            </DialogTrigger>
+            </DialogTrigger>}
             <DialogContent className="w-[95vw] max-w-md max-h-[90vh] overflow-y-auto">
               <DialogHeader>
                 <DialogTitle>{tr("إضافة تلميذ جديد", "Ajouter un nouvel élève", "Add a new student")}</DialogTitle>

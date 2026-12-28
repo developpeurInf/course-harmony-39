@@ -14,7 +14,7 @@ import { DuplicateRoomDialog, archiveRoom } from "@/components/rooms/RoomYearToo
 import ClearRoomDialog from "@/components/ClearRoomDialog";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
-import { accessStore } from "@/contexts/AccessContext";
+import { accessStore, useAccess } from "@/contexts/AccessContext";
 import ViewToggle from "@/components/ViewToggle";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { isSmallScreen } from "@/lib/device";
@@ -37,6 +37,7 @@ interface Room {
 
 const ClassManagement = () => {
   const { user } = useAuth();
+  const { closed } = useAccess();
   const { t, language } = useLanguage();
   const { rooms, addRoom, updateRoom, deleteRoom, refreshData } = useCourses();
   const [clearTarget, setClearTarget] = useState<Room | null>(null);
@@ -369,7 +370,7 @@ const ClassManagement = () => {
       >
         <Edit className="h-4 w-4" />
       </Button>
-      <Button
+      {!closed("class.duplicate") && (<Button
         variant="ghost"
         size="icon"
         className={iconBtn}
@@ -378,8 +379,8 @@ const ClassManagement = () => {
         title={tr("Dupliquer pour l'année suivante", "نسخ للسنة المقبلة", "Duplicate for next year")}
       >
         <Copy className="h-4 w-4 text-muted-foreground" />
-      </Button>
-      <Button
+      </Button>)}
+      {!closed("class.archive") && (<Button
         variant="ghost"
         size="icon"
         className={iconBtn}
@@ -388,8 +389,8 @@ const ClassManagement = () => {
         title={room.archived_at ? tr("Désarchiver", "إلغاء الأرشفة", "Unarchive") : tr("Archiver (fin d'année)", "أرشفة (نهاية السنة)", "Archive (end of year)")}
       >
         {room.archived_at ? <ArchiveRestore className="h-4 w-4 text-muted-foreground" /> : <Archive className="h-4 w-4 text-muted-foreground" />}
-      </Button>
-      <Button
+      </Button>)}
+      {!closed("class.clear") && (<Button
         variant="ghost"
         size="icon"
         className={iconBtn}
@@ -398,8 +399,8 @@ const ClassManagement = () => {
         title={tr("Vider la classe", "إفراغ القسم", "Clear class")}
       >
         <Eraser className="h-4 w-4 text-muted-foreground hover:text-amber-600" />
-      </Button>
-      <Button
+      </Button>)}
+      {!closed("class.delete") && (<Button
         variant="ghost"
         size="icon"
         className={iconBtn}
@@ -408,7 +409,7 @@ const ClassManagement = () => {
         title={tr("Supprimer", "حذف", "Delete")}
       >
         <Trash2 className="h-4 w-4" />
-      </Button>
+      </Button>)}
     </div>
   );
 
@@ -455,12 +456,12 @@ const ClassManagement = () => {
             onViewChange={(view) => setViewMode(view)}
           />
           <Dialog open={isCreateDialogOpen} onOpenChange={setIsCreateDialogOpen}>
-          <DialogTrigger asChild>
+          {!closed("class.create") && <DialogTrigger asChild>
             <Button onClick={openCreateDialog}>
               <Plus className="h-4 w-4" />
               {t("Create New Class")}
             </Button>
-          </DialogTrigger>
+          </DialogTrigger>}
           <DialogContent className="w-[95vw] max-w-lg max-h-[90vh] overflow-y-auto">
             <DialogHeader>
               <DialogTitle>{t("Create New Class")}</DialogTitle>
@@ -588,12 +589,12 @@ const ClassManagement = () => {
             <div className="p-8 text-center">
               <p className="text-lg font-medium mb-2">{language === "ar" ? "لم يتم إنشاء أي قسم بعد" : language === "fr" ? "Aucune classe créée pour l'instant" : "No classes created yet"}</p>
               <p className="text-muted-foreground text-center mb-4">
-                {language === "ar" ? "أنشئ قسمك الأول لتنظيم الدروس والتلاميذ" : language === "fr" ? "Créez votre première classe pour organiser vos cours et vos élèves" : "Create your first class to start organizing courses and students"}
+                {closed("class.create") ? tr("La direction de votre établissement ne vous a pas encore affecté de classe.", "لم تسند لك إدارة مؤسستك أي قسم بعد.", "Your school has not assigned you a class yet.") : language === "ar" ? "أنشئ قسمك الأول لتنظيم الدروس والتلاميذ" : language === "fr" ? "Créez votre première classe pour organiser vos cours et vos élèves" : "Create your first class to start organizing courses and students"}
               </p>
-              <Button onClick={openCreateDialog}>
+              {!closed("class.create") && <Button onClick={openCreateDialog}>
                 <Plus className="h-4 w-4" />
                 {language === "ar" ? "إنشاء أول قسم" : language === "fr" ? "Créer ma première classe" : "Create Your First Class"}
-              </Button>
+              </Button>}
             </div>
           )}
         </div>
@@ -652,12 +653,12 @@ const ClassManagement = () => {
           <CardContent className="flex flex-col items-center justify-center py-8">
             <p className="text-lg font-medium mb-2">{language === "ar" ? "لم يتم إنشاء أي قسم بعد" : language === "fr" ? "Aucune classe créée pour l'instant" : "No classes created yet"}</p>
             <p className="text-muted-foreground text-center mb-4">
-              {language === "ar" ? "أنشئ قسمك الأول لتنظيم الدروس والتلاميذ" : language === "fr" ? "Créez votre première classe pour organiser vos cours et vos élèves" : "Create your first class to start organizing courses and students"}
+              {closed("class.create") ? tr("La direction de votre établissement ne vous a pas encore affecté de classe.", "لم تسند لك إدارة مؤسستك أي قسم بعد.", "Your school has not assigned you a class yet.") : language === "ar" ? "أنشئ قسمك الأول لتنظيم الدروس والتلاميذ" : language === "fr" ? "Créez votre première classe pour organiser vos cours et vos élèves" : "Create your first class to start organizing courses and students"}
             </p>
-            <Button onClick={openCreateDialog}>
+            {!closed("class.create") && <Button onClick={openCreateDialog}>
               <Plus className="h-4 w-4" />
               {language === "ar" ? "إنشاء أول قسم" : language === "fr" ? "Créer ma première classe" : "Create Your First Class"}
-            </Button>
+            </Button>}
         </CardContent>
       </Card>
     )}
