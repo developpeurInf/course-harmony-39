@@ -45,7 +45,8 @@ Deno.serve(async (req) => {
     const body = await req.json()
     const action = String(body?.action || '')
 
-    const { data: isAdmin } = await admin.rpc('has_admin_permission', { p_key: 'admin.establishments.manage', uid: callerId })
+    // demandé au nom de l'appelant : la double authentification, si elle est exigée, est vérifiée aussi
+    const { data: isAdmin } = await asCaller.rpc('has_admin_permission', { p_key: 'admin.establishments.manage' })
     const { data: me } = await admin.from('establishment_members').select('establishment_id, role').eq('user_id', callerId).maybeSingle()
     // Établissement concerné : choisi par l'administration, sinon toujours celui de l'appelant
     const est: string = isAdmin === true && body.establishment_id ? String(body.establishment_id) : me?.establishment_id || ''

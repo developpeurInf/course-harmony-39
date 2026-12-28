@@ -11,9 +11,9 @@ import { useAccess } from "@/contexts/AccessContext";
 import { MODULE_LABELS, moduleOf } from "@/lib/permissions";
 import {
   addDaysIso, adminInvoke, copyWithToast, db, endDateInput, fmtDate, fmtMoney, fromDateInput, localDateStr, moduleLabel,
-  PAYMENT_METHODS, permLabel, StatusBadge, toDateInput, useT, type Lang,
+  PAYMENT_METHODS, permLabel, publicPlans, StatusBadge, toDateInput, useT, type Lang,
 } from "./adminShared";
-import type { PlanRow } from "./AdminTeachers";
+import { type PlanRow, SchoolTag } from "./AdminTeachers";
 import { AuditList } from "./AdminAudit";
 import { printInvoice } from "@/lib/invoicePrint";
 import { ActivityTab, NotesTab, whatsappLink } from "./AdminTeacherExtras";
@@ -32,6 +32,7 @@ export default function AdminTeacherDetail() {
   const [subs, setSubs] = useState<any[]>([]);
   const [payments, setPayments] = useState<any[]>([]);
   const [plans, setPlans] = useState<PlanRow[]>([]);
+  const [school, setSchool] = useState<{ id: string; name: string }>();
   const [tab, setTab] = useState<Tab>("subscription");
   const [editOpen, setEditOpen] = useState(false);
   const [subDialog, setSubDialog] = useState<null | "assign" | "renew">(null);
@@ -61,7 +62,10 @@ export default function AdminTeacherDetail() {
     setAccount(acc);
     setSubs(s || []);
     setPayments(p || []);
-    setPlans(pl || []);
+    setPlans(publicPlans(pl));
+    // vide pour un professeur indépendant (ou si l'administrateur ne gère pas les établissements)
+    const { data: member } = await db.from("establishment_members").select("establishments(id, name)").eq("user_id", id).maybeSingle();
+    setSchool(member?.establishments || undefined);
   };
   useEffect(() => {
     void load();
@@ -153,6 +157,7 @@ export default function AdminTeacherDetail() {
                 WhatsApp
               </a>
             )}
+            {school && <p className="mt-1 text-xs text-muted-foreground"><SchoolTag school={school} /> {L("Son accès dépend de l'abonnement de l'établissement.", "يرتبط دخوله باشتراك المؤسسة.", "Their access depends on the school's subscription.")}</p>}
             <p className="mt-1 text-xs text-muted-foreground">
               {[teacher.subject, teacher.school, teacher.city, teacher.phone].filter(Boolean).join(" · ") || "—"}
             </p>

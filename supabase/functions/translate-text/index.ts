@@ -86,6 +86,12 @@ Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
 
   try {
+    // réservé aux personnes connectées (les services de traduction sont payants)
+    const who = await fetch(`${Deno.env.get("SUPABASE_URL")}/auth/v1/user`, {
+      headers: { apikey: Deno.env.get("SUPABASE_ANON_KEY") || "", Authorization: req.headers.get("Authorization") || "" },
+    });
+    if (!who.ok) return json({ error: "NOT_AUTHENTICATED" }, 401);
+
     const { texts, source, target } = await req.json();
     if (!Array.isArray(texts) || !LANG_NAMES[source] || !LANG_NAMES[target]) {
       return json({ error: "Expected { texts: string[], source, target } with ar|fr|en" }, 400);

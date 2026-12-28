@@ -234,3 +234,6 @@ export function PageTitle({ title, subtitle, actions }: { title: string; subtitl
     </div>
   );
 }
+
+/** Offres proposées aux professeurs, sans l'offre privée de chaque établissement */
+export const publicPlans = (rows: any[] | null | undefined) => (rows || []).filter((p) => !p.establishment_id);

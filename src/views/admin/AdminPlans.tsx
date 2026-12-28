@@ -8,7 +8,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useAccess } from "@/contexts/AccessContext";
 import { MODULE_LABELS, moduleOf } from "@/lib/permissions";
-import { db, fmtMoney, moduleLabel, PageTitle, PERIODS, permLabel, useT } from "./adminShared";
+import { db, fmtMoney, moduleLabel, PageTitle, PERIODS, permLabel, publicPlans, useT } from "./adminShared";
 import type { PlanRow } from "./AdminTeachers";
 import { useConfirm } from "./ConfirmDialog";
 
@@ -43,7 +43,7 @@ export default function AdminPlans() {
     ]);
     if (error) toast.error(error.message);
     setLoading(false);
-    setPlans(p || []);
+    setPlans(publicPlans(p));
     setContent(c || []);
     // module de l'application (catalogue du code), même si la base n'est pas encore migrée
     setCatalog((cat || []).map((x: any) => ({ ...x, module: x.kind === "quota" ? "quota" : moduleOf(x.key, x.module) })));

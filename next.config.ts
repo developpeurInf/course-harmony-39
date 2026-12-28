@@ -8,6 +8,8 @@ const nextConfig: NextConfig = {
   compiler: { removeConsole: { exclude: ["error", "warn"] } },
   typescript: { ignoreBuildErrors: false },
   images: { unoptimized: true },
+  // fichiers lus par la route qui prépare une application dédiée
+  outputFileTracingIncludes: { "/api/install-bundle": ["./supabase/install/schema/*", "./supabase/functions/*/index.ts", "./supabase/migrations/*.sql"] },
   experimental: {
     // Les pages sont des coquilles sans données : une page déjà visitée ou préchargée est
     // réaffichée sans repasser par le réseau (les données, elles, sont relues dans Supabase).

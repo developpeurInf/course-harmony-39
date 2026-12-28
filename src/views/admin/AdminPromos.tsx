@@ -6,7 +6,7 @@ import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
-import { db, fmtDate, fmtMoney, fromDateInput, PageTitle, toDateInput, useT } from "./adminShared";
+import { db, fmtDate, fmtMoney, fromDateInput, PageTitle, publicPlans, toDateInput, useT } from "./adminShared";
 import { useConfirm } from "./ConfirmDialog";
 
 const selectCls = "h-10 w-full rounded-md border bg-background px-3 text-sm";
@@ -39,12 +39,12 @@ export default function AdminPromos() {
   const load = async () => {
     const [{ data, error }, { data: p }, { data: t }] = await Promise.all([
       db.from("promo_codes").select("*").order("created_at", { ascending: false }),
-      db.from("plans").select("id, name").order("sort_order"),
+      db.from("plans").select("*").order("sort_order"),
       db.rpc("admin_teachers"),
     ]);
     if (error) toast.error(error.message);
     setRows(data || []);
-    setPlans(p || []);
+    setPlans(publicPlans(p));
     const m: Record<string, string> = {};
     (t || []).forEach((x: any) => (m[x.user_id] = x.name));
     setNames(m);

@@ -7,6 +7,7 @@ import { useAppSettings } from "@/contexts/AppSettingsContext";
 import { SpaceShell } from "@/components/layout/SpaceShell";
 import { db, useT } from "./adminShared";
 import { useConfirm } from "./ConfirmDialog";
+import { IS_DEDICATED } from "@/lib/installer";
 import { AdminMfaGate } from "./AdminMfa";
 
 /** Espace d'administration : menu propre, réservé aux comptes de l'équipe admin */
@@ -70,7 +71,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     { to: "/admin", end: true, icon: LayoutDashboard, label: L("Tableau de bord", "لوحة القيادة", "Dashboard"), show: true },
     { to: "/admin/teachers", icon: Users, label: L("Professeurs", "الأساتذة", "Teachers"), show: true },
     { to: "/admin/establishments", icon: School, label: L("Établissements", "المؤسسات", "Schools"), show: adminCan("admin.establishments.manage") },
-    { to: "/admin/installations", icon: ServerCog, label: L("Applications dédiées", "التطبيقات المخصصة", "Dedicated apps"), show: access?.admin_role === "super_admin" },
+    { to: "/admin/installations", icon: ServerCog, label: L("Applications dédiées", "التطبيقات المخصصة", "Dedicated apps"), show: access?.admin_role === "super_admin" && !IS_DEDICATED },
     { to: "/admin/plans", icon: Layers, label: L("Offres", "العروض", "Plans"), show: true },
     { to: "/admin/subscriptions", icon: CalendarClock, label: L("Abonnements", "الاشتراكات", "Subscriptions"), show: true },
     { to: "/admin/payments", icon: Wallet, label: L("Paiements", "الأداءات", "Payments"), show: true },

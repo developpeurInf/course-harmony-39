@@ -7,7 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
-import { db, fmtDate, fromDateInput, PageTitle, toDateInput, useT } from "./adminShared";
+import { db, fmtDate, fromDateInput, PageTitle, publicPlans, toDateInput, useT } from "./adminShared";
 import { useConfirm } from "./ConfirmDialog";
 
 const selectCls = "h-10 w-full rounded-md border bg-background px-3 text-sm";
@@ -52,11 +52,11 @@ export default function AdminAnnouncements() {
     setLoading(true);
     const [{ data, error }, { data: p }] = await Promise.all([
       db.from("announcements").select("*").order("starts_at", { ascending: false }),
-      db.from("plans").select("id, name").order("sort_order"),
+      db.from("plans").select("*").order("sort_order"),
     ]);
     if (error) toast.error(error.message);
     setRows(data || []);
-    setPlans(p || []);
+    setPlans(publicPlans(p));
     setLoading(false);
   };
   useEffect(() => {

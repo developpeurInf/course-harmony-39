@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
-import { Link } from "@/lib/router";
-import { Plus, Search, Copy, Check, UserPlus, Eye, Pencil, Ban, PlayCircle, Trash2, Download, Loader2 } from "lucide-react";
+import { Link, useNavigate } from "@/lib/router";
+import { ArrowRight, GraduationCap, School, Plus, Search, Copy, Check, UserPlus, Eye, Pencil, Ban, PlayCircle, Trash2, Download, Loader2 } from "lucide-react";
 import { downloadBlob } from "@/lib/download";
 import { whatsappLink } from "./AdminTeacherExtras";
 import { toast } from "sonner";
@@ -10,7 +10,7 @@ import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useAccess } from "@/contexts/AccessContext";
 import {
-  adminInvoke, copyWithToast, db, endDateInput, fmtDate, fromDateInput, localDateStr, PageTitle, PAYMENT_METHODS, StatusBadge, useT,
+  adminInvoke, copyWithToast, db, endDateInput, fmtDate, fromDateInput, localDateStr, PageTitle, PAYMENT_METHODS, publicPlans, StatusBadge, useT,
 } from "./adminShared";
 import { DeleteTeacherDialog, EditTeacherDialog, setTeacherSuspension, suspensionConfirm } from "./TeacherDialogs";
 import { useConfirm } from "./ConfirmDialog";
@@ -46,6 +46,9 @@ export default function AdminTeachers() {
   const [checked, setChecked] = useState<Record<string, boolean>>({});
   const [bulkBusy, setBulkBusy] = useState(false);
   const [createOpen, setCreateOpen] = useState(false);
+  const [choiceOpen, setChoiceOpen] = useState(false);
+  const [schools, setSchools] = useState<Record<string, { id: string; name: string }>>({});
+  const canSchools = adminCan("admin.establishments.manage");
   const [editing, setEditing] = useState<any>(null);
   const [deleting, setDeleting] = useState<any>(null);
   const canManage = adminCan("admin.teachers.manage");
@@ -61,6 +64,12 @@ export default function AdminTeachers() {
   useEffect(() => {
     void load();
   }, []);
+  // professeurs d'un établissement : leur abonnement est celui de l'établissement
+  useEffect(() => {
+    if (!canSchools) return;
+    db.from("establishment_members").select("user_id, establishments(id, name)").eq("role", "teacher").then(({ data }: any) =>
+      setSchools(Object.fromEntries((data || []).filter((m: any) => m.establishments).map((m: any) => [m.user_id, m.establishments]))));
+  }, [canSchools, rows]);
 
   const plans = useMemo(() => Array.from(new Set(rows.map(r => r.plan_name).filter(Boolean))) as string[], [rows]);
   const filtered = useMemo(() => {
@@ -72,7 +81,7 @@ export default function AdminTeachers() {
       } else if (status !== "all" && (r.sub_status || "none") !== status) return false;
       if (plan !== "all" && r.plan_name !== plan) return false;
       if (!s) return true;
-      return [r.name, r.email, r.school, r.city, r.phone].some(v => (v || "").toLowerCase().includes(s));
+      return [r.name, r.email, r.school, r.city, r.phone, schools[r.user_id]?.name].some(v => (v || "").toLowerCase().includes(s));
     });
     const time = (v: string | null) => (v ? new Date(v).getTime() : 0);
     const by: Record<string, (a: any, b: any) => number> = {
@@ -83,7 +92,7 @@ export default function AdminTeachers() {
       students: (a, b) => (b.students_count || 0) - (a.students_count || 0),
     };
     return [...list].sort(by[sort] || by.name);
-  }, [rows, q, status, plan, sort]);
+  }, [rows, q, status, plan, sort, schools]);
 
   const selected = filtered.filter(r => checked[r.user_id]);
 
@@ -160,9 +169,9 @@ export default function AdminTeachers() {
           <>
             <Button variant="outline" className="gap-1.5" onClick={() => exportCsv(filtered)} disabled={!filtered.length}><Download className="h-4 w-4" />CSV</Button>
             {adminCan("admin.teachers.manage") && (
-              <Button onClick={() => setCreateOpen(true)} className="gap-1.5">
+              <Button onClick={() => (canSchools ? setChoiceOpen(true) : setCreateOpen(true))} className="gap-1.5">
                 <Plus className="h-4 w-4" />
-                {L("Nouveau professeur", "أستاذ جديد", "New teacher")}
+                {canSchools ? L("Nouveau compte", "حساب جديد", "New account") : L("Nouveau professeur", "أستاذ جديد", "New teacher")}
               </Button>
             )}
           </>
@@ -255,6 +264,7 @@ export default function AdminTeachers() {
                           <span className="font-semibold text-foreground hover:text-primary">{r.name}</span>
                           <span className="block text-xs text-muted-foreground">{r.email}</span>
                         </Link>
+                        <SchoolTag school={schools[r.user_id]} />
                       </td>
                       <td className="px-4 py-2.5 text-muted-foreground">{[r.school, r.city].filter(Boolean).join(" · ") || "—"}</td>
                       <td className="px-4 py-2.5">{r.plan_name || "—"}</td>
@@ -284,7 +294,7 @@ export default function AdminTeachers() {
                       {r.plan_name || "—"} · {r.ends_at ? fmtDate(r.ends_at, lang) : L("Sans fin", "بدون نهاية", "No end")} · {r.classes_count} {L("classes", "أقسام", "classes")} · {r.students_count} {L("élèves", "تلاميذ", "students")}
                     </p>
                   </Link>
-                  <div className="px-3 pb-2.5"><RowActions r={r} labels /></div>
+                  <div className="px-3 pb-2.5">{schools[r.user_id] && <div className="mb-2 px-1"><SchoolTag school={schools[r.user_id]} /></div>}<RowActions r={r} labels /></div>
                 </li>
               ))}
             </ul>
@@ -292,11 +302,50 @@ export default function AdminTeachers() {
         )}
       </div>
 
+      <AccountChoice open={choiceOpen} onClose={() => setChoiceOpen(false)} onTeacher={() => { setChoiceOpen(false); setCreateOpen(true); }} />
       <CreateTeacherDialog open={createOpen} onOpenChange={setCreateOpen} onCreated={load} />
       {editing && <EditTeacherDialog open={!!editing} onOpenChange={(v: boolean) => !v && setEditing(null)} teacher={editing} onSaved={load} />}
       <DeleteTeacherDialog teacher={deleting} onClose={() => setDeleting(null)} onDeleted={load} />
       {confirmDialog}
     </div>
+  );
+}
+
+export function SchoolTag({ school }: { school?: { id: string; name: string } }) {
+  if (!school) return null;
+  return (
+    <Link to={`/admin/establishments/${school.id}`} className="mt-0.5 inline-flex max-w-full items-center gap-1 rounded-full bg-accent px-2 py-0.5 text-[11px] font-semibold text-primary hover:underline">
+      <School className="h-3 w-3 flex-shrink-0" /><span className="truncate" dir="auto">{school.name}</span>
+    </Link>
+  );
+}
+
+/** Premier choix à l'inscription : professeur indépendant ou établissement */
+function AccountChoice({ open, onClose, onTeacher }: { open: boolean; onClose: () => void; onTeacher: () => void }) {
+  const { L } = useT();
+  const navigate = useNavigate();
+  const choices = [
+    { icon: GraduationCap, title: L("Professeur", "أستاذ", "Teacher"), text: L("Il gère lui-même ses classes, ses cours et ses élèves, avec son abonnement.", "يدبر بنفسه أقسامه ودروسه وتلاميذه باشتراكه الخاص.", "They manage their own classes, courses and students, with their own subscription."), go: onTeacher },
+    { icon: School, title: L("Établissement", "مؤسسة", "School"), text: L("Un directeur crée les professeurs, les classes et les élèves, et décide de leurs droits.", "ينشئ المدير الأساتذة والأقسام والتلاميذ ويحدد صلاحياتهم.", "A head creates the teachers, classes and students, and decides their rights."), go: () => navigate("/admin/establishments/new") },
+  ];
+  return (
+    <Dialog open={open} onOpenChange={v => !v && onClose()}>
+      <DialogContent className="sm:max-w-lg">
+        <DialogHeader>
+          <DialogTitle>{L("Nouveau compte", "حساب جديد", "New account")}</DialogTitle>
+          <DialogDescription>{L("Pour qui créez-vous ce compte ?", "لمن تنشئ هذا الحساب؟", "Who is this account for?")}</DialogDescription>
+        </DialogHeader>
+        <div className="space-y-3">
+          {choices.map(c => (
+            <button key={c.title} type="button" onClick={c.go} className="flex w-full items-center gap-4 rounded-lg border p-4 text-start transition-colors hover:border-primary hover:bg-accent/50">
+              <c.icon className="h-6 w-6 flex-shrink-0 text-primary" />
+              <span className="min-w-0 flex-1"><span className="block font-semibold">{c.title}</span><span className="block text-sm text-muted-foreground">{c.text}</span></span>
+              <ArrowRight className="h-4 w-4 flex-shrink-0 text-muted-foreground rtl:rotate-180" />
+            </button>
+          ))}
+        </div>
+      </DialogContent>
+    </Dialog>
   );
 }
 
@@ -323,7 +372,7 @@ export function CreateTeacherDialog({ open, onOpenChange, onCreated }: { open: b
     setResult(null);
     setCopied(false);
     db.from("plans").select("*").eq("is_active", true).order("sort_order").then(({ data }: any) => {
-      const list = (data || []) as PlanRow[];
+      const list = publicPlans(data) as PlanRow[];
       setPlans(list);
       const trial = list.find(p => p.is_trial_plan) || list[0];
       if (trial) setF(prev => ({ ...prev, plan_id: trial.id, kind: trial.is_trial_plan ? "trial" : "paid" }));
