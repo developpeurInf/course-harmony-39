@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { MapPin } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { EST_SUBJECTS } from "@/lib/establishment";
 import { useT } from "@/views/admin/adminShared";
 
 export interface Slot {
@@ -16,6 +17,8 @@ export interface Slot {
   start: string;
   end: string;
   place: string | null;
+  /** 1 ou 2 = demi-groupe ; vide = classe entière */
+  grp?: number | null;
 }
 
 export const DAYS: [string, string, string][] = [
@@ -28,9 +31,17 @@ const HOUR = 56; // hauteur d'une heure, en pixels
 
 /** Couleur stable par matière (teinte seulement : lisible en clair comme en sombre) */
 const hue = (s: string) => {
+  // matières courantes : teintes bien séparées ; les autres : teinte tirée du nom
+  const known = EST_SUBJECTS.findIndex((x) => x.label.includes(s.trim()));
+  if (known >= 0) return ((known * 4) % EST_SUBJECTS.length) * (360 / EST_SUBJECTS.length);
   let h = 0;
   for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) % 360;
   return h;
+};
+
+export const subjectStyle = (name: string) => {
+  const h = hue(name);
+  return { backgroundColor: `hsla(${h}, 70%, 50%, 0.13)`, borderInlineStart: `3px solid hsl(${h}, 60%, 48%)` };
 };
 
 /**
@@ -74,12 +85,9 @@ export function Timetable({ slots, show, onSlot, onAdd }: {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [slots]);
 
-  const line2 = (s: Slot) => (show === "teacher" ? s.teacher : s.class) || "";
-  const color = (s: Slot) => {
-    const h = hue(s.subject || s.class);
-    return { backgroundColor: `hsla(${h}, 70%, 50%, 0.13)`, borderInlineStart: `3px solid hsl(${h}, 60%, 48%)` };
-  };
-  const label = (s: Slot) => `${s.start} – ${s.end}, ${s.subject || ""}, ${s.class}, ${s.teacher || ""}${s.place ? `, ${s.place}` : ""}`;
+  const line2 = (s: Slot) => [s.grp ? L(`G${s.grp}`, `ف${s.grp}`, `G${s.grp}`) : "", show === "teacher" ? s.teacher : s.class].filter(Boolean).join(" · ");
+  const color = (s: Slot) => subjectStyle(s.subject || s.class);
+  const label = (s: Slot) => `${s.start} – ${s.end}, ${s.subject || ""}, ${s.class}, ${s.teacher || ""}${s.grp ? `, ${L("groupe", "الفوج", "group")} ${s.grp}` : ""}${s.place ? `, ${s.place}` : ""}`;
 
   return (
     <div>

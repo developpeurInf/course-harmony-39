@@ -39,6 +39,7 @@ const ACTIONS: Record<string, [string, string, string]> = {
   "student.delete": ["a supprimé", "حذف", "deleted"],
   "students.modules": ["a réglé les modules des élèves", "ضبط وحدات التلاميذ", "set the students' modules"],
   "announce.send": ["a envoyé l'annonce", "أرسل الإعلان", "sent the announcement"],
+  "timetable.publish": ["a publié un nouvel emploi du temps", "نشر استعمال زمن جديدا", "published a new timetable"],
   "admin.create": ["a créé l'établissement", "أنشأ المؤسسة", "created the school"],
   "admin.update": ["a modifié l'abonnement ou les limites", "عدّل الاشتراك أو الحدود", "changed the subscription or limits"],
 };
