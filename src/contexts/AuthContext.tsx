@@ -586,8 +586,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         }
       }
 
-      // Now sign out from Supabase
-      const { error } = await supabase.auth.signOut();
+      // Now sign out from Supabase. Portée « local » : seul cet appareil est déconnecté. Par défaut
+      // (global), supabase-js ferme les sessions du compte sur tous les appareils et les onglets
+      // ouverts ailleurs continuent avec un jeton refusé par le serveur.
+      const { error } = await supabase.auth.signOut({ scope: 'local' });
       if (error) {
         console.error('Supabase signOut error:', error.message);
         // Au minimum, supprimer la session locale pour ne pas être reconnecté au rechargement

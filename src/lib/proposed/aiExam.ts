@@ -395,9 +395,13 @@ export function aiExamHtml(h: ExamHeader, lang: ExamLang, chapters: string[], ex
   const hU = lang === "ar" ? "س" : "h", mU = lang === "ar" ? "د" : "min";
   const dur = h.durationMin ? `${Math.floor(h.durationMin / 60) ? `${Math.floor(h.durationMin / 60)} ${hU}` : ""}${h.durationMin % 60 ? ` ${h.durationMin % 60} ${mU}` : ""}`.trim() : "";
   const dots = "……………";
+  // Bannière officielle (Royaume du Maroc, ministère, armoiries) : public/entete-officiel.jpg, en adresse
+  // complète car la fenêtre de l'exam (aperçu et PDF) n'a pas l'adresse du site.
+  const OFFICIAL_BANNER = `${typeof window !== "undefined" ? window.location.origin : ""}/entete-officiel.jpg`;
   const official = h.showOfficial ? `
+<img class="ban" src="${OFFICIAL_BANNER}" alt="${esc(t.kingdom)} · ${esc(t.ministry)}">
 <table class="off"><tr>
-<td class="k">${esc(t.kingdom)}<br>${esc(t.ministry)}${h.academy ? `<br>${esc(t.academy)} : ${esc(h.academy)}` : ""}${h.direction ? `<br>${esc(t.direction)} : ${esc(h.direction)}` : ""}</td>
+<td class="k">${h.academy ? `${esc(t.academy)} : ${esc(h.academy)}` : ""}${h.direction ? `${h.academy ? "<br>" : ""}${esc(t.direction)} : ${esc(h.direction)}` : ""}</td>
 <td class="e">${esc(t.school)}<br><b>${esc(h.school || dots)}</b></td>
 <td class="e2">${esc(t.year)} : <b>${esc(h.schoolYear)}</b>${h.semester ? `<br>${esc(t.semester)} : <b>${esc(h.semester)}</b>` : ""}</td>
 </tr></table>` : "";
@@ -470,6 +474,7 @@ body{font-family:${lang === "ar" ? '"Amiri","Traditional Arabic","Segoe UI","Dej
  .pg:last-child{break-after:auto}
 }
 table{border-collapse:collapse}
+.ban{display:block;width:86%;height:auto;margin:0 auto 4px}
 .off{width:100%;font-size:8.6pt;margin-bottom:4px}
 .off td{vertical-align:top;padding:2px 4px;width:33%} .off .k{text-align:start;line-height:1.35} .off .e{text-align:center;font-size:10pt} .off .e2{text-align:end}
 .hd{width:100%;border:1.6px solid #1b2030}
