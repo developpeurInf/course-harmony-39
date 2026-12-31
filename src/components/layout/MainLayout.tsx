@@ -218,6 +218,9 @@ const MainLayout = ({ children }: { children: React.ReactNode }) => {
   if (user.role === "director") {
     return <Navigate to="/direction" replace />;
   }
+  if (user.role === "driver") {
+    return <Navigate to="/driver" replace />;
+  }
 
   // Maintenance : application fermée aux profs et élèves (l'équipe admin garde l'accès)
   if (appSettings.maintenance?.enabled) {

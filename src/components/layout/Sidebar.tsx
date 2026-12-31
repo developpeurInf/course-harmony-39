@@ -55,6 +55,7 @@ import {
   GraduationCap,
   House,
   FolderOpen,
+  Bus,
   CalendarClock, Lightbulb, School
 } from "lucide-react";
 import { GGB_APPS } from "@/components/geogebra/ggbApps";
@@ -435,6 +436,7 @@ const Sidebar = () => {
         <div className="space-y-0.5">
           <NavItem to="/dashboard" icon={LayoutGrid} label={t("Tableau de bord", "لوحة القيادة", "Dashboard")} />
           {inEstablishment && <NavItem to="/timetable" icon={CalendarClock} label={t("Emploi du temps", "استعمال الزمن", "Timetable")} />}
+          {inEstablishment && !isProfessor && <NavItem to="/transport" icon={Bus} label={t("Transport scolaire", "النقل المدرسي", "School transport")} />}
           {show("chat") && chat?.enabled && (
             <NavItem
               to="/messages"

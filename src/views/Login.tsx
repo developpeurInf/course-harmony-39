@@ -33,7 +33,7 @@ const Login = () => {
     // Déjà connecté (ou connexion réussie) : retour à la page demandée, sinon tableau de bord
     if (!loading && isLoggedIn) {
       const target = getRedirectTarget(location.state as FromState);
-      navigate(user?.role === "director" && target === "/dashboard" ? "/direction" : target, { replace: true });
+      navigate(target !== "/dashboard" ? target : user?.role === "director" ? "/direction" : user?.role === "driver" ? "/driver" : target, { replace: true });
     }
   }, [isLoggedIn, loading, user?.role, navigate, location.state]);
 

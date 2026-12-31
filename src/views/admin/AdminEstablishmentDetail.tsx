@@ -189,7 +189,7 @@ function Members({ est, reload }: { est: any; reload: () => Promise<void> }) {
     </li>
   );
   const blank = (role: Member["role"]) => setForm({ role, name: "", email: "", phone: "" });
-  const team = members.filter((m) => m.role !== "teacher");
+  const team = members.filter((m) => m.role === "director" || m.role === "vice_director");
   const teachers = members.filter((m) => m.role === "teacher");
   return (
     <div className="space-y-5">

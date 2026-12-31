@@ -13,7 +13,7 @@ const Index = () => {
     );
   }
 
-  return <Navigate to={user ? (user.role === "director" ? "/direction" : "/dashboard") : "/login"} replace />;
+  return <Navigate to={user ? (user.role === "director" ? "/direction" : user.role === "driver" ? "/driver" : "/dashboard") : "/login"} replace />;
 };
 
 export default Index;

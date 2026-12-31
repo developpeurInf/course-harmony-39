@@ -37,7 +37,7 @@ export interface AccessInfo {
 }
 
 export interface EstablishmentAccess extends EstablishmentBrand {
-  role: "director" | "vice_director" | "teacher";
+  role: "director" | "vice_director" | "teacher" | "driver";
   status: SubscriptionStatus;
   ends_at: string | null;
   /** motif donné par l'administration (direction seulement) */

@@ -9,8 +9,8 @@
 import { createClient } from "@supabase/supabase-js";
 import { AccessToken, RoomServiceClient, TrackSource } from "livekit-server-sdk";
 
-const SUPABASE_URL = process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL || "https://qsroveljtrscsgkykmfh.supabase.co";
-const SUPABASE_ANON =
+export const SUPABASE_URL = process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL || "https://qsroveljtrscsgkykmfh.supabase.co";
+export const SUPABASE_ANON =
   process.env.SUPABASE_ANON_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ||
   "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InFzcm92ZWxqdHJzY3Nna3lrbWZoIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTQ2NTAxMjEsImV4cCI6MjA3MDIyNjEyMX0.7NE0xKtqHcIEobXKJnNycCZIgGwx_aIlZGhaZzY_nbA";
 

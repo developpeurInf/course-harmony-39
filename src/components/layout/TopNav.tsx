@@ -90,6 +90,7 @@ const TopNav = () => {
       [path.startsWith("/class-management"), tr("Gestion des classes", "إدارة الأقسام", "Class management")],
       [path.startsWith("/profile"), tr("Mon profil", "الملف الشخصي", "My profile")],
       [path.startsWith("/timetable"), tr("Emploi du temps", "استعمال الزمن", "Timetable")],
+      [path.startsWith("/transport"), tr("Transport scolaire", "النقل المدرسي", "School transport")],
       [path.startsWith("/subscription"), tr("Abonnement", "الاشتراك", "Subscription")],
       [path.startsWith("/create-room"), tr("Nouvelle classe", "قسم جديد", "New class")],
       [path.startsWith("/settings"), tr("Paramètres", "الإعدادات", "Settings")],

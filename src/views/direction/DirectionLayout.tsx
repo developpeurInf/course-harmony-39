@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { AlertTriangle, BarChart3, BookOpen, CalendarClock, CalendarCheck, FolderKanban, GraduationCap, LayoutDashboard, Megaphone, Palette, ScrollText, ShieldCheck, ShieldOff, Users } from "lucide-react";
+import { AlertTriangle, BarChart3, BookOpen, Bus, CalendarClock, CalendarCheck, FolderKanban, GraduationCap, LayoutDashboard, Megaphone, Palette, ScrollText, ShieldCheck, ShieldOff, Users } from "lucide-react";
 import { Navigate, useLocation, useNavigate } from "@/lib/router";
 import { useAuth } from "@/contexts/AuthContext";
 import { useAccess } from "@/contexts/AccessContext";
@@ -46,6 +46,7 @@ export default function DirectionLayout({ children }: { children: React.ReactNod
     { to: "/direction/classes", icon: FolderKanban, label: L("Classes", "الأقسام", "Classes"), need: "dir.classes.view" },
     { to: "/direction/students", icon: GraduationCap, label: L("Élèves", "التلاميذ", "Students"), need: "dir.students.view" },
     { to: "/direction/timetable", icon: CalendarClock, label: L("Emploi du temps", "استعمال الزمن", "Timetable"), need: ["dir.classes.view", "dir.timetable.manage"] },
+    { to: "/direction/transport", icon: Bus, label: L("Transport scolaire", "النقل المدرسي", "School transport"), need: "dir.transport.view" },
     { to: "/direction/contents", icon: BookOpen, label: L("Cours et évaluations", "الدروس والتقويمات", "Courses & assessments"), need: "dir.content.view", section: L("Suivi", "التتبع", "Tracking") },
     { to: "/direction/results", icon: BarChart3, label: L("Résultats", "النتائج", "Results"), need: "dir.results.view" },
     { to: "/direction/attendance", icon: CalendarCheck, label: L("Absences", "الغياب", "Absences"), need: "dir.attendance.view" },

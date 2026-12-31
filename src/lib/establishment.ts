@@ -11,7 +11,8 @@ export type DirKey =
   | "dir.students.view" | "dir.students.manage" | "dir.students.modules"
   | "dir.content.view" | "dir.results.view" | "dir.attendance.view"
   | "dir.timetable.manage" | "dir.announce.send"
-  | "dir.team.manage" | "dir.settings.manage" | "dir.log.view";
+  | "dir.team.manage" | "dir.settings.manage" | "dir.log.view"
+  | "dir.transport.view" | "dir.transport.manage";
 
 type Text = [fr: string, ar: string, en: string];
 
@@ -42,6 +43,12 @@ export const DIR_GROUPS: { id: string; label: Text; keys: { key: DirKey; label: 
       { key: "dir.content.view", label: ["Consulter les cours, exercices, quiz et devoirs", "الاطلاع على الدروس والتمارين والاختبارات والفروض", "Read courses, exercises, quizzes and homework"] },
       { key: "dir.results.view", label: ["Consulter les résultats", "الاطلاع على النتائج", "View results"] },
       { key: "dir.attendance.view", label: ["Consulter les absences et retards", "الاطلاع على الغياب والتأخر", "View absences and late arrivals"] },
+    ],
+  },
+  {
+    id: "transport", label: ["Transport scolaire", "النقل المدرسي", "School transport"], keys: [
+      { key: "dir.transport.view", label: ["Suivre les véhicules et consulter les circuits", "تتبع المركبات والاطلاع على المسارات", "Track vehicles and view routes"] },
+      { key: "dir.transport.manage", label: ["Gérer les véhicules, les chauffeurs, les circuits et les liens des parents", "تدبير المركبات والسائقين والمسارات وروابط الآباء", "Manage vehicles, drivers, routes and parent links"] },
     ],
   },
   {

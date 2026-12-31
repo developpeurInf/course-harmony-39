@@ -15,7 +15,7 @@ export const FirstLoginDialog = () => {
   const { language } = useLanguage();
   const { access, refresh } = useAccess();
   // Professeur créé par l'administration : changement du mot de passe obligatoire
-  const teacherMustChange = (user?.role === "professor" || user?.role === "director") && !!access?.must_change_password;
+  const teacherMustChange = (user?.role === "professor" || user?.role === "director" || user?.role === "driver") && !!access?.must_change_password;
   // L'élève peut reporter : le choix est mémorisé pour ce compte (pas de réouverture à chaque connexion).
   // Le changement imposé par l'administration (professeur) reste obligatoire.
   const dismissKey = user?.id ? `first-login-dismissed-${user.id}` : "";
