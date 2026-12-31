@@ -103,7 +103,7 @@ function DriverHome({ uid }: { uid: string }) {
     setActive(null);
     void q.reload();
   };
-  if (active && day) return <DriverTrip key={active.id} initial={active} school={day.school} device={!!day.runs.find((r) => r.run_id === active.run_id)?.vehicle?.device} color={day.runs.find((r) => r.run_id === active.run_id)?.color || "#2563eb"} onFinished={finished} />;
+  if (active && day) return <DriverTrip key={active.id} initial={active} school={day.school} waitMin={day.wait_min || 3} device={!!day.runs.find((r) => r.run_id === active.run_id)?.vehicle?.device} color={day.runs.find((r) => r.run_id === active.run_id)?.color || "#2563eb"} onFinished={finished} />;
   if (!day) return <main className="flex flex-1 items-center justify-center p-6 text-center text-sm text-muted-foreground">{q.error ? <div><p>{q.error}</p><Button className="mt-3 gap-2" variant="outline" onClick={() => void q.reload()}><RefreshCw className="h-4 w-4" />{L("Réessayer", "إعادة المحاولة", "Try again")}</Button></div> : <Loader2 className="h-6 w-6 animate-spin" />}</main>;
 
   const next = day.runs.find((r) => !r.trip);

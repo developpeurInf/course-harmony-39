@@ -7,6 +7,7 @@ import { ThemeToggle } from "@/components/ThemeToggle";
 import { db, useT } from "@/views/admin/adminShared";
 import { cn } from "@/lib/utils";
 import type { ChildTransport } from "@/lib/transport/types";
+import { useParentPush } from "@/lib/transport/push";
 import { useNow, usePoll } from "@/lib/transport/usePoll";
 
 const STORE = "transport-children";
@@ -17,7 +18,8 @@ const saveAll = (s: Saved) => { try { localStorage.setItem(STORE, JSON.stringify
 const readToken = () => { const t = window.location.hash.slice(1); return /^[0-9a-f]{64}$/.test(t) ? t : ""; };
 
 function Tracker({ token, onLoaded, onInvalid }: { token: string; onLoaded: (d: ChildTransport) => void; onInvalid: () => void }) {
-  const { L } = useT();
+  const { L, lang } = useT();
+  const push = useParentPush(token, lang);
   const opened = useRef(false);
   const [fast, setFast] = useState(true);
   const q = usePoll<ChildTransport>(useCallback(async () => {
@@ -39,7 +41,7 @@ function Tracker({ token, onLoaded, onInvalid }: { token: string; onLoaded: (d: 
   const done = async (r: { error: { message: string } | null }) => { if (!r.error) await q.reload(); return r.error?.message || null; };
   return <>
     {q.error && <p role="status" className="mb-3 flex items-center gap-2 rounded-lg bg-amber-500 px-3 py-2 text-sm font-medium text-black"><WifiOff className="h-4 w-4" />{L("Connexion perdue : dernière position connue.", "انقطع الاتصال: آخر موقع معروف.", "Connection lost: last known position.")}</p>}
-    <ChildTracker data={d} now={now} actions={{
+    <ChildTracker data={d} now={now} push={push} actions={{
       absent: async (day, direction, on) => done(await db.rpc("transport_parent_absent", { p_token: token, p_day: day, p_direction: direction, p_on: on })),
       locate: async (p) => done(await db.rpc("transport_parent_locate", { p_token: token, p_lat: p.lat, p_lng: p.lng })),
     }} />

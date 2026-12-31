@@ -8,18 +8,21 @@ import { cn } from "@/lib/utils";
 import { db, PageTitle, useT } from "@/views/admin/adminShared";
 import { ago, eventLabel } from "@/lib/transport/format";
 import type { Live, TransportData } from "@/lib/transport/types";
+import { usePlans } from "@/lib/transport/usePlans";
 import { useNow, usePoll } from "@/lib/transport/usePoll";
 import { Loadable, useRpc } from "./dirShared";
 import { CircuitsTab } from "./transport/CircuitsTab";
 import { DriversTab } from "./transport/DriversTab";
 import { HistoryTab } from "./transport/HistoryTab";
+import { LateTab } from "./transport/LateTab";
 import { LiveTab } from "./transport/LiveTab";
 import { SettingsTab } from "./transport/SettingsTab";
+import { SimulateTab } from "./transport/SimulateTab";
 import { StudentsTab } from "./transport/StudentsTab";
 import { VehiclesTab } from "./transport/VehiclesTab";
 
-export type TransportTab = "live" | "circuits" | "students" | "vehicles" | "drivers" | "history" | "settings";
-export interface TabProps { data: TransportData; manage: boolean; reload: () => Promise<void>; go: (t: TransportTab) => void }
+export type TransportTab = "live" | "circuits" | "students" | "vehicles" | "drivers" | "simulate" | "late" | "history" | "settings";
+export interface TabProps { data: TransportData; manage: boolean; reload: () => Promise<void>; go: (t: TransportTab, focus?: string) => void; plans: ReturnType<typeof usePlans>; focus?: string }
 
 /** Transport scolaire : suivi en direct, circuits, élèves, véhicules, chauffeurs et historique */
 export default function DirTransport() {
@@ -29,6 +32,7 @@ export default function DirTransport() {
   const params = useSearchParams();
   const first = params.get("tab") as TransportTab | null;
   const [tab, setTab] = useState<TransportTab>(first || "live");
+  const [focus, setFocus] = useState<string>();
   const q = useRpc<TransportData>("dir_transport");
   const live = usePoll<Live>(() => db.rpc("dir_transport_live"), 5000);
   const now = useNow(live.data?.now);
@@ -50,13 +54,15 @@ export default function DirTransport() {
   };
   const reload = useCallback(async () => { await q.reload(); }, [q.reload]);  // eslint-disable-line react-hooks/exhaustive-deps
 
+  const plans = usePlans(q.data, manage, reload, (c, quiet) => toast.success(quiet && tab !== "circuits" ? L(`Itinéraire mis à jour : ${c.name}`, `تم تحديث خط السير: ${c.name}`, `Itinerary updated: ${c.name}`) : L("Itinéraire calculé", "تم حساب خط السير", "Itinerary computed")));
+
   const pending = q.data?.students.filter((s) => s.pending).length || 0;
   const tabs: [TransportTab, string, number?][] = [
     ["live", L("Suivi en direct", "التتبع المباشر", "Live tracking")], ["circuits", L("Circuits", "المسارات", "Routes")], ["students", L("Élèves", "التلاميذ", "Students"), pending],
-    ["vehicles", L("Véhicules", "المركبات", "Vehicles")], ["drivers", L("Chauffeurs", "السائقون", "Drivers")], ["history", L("Historique", "السجل", "History")],
+    ["vehicles", L("Véhicules", "المركبات", "Vehicles")], ["drivers", L("Chauffeurs", "السائقون", "Drivers")], ...(manage ? [["simulate", L("Simulation", "المحاكاة", "Simulation")] as [TransportTab, string]] : []), ["late", L("Ponctualité", "الانضباط", "Punctuality")], ["history", L("Historique", "السجل", "History")],
     ...(manage ? [["settings", L("Réglages", "الإعدادات", "Settings")] as [TransportTab, string]] : []),
   ];
-  const props = q.data && { data: q.data, manage, reload, go: setTab };
+  const props = q.data && { data: q.data, manage, reload, plans, focus, go: (t: TransportTab, id?: string) => { setFocus(id); setTab(t); } };
   return (
     <div>
       <PageTitle title={L("Transport scolaire", "النقل المدرسي", "School transport")} subtitle={L("Véhicules, chauffeurs, circuits et suivi en temps réel.", "المركبات والسائقون والمسارات والتتبع الآني.", "Vehicles, drivers, routes and real-time tracking.")} />
@@ -78,7 +84,7 @@ export default function DirTransport() {
       <Loadable q={q} className="h-96">
         {props && (tab === "live" ? <LiveTab {...props} live={live} now={now} />
           : tab === "circuits" ? <CircuitsTab {...props} /> : tab === "students" ? <StudentsTab {...props} /> : tab === "vehicles" ? <VehiclesTab {...props} now={now} />
-          : tab === "drivers" ? <DriversTab {...props} /> : tab === "history" ? <HistoryTab {...props} /> : <SettingsTab {...props} />)}
+          : tab === "drivers" ? <DriversTab {...props} /> : tab === "simulate" ? <SimulateTab {...props} /> : tab === "late" ? <LateTab {...props} /> : tab === "history" ? <HistoryTab {...props} /> : <SettingsTab {...props} />)}
       </Loadable>
     </div>
   );

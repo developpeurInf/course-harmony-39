@@ -19,7 +19,7 @@ export function SettingsTab({ data, reload }: TabProps) {
     toast.success(L("Réglages enregistrés", "تم حفظ الإعدادات", "Settings saved"));
     await reload();
   };
-  const num = (k: "near_min" | "margin_min" | "speed_limit", min: number, max: number, label: string, hint: string) => (
+  const num = (k: "near_min" | "margin_min" | "speed_limit" | "wait_min" | "late_alert", min: number, max: number, label: string, hint: string) => (
     <TextField id={`ts-${k}`} type="number" min={min} max={max} required label={label} hint={hint} value={String(s[k])} onChange={(v) => setS({ ...s, [k]: Number(v) })} />);
   const toggle = (k: "parent_tracking" | "parent_locate", label: string, hint: string) => (
     <label className="flex items-start justify-between gap-4 rounded-md border p-3 text-sm"><span><b className="font-medium">{label}</b><span className="block text-xs text-muted-foreground">{hint}</span></span><Switch checked={s[k]} onCheckedChange={(v) => setS({ ...s, [k]: v })} aria-label={label} /></label>);
@@ -32,7 +32,9 @@ export function SettingsTab({ data, reload }: TabProps) {
         <Panel title={L("Horaires et sécurité", "التوقيت والسلامة", "Times and safety")}>
           <div className="space-y-4">
             {num("margin_min", 0, 60, L("Arriver à l'école en avance (minutes)", "الوصول إلى المدرسة قبل الموعد (دقائق)", "Arrive at school early (minutes)"), L("L'itinéraire de l'aller vise l'heure d'entrée moins cette avance.", "يستهدف مسار الذهاب وقت الدخول ناقص هذه المدة.", "The way to school aims for the start time minus this margin."))}
-            {num("near_min", 1, 30, L("Prévenir les parents (minutes avant)", "تنبيه الآباء (دقائق قبل الوصول)", "Alert parents (minutes before)"), L("Leur page affiche « Préparez-vous » et sonne si elle est ouverte.", "تعرض صفحتهم «استعدوا» وترن إذا كانت مفتوحة.", "Their page shows \"Get ready\" and rings if it is open."))}
+            {num("near_min", 1, 30, L("Prévenir les parents (minutes avant)", "تنبيه الآباء (دقائق قبل الوصول)", "Alert parents (minutes before)"), L("Les parents abonnés reçoivent une notification, même page fermée.", "يتوصل الآباء المشتركون بإشعار حتى عند إغلاق الصفحة.", "Subscribed parents get a notification, even with the page closed."))}
+            {num("wait_min", 1, 15, L("Attente devant une maison (minutes)", "الانتظار أمام المنزل (دقائق)", "Wait at a home (minutes)"), L("Au-delà, le chauffeur peut noter l'élève absent et repartir.", "بعد ذلك يمكن للسائق تسجيل التلميذ غائبا والمغادرة.", "After that, the driver can mark the student absent and leave."))}
+            {num("late_alert", 1, 20, L("Me prévenir après (retards en 30 jours)", "تنبيهي بعد (تأخرات خلال 30 يوما)", "Alert me after (late times in 30 days)"), L("Vous recevez une notification quand un élève atteint ce nombre.", "تتوصلون بإشعار عندما يبلغ تلميذ هذا العدد.", "You get a notification when a student reaches this number."))}
             {num("speed_limit", 20, 130, L("Alerte de vitesse (km/h)", "تنبيه السرعة (كم/س)", "Speed alert (km/h)"), L("Au-dessus, la direction reçoit une alerte. Ce n'est pas la limite légale de chaque route.", "عند تجاوزها تتوصل الإدارة بتنبيه. ليست الحد القانوني لكل طريق.", "Above it, you get an alert. This is not the legal limit of each road."))}
           </div>
         </Panel>

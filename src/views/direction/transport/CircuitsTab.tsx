@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useRef, useState } from "react";
-import { AlertTriangle, ChevronDown, ChevronUp, Loader2, Pencil, Plus, RefreshCw, Route, Sparkles, Trash2, UserMinus, UserPlus, Users } from "lucide-react";
+import { useCallback, useState } from "react";
+import { AlertTriangle, ChevronDown, ChevronUp, Loader2, Pencil, Play, Plus, RefreshCw, Route, Sparkles, Trash2, UserMinus, UserPlus, Users } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import BusMap from "@/components/transport/BusMap";
@@ -8,7 +8,7 @@ import { db, useT } from "@/views/admin/adminShared";
 import { cn } from "@/lib/utils";
 import { directionLabel, km, mins, shortDirection, stopTime, WEEKDAYS } from "@/lib/transport/format";
 import { groupStops, splitStops, type Stop } from "@/lib/transport/optimize";
-import { buildPlan, planDirection } from "@/lib/transport/plan";
+import { planDirection } from "@/lib/transport/plan";
 import type { Circuit, Direction, LatLng, Run, TransportData, TStudent } from "@/lib/transport/types";
 import type { TabProps } from "../DirTransport";
 import { Empty, Field, FormDialog, Panel, selectCls, TextField } from "../dirShared";
@@ -99,7 +99,7 @@ function AutoDialog({ data, onClose, onDone }: { data: TransportData; onClose: (
   );
 }
 
-export function CircuitsTab({ data, manage, reload, go }: TabProps) {
+export function CircuitsTab({ data, manage, reload, go, plans }: TabProps) {
   const { L } = useT();
   const { ask, dialog } = useConfirm();
   const [sel, setSel] = useState<string | null>(data.circuits[0]?.id || null);
@@ -108,7 +108,7 @@ export function CircuitsTab({ data, manage, reload, go }: TabProps) {
   const [busy, setBusy] = useState(false);
   const [adding, setAdding] = useState<string[] | null>(null);
   const [auto, setAuto] = useState(false);
-  const [computing, setComputing] = useState<string | null>(null);
+  const { computing, setComputing, compute } = plans;
   const school = schoolOf(data);
   const c = data.circuits.find((x) => x.id === sel) || data.circuits[0];
   const membersOf = useCallback((id: string) => data.students.filter((s) => s.circuit_id === id), [data.students]);
@@ -116,27 +116,6 @@ export function CircuitsTab({ data, manage, reload, go }: TabProps) {
   const members = c ? membersOf(c.id) : [];
   const plan = c?.plan?.[dir] || null;
   const nameOf = (id: string) => data.students.find((s) => s.id === id)?.name || "—";
-
-  const compute = useCallback(async (circuit: Circuit, quiet = false) => {
-    if (!school) return;
-    setComputing(circuit.id);
-    const p = await buildPlan(membersOf(circuit.id), school);
-    const { error } = await db.rpc("dir_transport_save_plan", { p_circuit: circuit.id, p_plan: p, p_key: circuit.key });
-    if (error) toast.error(error.message);
-    else if (!quiet) toast.success(L("Itinéraire calculé", "تم حساب خط السير", "Itinerary computed"));
-    await reload();
-    setComputing(null);
-  }, [school, membersOf, reload, L]);
-
-  // Groupe complet ou modifié : l'itinéraire est recalculé tout seul, un circuit à la fois
-  const tried = useRef(new Set<string>());
-  useEffect(() => {
-    if (!manage || !school || computing) return;
-    const todo = data.circuits.find((x) => (x.stale || !x.plan) && !tried.current.has(x.id + x.key) && membersOf(x.id).some((s) => s.lat !== null));
-    if (!todo) return;
-    tried.current.add(todo.id + todo.key);
-    void compute(todo, true);
-  }, [data, manage, school, computing, compute, membersOf]);
 
   const move = async (i: number, by: number) => {
     if (!c?.plan || !plan || !school) return;
@@ -191,6 +170,7 @@ export function CircuitsTab({ data, manage, reload, go }: TabProps) {
               <div className="flex rounded-md border p-0.5" role="group">{(["to", "from"] as const).map((d) => <button key={d} type="button" aria-pressed={dir === d} onClick={() => setDir(d)} className={cn("h-8 rounded px-3 text-sm font-medium", dir === d ? "bg-primary text-primary-foreground" : "text-muted-foreground")}>{shortDirection(d, L)}</button>)}</div>
               {plan && <p className="text-sm text-muted-foreground"><b className="text-foreground">{km(plan.distance)} km</b> · <b className="text-foreground">{mins(plan.duration)} min</b> · {plan.stops.length} {L("arrêts", "محطات", "stops")}{plan.approx && <span className="text-amber-700 dark:text-amber-400"> · {L("estimation à vol d'oiseau", "تقدير بخط مستقيم", "straight-line estimate")}</span>}</p>}
               {manage && school && members.length > 0 && <Button size="sm" variant="ghost" className="ms-auto gap-1.5" disabled={!!computing} onClick={() => void compute(c)}><RefreshCw className={cn("h-3.5 w-3.5", computing === c.id && "animate-spin")} />{L("Recalculer", "إعادة الحساب", "Recompute")}</Button>}
+              {manage && c.plan && !c.stale && <Button size="sm" variant="outline" className="gap-1.5" onClick={() => go("simulate", c.id)}><Play className="h-3.5 w-3.5" />{L("Simuler", "محاكاة", "Simulate")}</Button>}
             </div>
             <BusMap className="h-[52vh] min-h-[320px] lg:h-[560px]" school={school} fit={`${c.id}-${dir}-${c.plan_at}`} lines={plan ? [{ id: c.id, coords: plan.line, color: c.color, dashed: plan.approx }] : []}
               stops={plan ? plan.stops.map((s, i) => ({ id: `${c.id}-${dir}-${i}`, lat: s.lat, lng: s.lng, text: String(i + 1), color: c.color, title: s.ids.map(nameOf).join(", ") })) : members.filter((s) => s.lat !== null).map((s) => ({ id: s.id, lat: s.lat!, lng: s.lng!, text: "•", color: c.color, title: s.name }))} />

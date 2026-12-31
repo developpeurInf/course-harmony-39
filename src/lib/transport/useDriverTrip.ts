@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { db } from "@/views/admin/adminShared";
-import type { LatLng, Trip } from "./types";
+import { flushPush } from "./push";
+import type { LatLng, Trip, TripStop } from "./types";
 
-export type Mark = "boarded" | "dropped" | "absent" | "undo";
+export type Mark = "boarded" | "dropped" | "absent" | "late" | "undo";
 interface Point extends LatLng { at: number; speed: number | null; heading: number | null; acc: number }
 interface Queue { points: Point[]; marks: { students: string[]; status: Mark; at: number }[] }
 export type GpsState = "wait" | "ok" | "weak" | "denied" | "none";
@@ -19,14 +20,23 @@ const write = (id: string, q: Queue) => { try { if (q.points.length || q.marks.l
 /** Refus de la base (règle non respectée) : inutile de renvoyer. Tout le reste est un souci de réseau ou de session. */
 const refused = (e: { code?: string }) => !!e.code && /^(P0001|22|23)/.test(e.code);
 
+/** Attente en secondes, sans compter l'avance du véhicule sur l'heure prévue (même calcul que la base) */
+export function waited(s: Pick<TripStop, "late_at" | "arrived_at" | "planned_at">, at: number) {
+  const from = [s.late_at, s.arrived_at && s.arrived_at > s.planned_at ? s.arrived_at : s.arrived_at ? s.planned_at : null].filter(Boolean).map((x) => Date.parse(x!));
+  return from.length ? Math.max(0, Math.round((at - Math.min(...from)) / 1000)) : 0;
+}
+
 /** Applique tout de suite à l'écran ce que le chauffeur vient d'indiquer */
-function withMarks(t: Trip, marks: Queue["marks"]): Trip {
+export function withMarks(t: Trip, marks: Queue["marks"]): Trip {
   if (!marks.length) return t;
   return { ...t, stops: t.stops.map((s) => marks.reduce((x, m) => {
     if (!m.students.includes(s.student_id)) return x;
     const at = new Date(m.at).toISOString();
-    if (m.status === "undo") return { ...x, status: t.direction === "to" ? "waiting" : "boarded", dropped_at: null, boarded_at: t.direction === "to" ? null : x.boarded_at || t.started_at, arrived_at: null } as typeof x;
-    return { ...x, status: m.status, boarded_at: m.status === "boarded" ? at : m.status === "absent" ? null : x.boarded_at, dropped_at: m.status === "dropped" ? at : null };
+    const open = t.direction === "to" ? "waiting" : "boarded";
+    if (m.status === "late") return { ...x, late_at: x.late_at || at, arrived_at: x.arrived_at || at };
+    // élève encore attendu : le retard est annulé ; sinon il redevient attendu et le retard signalé reste
+    if (m.status === "undo") return { ...x, status: open, late_at: x.status === open ? null : x.late_at, late_s: null, dropped_at: null, boarded_at: t.direction === "to" ? null : x.boarded_at || t.started_at, arrived_at: x.late_at && x.status !== open ? x.arrived_at : null } as typeof x;
+    return { ...x, status: m.status, boarded_at: m.status === "boarded" ? at : m.status === "absent" ? null : x.boarded_at, dropped_at: m.status === "dropped" ? at : null, late_s: x.late_at ? waited(x, m.at) : null };
   }, s)) };
 }
 
@@ -51,7 +61,7 @@ export function useDriverTrip(initial: Trip, onRefused: (message: string) => voi
     if (busy.current) return busy.current;
     const run = async () => {
       const q = queue.current;
-      const got = (data: Trip | null) => { if (data) setServer((old) => ({ ...data, line: old.line })); };
+      const got = (data: Trip | null) => { if (!data) return; setServer((old) => ({ ...data, line: old.line })); if (data.push) flushPush(); };
       try {
         while (q.points.length) {
           const part = q.points.slice(0, BATCH);

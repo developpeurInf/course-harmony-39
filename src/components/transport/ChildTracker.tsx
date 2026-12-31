@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { BellRing, BusFront, CalendarX, Check, Clock, House, Loader2, MapPin, Phone, School, TriangleAlert } from "lucide-react";
+import { BellOff, BellRing, BusFront, CalendarX, Check, Clock, House, Loader2, MapPin, Phone, School, Share, TriangleAlert } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -7,10 +7,13 @@ import { useT } from "@/views/admin/adminShared";
 import { cn } from "@/lib/utils";
 import { ago, hm, minutesTo, shortDirection } from "@/lib/transport/format";
 import type { ChildTransport, Direction, LatLng } from "@/lib/transport/types";
+import type { PushState } from "@/lib/transport/push";
 import BusMap from "./BusMap";
 import { LocationPicker } from "./LocationPicker";
 
 export interface ChildActions { absent: (day: string, direction: Direction, on: boolean) => Promise<string | null>; locate: (p: LatLng) => Promise<string | null> }
+
+export interface ChildPush { state: PushState; enable: () => Promise<string | null>; disable: () => Promise<void> }
 
 const STALE_MS = 120000;
 /** Il est temps de sortir : l'enfant attend peu et le véhicule aussi */
@@ -32,7 +35,7 @@ function chime() {
   });
 }
 
-type Phase = "none" | "absent" | "coming" | "near" | "out" | "here" | "aboard" | "school" | "home" | "nearHome";
+type Phase = "none" | "absent" | "coming" | "near" | "out" | "here" | "late" | "aboard" | "school" | "home" | "nearHome";
 
 /** Où en est l'enfant, en une seule information */
 export function phaseOf(d: ChildTransport, now: number): { phase: Phase; minutes: number | null } {
@@ -46,6 +49,7 @@ export function phaseOf(d: ChildTransport, now: number): { phase: Phase; minutes
   if (t.status === "done") return { phase: "none", minutes: null };
   const close = minutes !== null && t.bus ? minutes : null;
   if (to && t.child === "boarded") return { phase: "aboard", minutes };
+  if (t.late_at) return { phase: "late", minutes: null };
   if (t.arrived_at) return { phase: "here", minutes: 0 };
   if (close !== null && close <= OUT_MIN && !(t.stops_before && t.stops_before > 1)) return { phase: to ? "out" : "nearHome", minutes };
   if (close !== null && close <= d.near_min) return { phase: to ? "near" : "nearHome", minutes };
@@ -53,7 +57,7 @@ export function phaseOf(d: ChildTransport, now: number): { phase: Phase; minutes
 }
 
 /** Suivi du transport d'un enfant, vu par le parent (lien personnel) ou par l'élève */
-export function ChildTracker({ data: d, now, actions }: { data: ChildTransport; now: number; actions?: ChildActions }) {
+export function ChildTracker({ data: d, now, actions, push, preview }: { data: ChildTransport; now: number; actions?: ChildActions; push?: ChildPush; preview?: boolean }) {
   const { L, lang } = useT();
   const [alerts, setAlerts] = useState(!!audio);
   const [homeOpen, setHomeOpen] = useState(false);
@@ -74,6 +78,7 @@ export function ChildTracker({ data: d, now, actions }: { data: ChildTransport; 
     near: L("Préparez-vous, il arrive bientôt", "استعدوا، المركبة تقترب", "Get ready, it is arriving soon"), out: L("Sortez maintenant", "اخرجوا الآن", "Go out now"),
     nearHome: L(`${first} arrive bientôt à la maison`, `${first} سيصل قريبا إلى المنزل`, `${first} will be home soon`),
     here: to ? L("Le transport est devant chez vous", "المركبة أمام منزلكم", "The transport is in front of your home") : L(`${first} est arrivé devant la maison`, `وصل ${first} أمام المنزل`, `${first} is in front of the home`),
+    late: to ? L("Le chauffeur vous attend !", "السائق ينتظركم!", "The driver is waiting for you!") : L(`Venez accueillir ${first} !`, `تعالوا لاستقبال ${first}!`, `Come and meet ${first}!`),
     aboard: L(`${first} est à bord, en route vers l'école`, `${first} على متن المركبة في الطريق إلى المدرسة`, `${first} is aboard, on the way to school`),
     school: L(`${first} est arrivé à l'école`, `وصل ${first} إلى المدرسة`, `${first} has arrived at school`), home: L(`${first} a été déposé`, `تم إيصال ${first}`, `${first} was dropped off`),
   };
@@ -84,18 +89,22 @@ export function ChildTracker({ data: d, now, actions }: { data: ChildTransport; 
     const key = `${t?.id}-${phase}`;
     const old = last.current;
     last.current = key;
-    if (old === null || old === key || !["near", "out", "here", "nearHome", "aboard", "school", "home"].includes(phase)) return;
+    if (preview || old === null || old === key || !["near", "out", "here", "late", "nearHome", "aboard", "school", "home"].includes(phase)) return;
     toast(say[phase], { duration: 10000 });
     if (!alerts) return;
     chime();
     navigator.vibrate?.([250, 120, 250]);
-    try { if (document.hidden && "Notification" in window && Notification.permission === "granted") new Notification(say[phase], { body: d.school.name, tag: "transport" }); } catch { /* non pris en charge sur ce téléphone */ }
+    try { if (document.hidden && push?.state !== "on" && "Notification" in window && Notification.permission === "granted") new Notification(say[phase], { body: d.school.name, tag: "transport" }); } catch { /* non pris en charge sur ce téléphone */ }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [phase, t?.id]);
   const enable = async () => {
     try { audio = audio || new AudioContext(); chime(); } catch { /* pas de son */ }
     setAlerts(true);
-    try { if ("Notification" in window && Notification.permission === "default") await Notification.requestPermission(); } catch { /* non pris en charge */ }
+    if (!push || (push.state !== "off" && push.state !== "denied")) return;
+    setBusy("push");
+    const e = await push.enable();
+    setBusy("");
+    if (e) toast.error(L("Les notifications n'ont pas pu être activées. Réessayez dans un instant.", "تعذر تفعيل الإشعارات. أعيدوا المحاولة بعد قليل.", "Notifications could not be turned on. Try again in a moment."));
   };
 
   const upcoming = d.runs.filter((r) => !r.done && !(running && r.day === d.day && r.direction === t!.direction) && (r.day > d.day || r.at > hm(now) || !t));
@@ -109,13 +118,13 @@ export function ChildTracker({ data: d, now, actions }: { data: ChildTransport; 
     setBusy("");
     if (e) toast.error(e); else toast.success(on ? L("L'école et le chauffeur sont prévenus", "تم إشعار المدرسة والسائق", "The school and driver are notified") : L("Absence annulée", "تم إلغاء الغياب", "Absence cancelled"));
   };
-  const tone = phase === "out" || phase === "here" ? "bg-emerald-600 text-white" : phase === "near" || phase === "nearHome" ? "bg-amber-400 text-black" : phase === "school" || phase === "home" ? "bg-emerald-50 text-emerald-950 dark:bg-emerald-950/50 dark:text-emerald-50" : "bg-card";
+  const tone = phase === "late" ? "bg-red-600 text-white" : phase === "out" || phase === "here" ? "bg-emerald-600 text-white" : phase === "near" || phase === "nearHome" ? "bg-amber-400 text-black" : phase === "school" || phase === "home" ? "bg-emerald-50 text-emerald-950 dark:bg-emerald-950/50 dark:text-emerald-50" : "bg-card";
 
   return (
     <div className="space-y-4">
       <section className={cn("rounded-2xl border p-5 transition-colors", tone)} aria-live="polite">
         {running && phase !== "absent" ? <>
-          {phase === "here" ? <p className="text-3xl font-bold leading-tight">{say.here}</p> : minutes !== null ? (
+          {phase === "here" || phase === "late" ? <><p className="text-3xl font-bold leading-tight">{say[phase]}</p>{phase === "late" && <p className="mt-1 text-lg">{to ? L("Il devra bientôt repartir pour les autres élèves.", "سيضطر إلى المغادرة قريبا من أجل باقي التلاميذ.", "They must leave soon for the other students.") : L("Le véhicule est devant la maison.", "المركبة أمام المنزل.", "The vehicle is in front of the home.")}</p>}</> : minutes !== null ? (
             <div className="flex items-end justify-between gap-3">
               <div><p className="text-sm font-medium opacity-80">{say[phase]}</p>
                 <p className="mt-1 flex items-baseline gap-2"><span className="text-6xl font-bold leading-none tabular-nums tracking-tight">{minutes < 1 ? "<1" : minutes}</span><span className="text-2xl font-semibold">{L("min", "دقيقة", "min")}</span></p></div>
@@ -123,7 +132,7 @@ export function ChildTracker({ data: d, now, actions }: { data: ChildTransport; 
             </div>) : <><p className="text-sm font-medium opacity-80">{say[phase]}</p>{phase !== "aboard" && <p className="mt-1 text-3xl font-bold tabular-nums">{L("Prévu vers", "متوقعة حوالي", "Expected around")} {hm(t!.stop_planned)}</p>}</>}
           <p className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-sm">
             {t!.stops_before !== null && t!.stops_before > 0 && <span className="font-medium">{t!.stops_before === 1 ? L("1 arrêt avant vous", "محطة واحدة قبلكم", "1 stop before you") : L(`${t!.stops_before} arrêts avant vous`, `${t!.stops_before} محطات قبلكم`, `${t!.stops_before} stops before you`)}</span>}
-            {t!.stops_before === 0 && phase !== "here" && <span className="font-medium">{L("Vous êtes le prochain arrêt", "أنتم المحطة القادمة", "You are the next stop")}</span>}
+            {t!.stops_before === 0 && phase !== "here" && phase !== "late" && <span className="font-medium">{L("Vous êtes le prochain arrêt", "أنتم المحطة القادمة", "You are the next stop")}</span>}
             {t!.boarded_at && to && <span>{L("Monté à", "صعد على", "Boarded at")} <b className="tabular-nums">{hm(t!.boarded_at)}</b></span>}
           </p>
           {t!.issue && <p className="mt-3 flex items-start gap-2 rounded-lg bg-black/10 px-3 py-2 text-sm font-medium dark:bg-white/10"><TriangleAlert className="mt-0.5 h-4 w-4 shrink-0" />{t!.issue === "breakdown" ? L("Le chauffeur a signalé une panne. L'école est prévenue.", "أبلغ السائق عن عطب. المدرسة على علم.", "The driver reported a breakdown. The school knows.") : L("Le chauffeur signale un embouteillage : l'heure peut encore bouger.", "أبلغ السائق عن ازدحام: قد يتغير الوقت.", "The driver reports a traffic jam: the time may still change.")}</p>}
@@ -135,11 +144,16 @@ export function ChildTracker({ data: d, now, actions }: { data: ChildTransport; 
             : <p className="text-sm text-muted-foreground">{L("Aucun passage prévu aujourd'hui ni demain.", "لا رحلات مبرمجة اليوم ولا غدا.", "No trip planned today or tomorrow.")}</p>}
       </section>
 
-      {running && !alerts && phase !== "absent" && <Button className="h-12 w-full gap-2" onClick={() => void enable()}><BellRing className="h-5 w-5" />{L(`Me prévenir ${d.near_min} min avant`, `أخبرني قبل ${d.near_min} دقائق`, `Alert me ${d.near_min} min before`)}</Button>}
-      {running && alerts && <p className="flex items-center justify-center gap-1.5 text-sm text-muted-foreground"><Check className="h-4 w-4 text-emerald-600" />{L("Alerte activée. Gardez cette page ouverte.", "تم تفعيل التنبيه. أبقوا هذه الصفحة مفتوحة.", "Alert on. Keep this page open.")}</p>}
+      {!preview && (push ? <PushCard push={push} near={d.near_min} busy={busy === "push"} onEnable={() => void enable()} />
+        : running && !alerts && phase !== "absent" && <Button className="h-12 w-full gap-2" onClick={() => void enable()}><BellRing className="h-5 w-5" />{L(`Me prévenir ${d.near_min} min avant`, `أخبرني قبل ${d.near_min} دقائق`, `Alert me ${d.near_min} min before`)}</Button>)}
+      {running && alerts && push?.state !== "on" && <p className="flex items-center justify-center gap-1.5 text-sm text-muted-foreground"><Check className="h-4 w-4 text-emerald-600" />{L("Sonnerie activée. Gardez cette page ouverte.", "تم تفعيل الرنين. أبقوا هذه الصفحة مفتوحة.", "Sound on. Keep this page open.")}</p>}
+
+      {d.late?.count > 0 && <section className="flex items-start gap-3 rounded-2xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-100"><Clock className="mt-0.5 h-5 w-5 shrink-0" />
+        <div><p className="font-semibold">{L(`${d.late.count} ${d.late.count > 1 ? "retards" : "retard"} en 30 jours`, `عدد مرات التأخر خلال 30 يوما: ${d.late.count}`, `Late ${d.late.count} ${d.late.count > 1 ? "times" : "time"} in 30 days`)}</p>
+          <p>{L("Chaque minute d'attente retarde les autres élèves. Soyez prêts dès que la page affiche « Sortez maintenant ».", "كل دقيقة انتظار تؤخر باقي التلاميذ. كونوا جاهزين فور ظهور «اخرجوا الآن».", "Each minute of waiting delays the other students. Be ready as soon as the page shows \"Go out now\".")}</p></div></section>}
 
       {running && t!.bus && <>
-        <div className="relative"><BusMap className="h-[46dvh] min-h-[280px] rounded-2xl" school={school} home={d.home} fit={`${t!.id}-${phase === "aboard"}-${all}`} follow={all ? null : "bus"} buses={[{ id: "bus", lat: t!.bus.lat, lng: t!.bus.lng, heading: t!.bus.heading, color: t!.color, label: t!.vehicle, stale }]} />
+        <div className="relative"><BusMap className={cn("min-h-[280px] rounded-2xl", !preview && "h-[46dvh]")} school={school} home={d.home} fit={`${t!.id}-${phase === "aboard"}-${all}`} follow={all ? null : "bus"} buses={[{ id: "bus", lat: t!.bus.lat, lng: t!.bus.lng, heading: t!.bus.heading, color: t!.color, label: t!.vehicle, stale }]} />
           <Button size="sm" variant="secondary" className="absolute end-2 top-2 shadow" onClick={() => setAll(!all)}>{all ? L("Suivre le véhicule", "تتبع المركبة", "Follow the vehicle") : L("Tout voir", "عرض الكل", "See all")}</Button></div>
         <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted-foreground"><span className="flex items-center gap-1.5"><BusFront className="h-4 w-4" style={{ color: t!.color }} /><b className="text-foreground">{t!.vehicle}</b>{t!.plate && <span dir="ltr">{t!.plate}</span>}</span><span>{L("Chauffeur :", "السائق:", "Driver:")} {t!.driver}</span></p>
       </>}
@@ -170,4 +184,23 @@ export function ChildTracker({ data: d, now, actions }: { data: ChildTransport; 
       </Dialog>
     </div>
   );
+}
+
+/** Notifications du téléphone : proposées à tout moment, pas seulement pendant un trajet */
+function PushCard({ push, near, busy, onEnable }: { push: ChildPush; near: number; busy: boolean; onEnable: () => void }) {
+  const { L } = useT();
+  if (push.state === "loading") return null;
+  if (push.state === "on") return (
+    <p className="flex items-center gap-2 rounded-2xl border bg-card px-4 py-2 text-sm"><Check className="h-4 w-4 shrink-0 text-emerald-600" /><span className="flex-1">{L("Notifications activées, même page fermée.", "الإشعارات مفعلة، حتى عند إغلاق الصفحة.", "Notifications on, even when this page is closed.")}</span>
+      <Button size="sm" variant="ghost" className="gap-1.5 text-muted-foreground" onClick={() => void push.disable()}><BellOff className="h-4 w-4" />{L("Arrêter", "إيقاف", "Turn off")}</Button></p>);
+  if (push.state === "install") return (
+    <section className="rounded-2xl border border-primary/40 bg-card p-4 text-sm"><p className="flex items-center gap-2 font-semibold"><BellRing className="h-5 w-5 text-primary" />{L("Recevoir les notifications sur iPhone", "تلقي الإشعارات على iPhone", "Get notifications on iPhone")}</p>
+      <ol className="mt-2 list-decimal space-y-1 ps-5"><li>{L("Dans Safari, touchez Partager", "في Safari، المس مشاركة", "In Safari, tap Share")} <Share className="inline h-4 w-4" /></li><li>{L("Choisissez « Sur l'écran d'accueil »", "اختر «إضافة إلى الشاشة الرئيسية»", "Choose \"Add to Home Screen\"")}</li><li>{L("Ouvrez la nouvelle icône et touchez « Activer les notifications »", "افتح الأيقونة الجديدة والمس «تفعيل الإشعارات»", "Open the new icon and tap \"Turn on notifications\"")}</li></ol></section>);
+  if (push.state === "denied") return <p className="rounded-2xl border bg-card p-4 text-sm text-muted-foreground">{L("Les notifications sont bloquées pour ce site. Autorisez-les dans les réglages du navigateur, puis rouvrez la page.", "الإشعارات محظورة لهذا الموقع. اسمحوا بها في إعدادات المتصفح ثم أعيدوا فتح الصفحة.", "Notifications are blocked for this site. Allow them in the browser settings, then reopen the page.")}</p>;
+  if (push.state === "none") return <Button className="h-12 w-full gap-2" onClick={onEnable}><BellRing className="h-5 w-5" />{L("Activer la sonnerie (page ouverte)", "تفعيل الرنين (الصفحة مفتوحة)", "Turn on the sound (page open)")}</Button>;
+  return (
+    <section className="rounded-2xl border border-primary/40 bg-card p-4">
+      <Button className="h-12 w-full gap-2 text-base" disabled={busy} onClick={onEnable}>{busy ? <Loader2 className="h-5 w-5 animate-spin" /> : <BellRing className="h-5 w-5" />}{L("Activer les notifications", "تفعيل الإشعارات", "Turn on notifications")}</Button>
+      <p className="mt-2 text-center text-sm text-muted-foreground">{L(`Départ, arrivée ${near} min avant et retard, même quand cette page est fermée.`, `الانطلاق، والوصول قبل ${near} د، والتأخر، حتى عند إغلاق هذه الصفحة.`, `Departure, arrival ${near} min before and lateness, even when this page is closed.`)}</p>
+    </section>);
 }

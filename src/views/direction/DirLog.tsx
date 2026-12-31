@@ -56,6 +56,7 @@ const ACTIONS: Record<string, [string, string, string]> = {
   "transport.remove": ["a retiré des élèves du transport", "أزال تلاميذ من النقل", "removed students from transport"],
   "transport.override": ["a changé le remplacement du jour du circuit", "غيّر تعويض اليوم للمسار", "changed today's replacement for the route"],
   "transport.trip.end": ["a terminé le trajet", "أنهى الرحلة", "ended the trip"],
+  "transport.trip.reset": ["a effacé un trajet du jour du circuit", "مسح رحلة اليوم للمسار", "erased today's trip of the route"],
   "admin.create": ["a créé l'établissement", "أنشأ المؤسسة", "created the school"],
   "admin.update": ["a modifié l'abonnement ou les limites", "عدّل الاشتراك أو الحدود", "changed the subscription or limits"],
 };

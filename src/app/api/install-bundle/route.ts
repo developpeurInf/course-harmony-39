@@ -6,7 +6,7 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 /** Fonctions installées dans une application dédiée (« installer » reste dans l'application principale) */
-const FUNCTIONS = ["admin-teachers", "create-student", "delete-student", "establishment", "teacher-ai", "translate-text"];
+const FUNCTIONS = ["admin-teachers", "create-student", "delete-student", "establishment", "teacher-ai", "translate-text", "transport-push"];
 
 /**
  * Fichiers livrés avec cette version de l'application pour installer ou mettre à jour une

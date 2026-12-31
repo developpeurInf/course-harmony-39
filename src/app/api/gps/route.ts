@@ -43,6 +43,8 @@ async function receive(req: Request) {
   const db = createClient(SUPABASE_URL, SUPABASE_ANON, { auth: { persistSession: false } });
   const { data, error } = await db.rpc("transport_device_push", { p_key: key, p_points: [point] });
   if (error) return new Response("unavailable", { status: 503 });  // le boîtier renverra ce point
+  // le chauffeur a peut-être fermé sa page : c'est alors le boîtier qui fait partir les notifications des parents
+  if (data === true && (await db.rpc("transport_push_pending")).data === true) await db.functions.invoke("transport-push", { body: {} }).catch(() => undefined);
   return new Response(data === true ? "ok" : "unknown device", { status: data === true ? 200 : 404 });
 }
 

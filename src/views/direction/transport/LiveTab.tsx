@@ -1,12 +1,12 @@
 import { useMemo, useState } from "react";
-import { ArrowRight, BusFront, Check, Circle, CircleCheck, Phone, RotateCcw, Square, UserX } from "lucide-react";
+import { ArrowRight, BusFront, Check, Circle, CircleCheck, Phone, RotateCcw, Square, Trash2, UserX } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import BusMap, { type MapBus, type MapLine, type MapStop } from "@/components/transport/BusMap";
 import { useConfirm } from "@/views/admin/ConfirmDialog";
 import { db, useT } from "@/views/admin/adminShared";
 import { cn } from "@/lib/utils";
-import { aboard, ago, directionLabel, groupsOf, hm, km, minutesTo, shortDirection } from "@/lib/transport/format";
+import { aboard, ago, directionLabel, groupsOf, hm, km, mins, minutesTo, shortDirection } from "@/lib/transport/format";
 import type { Circuit, Live, Run, Trip } from "@/lib/transport/types";
 import type { TabProps, TransportTab } from "../DirTransport";
 import { Field, FormDialog, Panel, selectCls } from "../dirShared";
@@ -59,7 +59,7 @@ export function TripTimeline({ trip, now }: { trip: Trip; now: number }) {
               {absent ? <UserX className="h-2.5 w-2.5" /> : !g.open && <Check className="h-2.5 w-2.5" />}
             </span>
             <span className="min-w-0 flex-1 pb-3">
-              {g.stops.map((x) => <span key={x.student_id} className={cn("block truncate", x.status === "absent" && "text-muted-foreground line-through", g.pos === next && "font-semibold")}>{x.name}</span>)}
+              {g.stops.map((x) => <span key={x.student_id} className={cn("block truncate", x.status === "absent" && "text-muted-foreground line-through", g.pos === next && "font-semibold")}>{x.name}{x.late_at && <b className="ms-1.5 font-medium text-amber-700 no-underline dark:text-amber-400">{x.late_s !== null ? L(`retard ${mins(x.late_s)} min`, `تأخر ${mins(x.late_s)} د`, `${mins(x.late_s)} min late`) : L("en retard", "متأخر", "late")}</b>}</span>)}
               <span className="text-xs text-muted-foreground">{absent ? L("Absent", "غائب", "Absent") : at ? hm(at) : s.arrived_at && g.open ? L("Le véhicule est devant", "المركبة أمام المنزل", "Vehicle at the stop") : `${L("Prévu", "متوقع", "Planned")} ${hm(s.planned_at)}`}</span>
             </span>
             {g.open && s.eta && <span className="shrink-0 text-end text-xs"><b className="tabular-nums">{hm(s.eta)}</b><span className="block text-muted-foreground">{minutesTo(s.eta, now)} min</span></span>}
@@ -192,6 +192,8 @@ export function LiveTab({ data, manage, reload, go, live, now }: TabProps & { li
                   <span className="min-w-[8rem] flex-1"><b className="font-medium">{c.name}</b> <span className="text-muted-foreground">· {shortDirection(r.direction, L)}</span><span className="block text-xs text-muted-foreground">{[driver?.name || L("sans chauffeur", "بدون سائق", "no driver"), vehicle?.name || L("sans véhicule", "بدون مركبة", "no vehicle")].join(" · ")}{c.override && <b className="text-primary"> · {L("remplacement", "تعويض", "replacement")}</b>}</span></span>
                   <span className={cn("text-xs font-medium", t?.status === "running" ? "text-emerald-700 dark:text-emerald-400" : missing ? "text-red-700 dark:text-red-400" : "text-muted-foreground")}>
                     {t ? (t.status === "running" ? L("En route", "في الطريق", "On the road") : `${L("Terminé à", "انتهت على", "Ended at")} ${hm(t.ended_at)}`) : missing ? L("Pas encore parti", "لم تنطلق بعد", "Not left yet") : L("À venir", "قادمة", "Upcoming")}</span>
+                  {manage && t?.status === "done" && <Button size="icon" variant="ghost" className="h-8 w-8 text-muted-foreground" title={L("Effacer ce trajet pour le refaire", "مسح هذه الرحلة لإعادتها", "Erase this trip to redo it")} aria-label={L("Effacer ce trajet", "مسح هذه الرحلة", "Erase this trip")} onClick={() => ask({ title: L("Effacer ce trajet ?", "مسح هذه الرحلة؟", "Erase this trip?"), description: L("Pour un essai ou un départ par erreur : les heures et les retards de ce trajet sont supprimés, et le chauffeur peut le refaire aujourd'hui.", "لرحلة تجريبية أو انطلاق بالخطأ: تحذف أوقات وتأخرات هذه الرحلة ويمكن للسائق إعادتها اليوم.", "For a test or a trip started by mistake: its times and lateness are deleted, and the driver can redo it today."), confirmLabel: L("Effacer", "مسح", "Erase"), destructive: true,
+                    onConfirm: async () => { const { error } = await db.rpc("dir_transport_reset_trip", { p_trip: t.id }); if (error) toast.error(error.message); await live.reload(); return !error; } })}><Trash2 className="h-3.5 w-3.5" /></Button>}
                   {manage && !t && <Button size="sm" variant="ghost" className="h-8 gap-1.5" onClick={() => setOverride(c)}><RotateCcw className="h-3.5 w-3.5" />{L("Remplacer", "تعويض", "Replace")}</Button>}
                 </li>);
             })}

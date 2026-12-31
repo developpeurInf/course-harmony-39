@@ -5,6 +5,7 @@ export const TZ = "Africa/Casablanca";
 
 export const hm = (d: string | number | Date | null | undefined) =>
   d ? new Date(d).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit", timeZone: TZ }) : "—";
+export const dayMonth = (d: string) => new Date(d).toLocaleDateString("fr-FR", { day: "2-digit", month: "2-digit", timeZone: TZ });
 export const minutesTo = (iso: string, now: number) => Math.max(0, Math.round((new Date(iso).getTime() - now) / 60000));
 export const km = (m: number) => (m / 1000).toLocaleString("fr-FR", { maximumFractionDigits: 1 });
 export const mins = (s: number) => Math.max(1, Math.round(s / 60));
