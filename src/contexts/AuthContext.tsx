@@ -6,7 +6,9 @@ import { User, Session } from '@supabase/supabase-js';
 
 // Types for our users
 /** director : directeur ou vice-directeur d'un établissement (ses droits viennent de my_access) */
-export type UserRole = "professor" | "student" | "director" | "driver";
+export type UserRole = "professor" | "student" | "director" | "driver" | "escort";
+/** Chauffeur, accompagnateur ou accompagnatrice : espace /driver */
+export const isTransportStaff = (role?: string | null) => role === "driver" || role === "escort";
 
 export interface UserProfile {
   id: string;

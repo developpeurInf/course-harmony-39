@@ -38,7 +38,7 @@ function RunsEditor({ runs, onChange }: { runs: Run[]; onChange: (r: Run[]) => v
   );
 }
 
-type Form = { id: string | null; name: string; color: string; vehicle_id: string; driver_id: string; escort_name: string; escort_phone: string; runs: Run[] };
+type Form = { id: string | null; name: string; color: string; vehicle_id: string; driver_id: string; escort_id: string; escort_name: string; escort_phone: string; runs: Run[] };
 
 /** Répartit les élèves entre les véhicules choisis et crée les circuits qui manquent */
 function AutoDialog({ data, onClose, onDone }: { data: TransportData; onClose: () => void; onDone: () => Promise<void> }) {
@@ -147,8 +147,8 @@ export function CircuitsTab({ data, manage, reload, go, plans }: TabProps) {
     setAdding(null);
     await reload();
   };
-  const blank = () => setF({ id: null, name: "", color: COLORS[(data.circuits.length + 1) % COLORS.length], vehicle_id: "", driver_id: "", escort_name: "", escort_phone: "", runs: DEFAULT_RUNS });
-  const edit = (x: Circuit) => setF({ id: x.id, name: x.name, color: x.color, vehicle_id: x.vehicle_id || "", driver_id: x.driver_id || "", escort_name: x.escort_name || "", escort_phone: x.escort_phone || "", runs: x.runs });
+  const blank = () => setF({ id: null, name: "", color: COLORS[(data.circuits.length + 1) % COLORS.length], vehicle_id: "", driver_id: "", escort_id: "", escort_name: "", escort_phone: "", runs: DEFAULT_RUNS });
+  const edit = (x: Circuit) => setF({ id: x.id, name: x.name, color: x.color, vehicle_id: x.vehicle_id || "", driver_id: x.driver_id || "", escort_id: x.escort_id || "", escort_name: x.escort_name || "", escort_phone: x.escort_phone || "", runs: x.runs });
   const canAuto = !!school && data.vehicles.length > 0 && data.students.some((s) => s.on && s.lat !== null);
   const actions = manage && <div className="flex flex-wrap justify-center gap-2">
     <Button variant="outline" className="gap-1.5" disabled={!canAuto} onClick={() => setAuto(true)}><Sparkles className="h-4 w-4" />{L("Répartir automatiquement", "توزيع تلقائي", "Assign automatically")}</Button>
@@ -179,7 +179,7 @@ export function CircuitsTab({ data, manage, reload, go, plans }: TabProps) {
             <Panel title={c.name} hint={c.runs.map((r) => `${shortDirection(r.direction, L)} ${r.at}`).join(" · ") || L("Aucun horaire", "لا توقيت", "No times")} actions={manage && <div className="flex"><Button size="icon" variant="ghost" className="h-8 w-8" aria-label={L("Modifier", "تعديل", "Edit")} onClick={() => edit(c)}><Pencil className="h-4 w-4" /></Button>
               <Button size="icon" variant="ghost" className="h-8 w-8 text-destructive" aria-label={L("Supprimer", "حذف", "Delete")} onClick={() => ask({ title: L(`Supprimer ${c.name} ?`, `حذف ${c.name}؟`, `Delete ${c.name}?`), description: L("Les élèves restent inscrits au transport, sans circuit.", "يبقى التلاميذ مسجلين في النقل بدون مسار.", "Students stay registered for transport, without a route."), destructive: true, confirmLabel: L("Supprimer", "حذف", "Delete"), onConfirm: async () => { const { error } = await db.rpc("dir_transport_delete_circuit", { p_id: c.id }); if (error) toast.error(error.message); await reload(); return !error; } })}><Trash2 className="h-4 w-4" /></Button></div>}>
               <dl className="space-y-1.5 text-sm">
-                {([[L("Véhicule", "المركبة", "Vehicle"), vehicle?.name], [L("Chauffeur", "السائق", "Driver"), driver?.name], [L("Accompagnateur", "المرافق", "Escort"), c.escort_name || "—"]] as [string, string | undefined][]).map(([k, v]) => <div key={k} className="flex justify-between gap-3"><dt className="text-muted-foreground">{k}</dt><dd className={cn("truncate font-medium", !v && "text-amber-700 dark:text-amber-400")}>{v || L("à choisir", "يجب اختياره", "to choose")}</dd></div>)}
+                {([[L("Véhicule", "المركبة", "Vehicle"), vehicle?.name], [L("Chauffeur", "السائق", "Driver"), driver?.name], [L("Accompagnateur", "المرافق", "Escort"), data.escorts?.find((x) => x.id === c.escort_id)?.name || c.escort_name || "—"]] as [string, string | undefined][]).map(([k, v]) => <div key={k} className="flex justify-between gap-3"><dt className="text-muted-foreground">{k}</dt><dd className={cn("truncate font-medium", !v && "text-amber-700 dark:text-amber-400")}>{v || L("à choisir", "يجب اختياره", "to choose")}</dd></div>)}
               </dl>
               {vehicle && <div className="mt-3"><div className="flex justify-between text-xs text-muted-foreground"><span>{L("Places occupées", "المقاعد المشغولة", "Seats taken")}</span><b className="tabular-nums text-foreground">{members.length} / {vehicle.seats}</b></div><div className="mt-1 h-1.5 overflow-hidden rounded-full bg-muted"><div className="h-full rounded-full" style={{ width: `${Math.min(100, (members.length / vehicle.seats) * 100)}%`, background: c.color }} /></div></div>}
               {plan && plan.duration > LONG_RIDE_S && <p className="mt-3 flex items-start gap-1.5 text-xs font-medium text-amber-700 dark:text-amber-400"><AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />{L("Plus d'une heure de trajet : pensez à partager ce groupe entre deux véhicules.", "أكثر من ساعة من الطريق: فكر في تقسيم المجموعة على مركبتين.", "Over an hour of travel: consider splitting this group between two vehicles.")}</p>}
@@ -209,8 +209,7 @@ export function CircuitsTab({ data, manage, reload, go, plans }: TabProps) {
             <Field id="c-c" label={L("Couleur", "اللون", "Colour")}><ColorDots value={f.color} onChange={(v) => setF({ ...f, color: v })} /></Field>
             <Field id="c-v" label={L("Véhicule", "المركبة", "Vehicle")}><select id="c-v" className={selectCls} value={f.vehicle_id} onChange={(e) => setF({ ...f, vehicle_id: e.target.value })}><option value="">{L("À choisir plus tard", "لاحقا", "Choose later")}</option>{data.vehicles.map((v) => <option key={v.id} value={v.id}>{v.name} · {v.seats} {L("places", "مقعد", "seats")}</option>)}</select></Field>
             <Field id="c-d" label={L("Chauffeur", "السائق", "Driver")}><select id="c-d" className={selectCls} value={f.driver_id} onChange={(e) => setF({ ...f, driver_id: e.target.value })}><option value="">{L("À choisir plus tard", "لاحقا", "Choose later")}</option>{data.drivers.filter((d) => d.status === "active" || d.id === f.driver_id).map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}</select></Field>
-            <TextField id="c-e" label={L("Accompagnateur (facultatif)", "المرافق (اختياري)", "Escort (optional)")} value={f.escort_name} onChange={(v) => setF({ ...f, escort_name: v })} />
-            <TextField id="c-ep" type="tel" dir="ltr" label={L("Téléphone de l'accompagnateur", "هاتف المرافق", "Escort's phone")} value={f.escort_phone} onChange={(v) => setF({ ...f, escort_phone: v })} />
+            <Field id="c-e" className="sm:col-span-2" label={L("Accompagnateur ou accompagnatrice (facultatif)", "المرافق أو المرافقة (اختياري)", "Escort (optional)")} hint={!data.escorts?.length ? L("Créez d'abord un compte dans l'onglet « Accompagnateurs ».", "أنشئ حسابا أولا في تبويب «المرافقون».", "First create an account in the \"Escorts\" tab.") : undefined}><select id="c-e" className={selectCls} value={f.escort_id} onChange={(e) => setF({ ...f, escort_id: e.target.value })}><option value="">{f.escort_name || L("Aucun", "بدون", "None")}</option>{(data.escorts || []).filter((d) => d.status === "active" || d.id === f.escort_id).map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}</select></Field>
           </div>
           <RunsEditor runs={f.runs} onChange={(runs) => setF({ ...f, runs })} />
         </>}

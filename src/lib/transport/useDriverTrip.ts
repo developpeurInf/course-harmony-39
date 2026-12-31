@@ -42,9 +42,10 @@ export function withMarks(t: Trip, marks: Queue["marks"]): Trip {
 
 /**
  * Téléphone du chauffeur pendant un trajet : position envoyée toutes les 4 secondes, écran gardé allumé,
+ * (watch = false : téléphone de l'accompagnateur, qui suit le trajet sans envoyer de position)
  * et file d'attente enregistrée sur le téléphone quand le réseau manque (rien n'est perdu).
  */
-export function useDriverTrip(initial: Trip, onRefused: (message: string) => void) {
+export function useDriverTrip(initial: Trip, onRefused: (message: string) => void, watch = true) {
   const id = initial.id;
   const [server, setServer] = useState(initial);
   const queue = useRef<Queue>(read(id));
@@ -71,6 +72,12 @@ export function useDriverTrip(initial: Trip, onRefused: (message: string) => voi
           write(id, q);
           got(data);
         }
+        // accompagnateur : rien à envoyer, mais le trajet est relu pour rester identique à l'écran du chauffeur
+        if (!watch) {
+          const { data, error } = await db.rpc("driver_push", { p_trip: id, p_points: [] });
+          if (error && !refused(error)) { setOnline(false); return; }
+          got(data);
+        }
         while (q.marks.length) {
           const m = q.marks[0];
           const { data, error } = await db.rpc("driver_mark", { p_trip: id, p_students: m.students, p_status: m.status, p_at: m.at });
@@ -86,7 +93,7 @@ export function useDriverTrip(initial: Trip, onRefused: (message: string) => voi
     };
     busy.current = run().finally(() => { busy.current = null; });
     return busy.current;
-  }, [id]);
+  }, [id, watch]);
 
   const mark = useCallback((students: string[], status: Mark) => {
     const q = queue.current;
@@ -99,6 +106,7 @@ export function useDriverTrip(initial: Trip, onRefused: (message: string) => voi
 
   // Position : suivi continu, plus une relecture quand le véhicule est immobile
   useEffect(() => {
+    if (!watch) { setGps("ok"); return; }
     if (!navigator.geolocation) { setGps("none"); return; }
     let last = 0;
     const got = (p: GeolocationPosition) => {
@@ -116,10 +124,10 @@ export function useDriverTrip(initial: Trip, onRefused: (message: string) => voi
     };
     const fail = (e: GeolocationPositionError) => { if (e.code === e.PERMISSION_DENIED) setGps("denied"); else if (Date.now() - last > 20000) setGps("weak"); };
     const opts = { enableHighAccuracy: true, maximumAge: 2000, timeout: 20000 };
-    const watch = navigator.geolocation.watchPosition(got, fail, opts);
+    const watcher = navigator.geolocation.watchPosition(got, fail, opts);
     const still = window.setInterval(() => { if (Date.now() - last > 12000 && document.visibilityState === "visible") navigator.geolocation.getCurrentPosition(got, fail, opts); }, 12000);
-    return () => { navigator.geolocation.clearWatch(watch); window.clearInterval(still); };
-  }, [id]);
+    return () => { navigator.geolocation.clearWatch(watcher); window.clearInterval(still); };
+  }, [id, watch]);
 
   // Envoi régulier ; reprise immédiate au retour du réseau ou de l'écran
   useEffect(() => {

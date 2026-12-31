@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from "react";
-import { BellOff, BellRing, BusFront, CalendarX, Check, Clock, House, Loader2, MapPin, Phone, School, Share, TriangleAlert } from "lucide-react";
+import { BellOff, BellRing, BusFront, CalendarX, Check, Clock, House, Loader2, MapPin, Megaphone, Phone, School, Share, TriangleAlert } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useT } from "@/views/admin/adminShared";
 import { cn } from "@/lib/utils";
-import { ago, hm, minutesTo, shortDirection } from "@/lib/transport/format";
+import { ago, dayMonth, hm, minutesTo, shortDirection } from "@/lib/transport/format";
 import type { ChildTransport, Direction, LatLng } from "@/lib/transport/types";
 import type { PushState } from "@/lib/transport/push";
 import BusMap from "./BusMap";
@@ -73,14 +73,14 @@ export function ChildTracker({ data: d, now, actions, push, preview }: { data: C
   const running = t?.status === "running" && phase !== "none";
 
   const say: Record<Phase, string> = {
-    none: "", absent: L(`${first} est noté absent pour ce trajet`, `تم تسجيل ${first} غائبا عن هذه الرحلة`, `${first} is marked absent for this trip`),
+    none: "", absent: L(`Absence de ${first} notée pour ce trajet`, `تم تسجيل ${first} غائبا عن هذه الرحلة`, `${first} is marked absent for this trip`),
     coming: to ? L("Le transport est en route", "المركبة في الطريق", "The transport is on its way") : L(`${first} est sur le chemin du retour`, `${first} في طريق العودة`, `${first} is on the way home`),
     near: L("Préparez-vous, il arrive bientôt", "استعدوا، المركبة تقترب", "Get ready, it is arriving soon"), out: L("Sortez maintenant", "اخرجوا الآن", "Go out now"),
     nearHome: L(`${first} arrive bientôt à la maison`, `${first} سيصل قريبا إلى المنزل`, `${first} will be home soon`),
-    here: to ? L("Le transport est devant chez vous", "المركبة أمام منزلكم", "The transport is in front of your home") : L(`${first} est arrivé devant la maison`, `وصل ${first} أمام المنزل`, `${first} is in front of the home`),
+    here: to ? L("Le transport est devant chez vous", "المركبة أمام منزلكم", "The transport is in front of your home") : L(`${first} est devant la maison`, `وصل ${first} أمام المنزل`, `${first} is in front of the home`),
     late: to ? L("Le chauffeur vous attend !", "السائق ينتظركم!", "The driver is waiting for you!") : L(`Venez accueillir ${first} !`, `تعالوا لاستقبال ${first}!`, `Come and meet ${first}!`),
     aboard: L(`${first} est à bord, en route vers l'école`, `${first} على متن المركبة في الطريق إلى المدرسة`, `${first} is aboard, on the way to school`),
-    school: L(`${first} est arrivé à l'école`, `وصل ${first} إلى المدرسة`, `${first} has arrived at school`), home: L(`${first} a été déposé`, `تم إيصال ${first}`, `${first} was dropped off`),
+    school: L(`${first} est à l'école`, `${first} في المدرسة`, `${first} has arrived at school`), home: L(`${first} est de retour à la maison`, `عودة ${first} إلى المنزل`, `${first} was dropped off`),
   };
 
   // Alerte à chaque étape nouvelle, jamais à l'ouverture de la page
@@ -148,6 +148,8 @@ export function ChildTracker({ data: d, now, actions, push, preview }: { data: C
         : running && !alerts && phase !== "absent" && <Button className="h-12 w-full gap-2" onClick={() => void enable()}><BellRing className="h-5 w-5" />{L(`Me prévenir ${d.near_min} min avant`, `أخبرني قبل ${d.near_min} دقائق`, `Alert me ${d.near_min} min before`)}</Button>)}
       {running && alerts && push?.state !== "on" && <p className="flex items-center justify-center gap-1.5 text-sm text-muted-foreground"><Check className="h-4 w-4 text-emerald-600" />{L("Sonnerie activée. Gardez cette page ouverte.", "تم تفعيل الرنين. أبقوا هذه الصفحة مفتوحة.", "Sound on. Keep this page open.")}</p>}
 
+      {d.notices?.map((n) => <section key={n.id} className="flex items-start gap-3 rounded-2xl border bg-card p-4 text-sm"><Megaphone className="mt-0.5 h-5 w-5 shrink-0 text-primary" /><div dir="auto" className="min-w-0"><p className="font-semibold">{n.title}</p>{n.body && <p className="whitespace-pre-line">{n.body}</p>}<p className="mt-1 text-xs text-muted-foreground">{dayMonth(n.at)} {hm(n.at)}</p></div></section>)}
+
       {d.late?.count > 0 && <section className="flex items-start gap-3 rounded-2xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-100"><Clock className="mt-0.5 h-5 w-5 shrink-0" />
         <div><p className="font-semibold">{L(`${d.late.count} ${d.late.count > 1 ? "retards" : "retard"} en 30 jours`, `عدد مرات التأخر خلال 30 يوما: ${d.late.count}`, `Late ${d.late.count} ${d.late.count > 1 ? "times" : "time"} in 30 days`)}</p>
           <p>{L("Chaque minute d'attente retarde les autres élèves. Soyez prêts dès que la page affiche « Sortez maintenant ».", "كل دقيقة انتظار تؤخر باقي التلاميذ. كونوا جاهزين فور ظهور «اخرجوا الآن».", "Each minute of waiting delays the other students. Be ready as soon as the page shows \"Go out now\".")}</p></div></section>}
@@ -155,7 +157,7 @@ export function ChildTracker({ data: d, now, actions, push, preview }: { data: C
       {running && t!.bus && <>
         <div className="relative"><BusMap className={cn("min-h-[280px] rounded-2xl", !preview && "h-[46dvh]")} school={school} home={d.home} fit={`${t!.id}-${phase === "aboard"}-${all}`} follow={all ? null : "bus"} buses={[{ id: "bus", lat: t!.bus.lat, lng: t!.bus.lng, heading: t!.bus.heading, color: t!.color, label: t!.vehicle, stale }]} />
           <Button size="sm" variant="secondary" className="absolute end-2 top-2 shadow" onClick={() => setAll(!all)}>{all ? L("Suivre le véhicule", "تتبع المركبة", "Follow the vehicle") : L("Tout voir", "عرض الكل", "See all")}</Button></div>
-        <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted-foreground"><span className="flex items-center gap-1.5"><BusFront className="h-4 w-4" style={{ color: t!.color }} /><b className="text-foreground">{t!.vehicle}</b>{t!.plate && <span dir="ltr">{t!.plate}</span>}</span><span>{L("Chauffeur :", "السائق:", "Driver:")} {t!.driver}</span></p>
+        <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted-foreground"><span className="flex items-center gap-1.5"><BusFront className="h-4 w-4" style={{ color: t!.color }} /><b className="text-foreground">{t!.vehicle}</b>{t!.plate && <span dir="ltr">{t!.plate}</span>}</span><span>{L("Chauffeur :", "السائق:", "Driver:")} {t!.driver}</span>{t!.escort && <span>{L("Accompagnement :", "المرافقة:", "Escort:")} {t!.escort}</span>}</p>
       </>}
 
       {upcoming.length > 0 && (

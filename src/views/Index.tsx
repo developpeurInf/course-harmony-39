@@ -1,5 +1,5 @@
 import { Navigate } from "@/lib/router";
-import { useAuth } from "@/contexts/AuthContext";
+import { isTransportStaff, useAuth } from "@/contexts/AuthContext";
 
 /** Accueil : tableau de bord si une session existe, sinon page de connexion. */
 const Index = () => {
@@ -13,7 +13,7 @@ const Index = () => {
     );
   }
 
-  return <Navigate to={user ? (user.role === "director" ? "/direction" : user.role === "driver" ? "/driver" : "/dashboard") : "/login"} replace />;
+  return <Navigate to={user ? (user.role === "director" ? "/direction" : isTransportStaff(user.role) ? "/driver" : "/dashboard") : "/login"} replace />;
 };
 
 export default Index;

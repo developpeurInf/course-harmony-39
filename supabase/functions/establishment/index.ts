@@ -26,7 +26,9 @@ function generatePassword(length = 10): string {
 const alreadyExists = (msg = '') => /already|registered|exists/i.test(msg)
 const clean = (v: unknown, max = 120) => String(v ?? '').trim().slice(0, max)
 
-type Role = 'director' | 'vice_director' | 'teacher' | 'driver'
+type Role = 'director' | 'vice_director' | 'teacher' | 'driver' | 'escort'
+/** Chauffeurs et accompagnateurs : identifiant simple, sans adresse e-mail */
+const isStaff = (role: Role) => role === 'driver' || role === 'escort'
 /** Nombre maximal de comptes par appel : l'écran envoie les longues listes en plusieurs fois */
 const MAX_BATCH = 50
 
@@ -59,8 +61,8 @@ Deno.serve(async (req) => {
     }
     const log = (what: string, target: string | null, details: Record<string, unknown> | null = null) =>
       admin.rpc('est_log_add', { p_est: est, p_action: what, p_target: target, p_details: details, p_actor: callerId })
-    const keyFor = (role: Role) => (role === 'teacher' ? 'dir.teachers.manage' : role === 'driver' ? 'dir.transport.manage' : 'dir.team.manage')
-    const kind = (role: Role) => (role === 'teacher' ? 'teacher' : role === 'driver' ? 'driver' : 'team')
+    const keyFor = (role: Role) => (role === 'teacher' ? 'dir.teachers.manage' : isStaff(role) ? 'dir.transport.manage' : 'dir.team.manage')
+    const kind = (role: Role) => (role === 'teacher' || isStaff(role) ? role : 'team')
 
     /** Membre de cet établissement sur lequel l'appelant a le droit d'agir */
     const member = async (userId: unknown) => {
@@ -147,7 +149,7 @@ Deno.serve(async (req) => {
       const m = await member(body.user_id)
       const name = clean(body.name)
       // l'identifiant d'un chauffeur ne change pas : son adresse technique n'est jamais une vraie adresse
-      const email = m.role === 'driver' ? '' : clean(body.email, 160).toLowerCase()
+      const email = isStaff(m.role) ? '' : clean(body.email, 160).toLowerCase()
       if (email) {
         const { error } = await admin.auth.admin.updateUserById(m.id, { email, email_confirm: true })
         if (error) throw new Refused(alreadyExists(error.message) ? 'Cet e-mail est déjà utilisé' : error.message)
@@ -201,9 +203,10 @@ Deno.serve(async (req) => {
       return json({ success: true })
     }
 
-    // --- Chauffeurs : identifiant simple, sans adresse e-mail -------------------------
+    // --- Chauffeurs et accompagnateurs : identifiant simple, sans adresse e-mail -------------------------
     if (action === 'create_driver') {
       await need('dir.transport.manage')
+      const role = body.role === 'escort' ? 'escort' : 'driver'
       const name = clean(body.name)
       const username = clean(body.username, 40).toLowerCase()
       const password = clean(body.password, 72) || generatePassword(8)
@@ -211,14 +214,14 @@ Deno.serve(async (req) => {
       if (!/^[a-z0-9][a-z0-9._-]{2,39}$/.test(username)) throw new Refused('Identifiant : 3 caractères minimum, lettres sans accent, chiffres, point ou tiret')
       if (password.length < 6) throw new Refused('Mot de passe : 6 caractères minimum')
       const { data: user, error } = await admin.auth.admin.createUser({
-        email: `${username}@driver.internal`, password, email_confirm: true, user_metadata: { name, role: 'driver' },
+        email: `${username}@driver.internal`, password, email_confirm: true, user_metadata: { name, role },
       })
       if (error || !user?.user) throw new Refused(alreadyExists(error?.message) ? 'Cet identifiant est déjà utilisé : ajoutez un chiffre ou le nom de l\'école' : error?.message || 'Création impossible')
       const uid = user.user.id
       const steps = [
-        () => admin.from('profiles').upsert({ id: uid, name, email: `${username}@driver.internal`, role: 'driver' }, { onConflict: 'id' }),
+        () => admin.from('profiles').upsert({ id: uid, name, email: `${username}@driver.internal`, role }, { onConflict: 'id' }),
         () => admin.from('teacher_accounts').upsert({ user_id: uid, must_change_password: true, created_by: callerId, phone: clean(body.phone, 40) || null }, { onConflict: 'user_id' }),
-        () => admin.from('establishment_members').insert({ user_id: uid, establishment_id: est, role: 'driver', permissions: [], created_by: callerId }),
+        () => admin.from('establishment_members').insert({ user_id: uid, establishment_id: est, role, permissions: [], created_by: callerId }),
       ]
       for (const step of steps) {
         const { error: e } = await step()
@@ -227,7 +230,7 @@ Deno.serve(async (req) => {
           throw new Refused(e.message)
         }
       }
-      await log('driver.create', name)
+      await log(`${role}.create`, name)
       return json({ success: true, created: { user_id: uid, name, username, password } })
     }
 

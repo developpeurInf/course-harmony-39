@@ -79,23 +79,27 @@ function OverrideDialog({ circuit, data, onClose, onDone }: { circuit: Circuit; 
   const { L } = useT();
   const [driver, setDriver] = useState(circuit.override?.driver_id || "");
   const [vehicle, setVehicle] = useState(circuit.override?.vehicle_id || "");
+  const [escort, setEscort] = useState(circuit.override?.escort_id || "");
   const [busy, setBusy] = useState(false);
   const save = async () => {
     setBusy(true);
-    const { error } = await db.rpc("dir_transport_override", { p_circuit: circuit.id, p_driver: driver || null, p_vehicle: vehicle || null });
+    const { error } = await db.rpc("dir_transport_override", { p_circuit: circuit.id, p_driver: driver || null, p_vehicle: vehicle || null, p_escort: escort || null });
     setBusy(false);
     if (error) { toast.error(error.message); return; }
     toast.success(L("Remplacement enregistré pour aujourd'hui", "تم حفظ التعويض لهذا اليوم", "Replacement saved for today"));
     await onDone();
     onClose();
   };
+  const away = (id: string) => (data.staff_absences?.some((a) => a.user_id === id && a.day === data.today) ? ` (${L("absent", "غائب", "absent")})` : "");
   const usual = L("Habituel", "المعتاد", "Usual");
   const name = (list: { id: string; name: string }[], id: string | null) => list.find((x) => x.id === id)?.name || "—";
   return (
     <FormDialog open onClose={onClose} busy={busy} onSubmit={() => void save()} submitLabel={L("Enregistrer", "حفظ", "Save")} title={`${L("Remplacer aujourd'hui", "تعويض اليوم", "Replace today")} · ${circuit.name}`}
       description={L("Valable aujourd'hui seulement. Demain, le circuit reprend son chauffeur et son véhicule habituels.", "صالح لهذا اليوم فقط. غدا يعود المسار إلى سائقه ومركبته المعتادين.", "For today only. Tomorrow the route goes back to its usual driver and vehicle.")}>
       <Field id="ov-d" label={L("Chauffeur", "السائق", "Driver")}><select id="ov-d" className={selectCls} value={driver} onChange={(e) => setDriver(e.target.value)}>
-        <option value="">{usual} ({name(data.drivers, circuit.driver_id)})</option>{data.drivers.filter((d) => d.status === "active" && d.id !== circuit.driver_id).map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}</select></Field>
+        <option value="">{usual} ({name(data.drivers, circuit.driver_id)})</option>{data.drivers.filter((d) => d.status === "active" && d.id !== circuit.driver_id).map((d) => <option key={d.id} value={d.id}>{d.name}{away(d.id)}</option>)}</select></Field>
+      {data.escorts?.length > 0 && <Field id="ov-e" label={L("Accompagnateur", "المرافق", "Escort")}><select id="ov-e" className={selectCls} value={escort} onChange={(e) => setEscort(e.target.value)}>
+        <option value="">{usual} ({name(data.escorts, circuit.escort_id)})</option>{data.escorts.filter((d) => d.status === "active" && d.id !== circuit.escort_id).map((d) => <option key={d.id} value={d.id}>{d.name}{away(d.id)}</option>)}</select></Field>}
       <Field id="ov-v" label={L("Véhicule", "المركبة", "Vehicle")}><select id="ov-v" className={selectCls} value={vehicle} onChange={(e) => setVehicle(e.target.value)}>
         <option value="">{usual} ({name(data.vehicles, circuit.vehicle_id)})</option>{data.vehicles.filter((v) => v.id !== circuit.vehicle_id).map((v) => <option key={v.id} value={v.id}>{v.name} · {v.seats} {L("places", "مقعد", "seats")}</option>)}</select></Field>
     </FormDialog>
@@ -155,6 +159,7 @@ export function LiveTab({ data, manage, reload, go, live, now }: TabProps & { li
                   {trip.driver_phone && <Button asChild size="sm" variant="outline" className="gap-1.5"><a href={`tel:${trip.driver_phone}`}><Phone className="h-3.5 w-3.5" />{trip.driver}</a></Button>}
                   {manage && <Button size="sm" variant="outline" className="gap-1.5" onClick={() => ask({ title: L("Terminer ce trajet ?", "إنهاء هذه الرحلة؟", "End this trip?"), description: L("À utiliser seulement si le chauffeur a oublié de le terminer. Les parents ne verront plus le véhicule.", "يستعمل فقط إذا نسي السائق إنهاءها. لن يرى الآباء المركبة بعد ذلك.", "Only if the driver forgot to end it. Parents will no longer see the vehicle."), confirmLabel: L("Terminer", "إنهاء", "End"), destructive: true,
                     onConfirm: async () => { const { error } = await db.rpc("dir_transport_end_trip", { p_trip: trip.id }); if (error) toast.error(error.message); await live.reload(); return !error; } })}><Square className="h-3.5 w-3.5" />{L("Terminer", "إنهاء", "End")}</Button>}
+                  {trip.escort_phone && <Button asChild size="sm" variant="outline" className="gap-1.5"><a href={`tel:${trip.escort_phone}`}><Phone className="h-3.5 w-3.5" />{trip.escort}</a></Button>}
                 </div>
                 <p className="mb-3 text-xs text-muted-foreground">{directionLabel(trip.direction, L)} · {L("parti à", "انطلق على", "left at")} {hm(trip.started_at)} · {km(trip.distance_m)} km</p>
                 <TripTimeline trip={trip} now={now} />
@@ -185,11 +190,13 @@ export function LiveTab({ data, manage, reload, go, live, now }: TabProps & { li
             {today.map(({ c, r, t }) => {
               const missing = !t && nowMin > departure(c, r) + 10;
               const driver = data.drivers.find((d) => d.id === (c.override?.driver_id || c.driver_id)), vehicle = data.vehicles.find((v) => v.id === (c.override?.vehicle_id || c.vehicle_id));
+              const escort = data.escorts?.find((d) => d.id === (c.override?.escort_id || c.escort_id));
+              const off = t ? [] : [driver, escort].filter((x) => x && data.staff_absences?.some((a) => a.user_id === x.id && a.day === data.today));
               return (
                 <li key={r.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2.5 text-sm">
                   <b className="w-12 tabular-nums">{r.at}</b>
                   <span className="h-2.5 w-2.5 rounded-full" style={{ background: c.color }} />
-                  <span className="min-w-[8rem] flex-1"><b className="font-medium">{c.name}</b> <span className="text-muted-foreground">· {shortDirection(r.direction, L)}</span><span className="block text-xs text-muted-foreground">{[driver?.name || L("sans chauffeur", "بدون سائق", "no driver"), vehicle?.name || L("sans véhicule", "بدون مركبة", "no vehicle")].join(" · ")}{c.override && <b className="text-primary"> · {L("remplacement", "تعويض", "replacement")}</b>}</span></span>
+                  <span className="min-w-[8rem] flex-1"><b className="font-medium">{c.name}</b> <span className="text-muted-foreground">· {shortDirection(r.direction, L)}</span><span className="block text-xs text-muted-foreground">{[driver?.name || L("sans chauffeur", "بدون سائق", "no driver"), vehicle?.name || L("sans véhicule", "بدون مركبة", "no vehicle"), escort?.name].filter(Boolean).join(" · ")}{off.length > 0 && <b className="text-red-700 dark:text-red-400"> · {L("absent aujourd'hui :", "غائب اليوم:", "absent today:")} {off.map((x) => x!.name).join(", ")}</b>}{c.override && <b className="text-primary"> · {L("remplacement", "تعويض", "replacement")}</b>}</span></span>
                   <span className={cn("text-xs font-medium", t?.status === "running" ? "text-emerald-700 dark:text-emerald-400" : missing ? "text-red-700 dark:text-red-400" : "text-muted-foreground")}>
                     {t ? (t.status === "running" ? L("En route", "في الطريق", "On the road") : `${L("Terminé à", "انتهت على", "Ended at")} ${hm(t.ended_at)}`) : missing ? L("Pas encore parti", "لم تنطلق بعد", "Not left yet") : L("À venir", "قادمة", "Upcoming")}</span>
                   {manage && t?.status === "done" && <Button size="icon" variant="ghost" className="h-8 w-8 text-muted-foreground" title={L("Effacer ce trajet pour le refaire", "مسح هذه الرحلة لإعادتها", "Erase this trip to redo it")} aria-label={L("Effacer ce trajet", "مسح هذه الرحلة", "Erase this trip")} onClick={() => ask({ title: L("Effacer ce trajet ?", "مسح هذه الرحلة؟", "Erase this trip?"), description: L("Pour un essai ou un départ par erreur : les heures et les retards de ce trajet sont supprimés, et le chauffeur peut le refaire aujourd'hui.", "لرحلة تجريبية أو انطلاق بالخطأ: تحذف أوقات وتأخرات هذه الرحلة ويمكن للسائق إعادتها اليوم.", "For a test or a trip started by mistake: its times and lateness are deleted, and the driver can redo it today."), confirmLabel: L("Effacer", "مسح", "Erase"), destructive: true,

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Check, Clock, CloudOff, Flag, LocateFixed, LocateOff, Map as MapIcon, MapPin, MessageCircle, Navigation, Phone, Siren, Smartphone, TriangleAlert, Undo2, UserX } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -18,9 +18,12 @@ import { whatsappLink } from "@/lib/whatsapp";
 type Incident = "sos" | "breakdown" | "traffic" | "other";
 
 /** Trajet réel : position du téléphone, file d'attente hors réseau, envoi à la base */
-export default function DriverTrip({ initial, school, device, color, waitMin, onFinished }: { initial: Trip; school: DriverDay["school"]; device: boolean; color: string; waitMin: number; onFinished: () => void }) {
+export default function DriverTrip({ initial, school, device, color, waitMin, escort, onFinished }: { initial: Trip; escort?: boolean; school: DriverDay["school"]; device: boolean; color: string; waitMin: number; onFinished: () => void }) {
   const { L } = useT();
-  const { flush, ...live } = useDriverTrip(initial, (m) => toast.error(m));
+  const { flush, ...live } = useDriverTrip(initial, (m) => toast.error(m), !escort);
+  // terminé par l'autre adulte à bord ou par la direction
+  const over = live.trip.status === "done", left = useRef(false);
+  useEffect(() => { if (over && !left.current) { left.current = true; toast.info(L("Ce trajet est terminé", "انتهت هذه الرحلة", "This trip is finished")); onFinished(); } }, [over, onFinished, L]);
   const now = useNow(null, 1000);
   const report = async (kind: Incident, note: string) => {
     const { error } = await db.rpc("driver_event", { p_trip: initial.id, p_kind: kind, p_note: note.trim() || null });
@@ -33,11 +36,12 @@ export default function DriverTrip({ initial, school, device, color, waitMin, on
     await flush();
     const { error } = await db.rpc("driver_finish", { p_trip: initial.id, p_empty: true });
     if (error) { toast.error(error.code ? error.message : L("Pas de réseau : réessayez dans un instant.", "لا توجد شبكة: أعد المحاولة بعد قليل.", "No network: try again in a moment.")); return; }
+    left.current = true;
     toast.success(L("Trajet terminé. Merci !", "انتهت الرحلة. شكرا!", "Trip finished. Thank you!"));
     flushPush();
     onFinished();
   };
-  return <DriverTripView {...live} now={now} school={school} device={device} color={color} waitMin={waitMin} report={report} finish={finish} />;
+  return <DriverTripView {...live} escort={escort} pos={escort ? live.trip.bus || null : live.pos} now={now} school={school} device={device} color={color} waitMin={waitMin} report={report} finish={finish} />;
 }
 
 interface ViewProps {
@@ -46,10 +50,12 @@ interface ViewProps {
   report: (kind: Incident, note: string) => Promise<boolean>; finish: () => Promise<void>;
   /** aperçu dans la simulation de la direction */
   preview?: boolean;
+  /** écran de l'accompagnateur : ni position à partager, ni guidage */
+  escort?: boolean;
 }
 
 /** Écran de conduite : un seul arrêt à la fois, gros boutons, itinéraire sur la carte */
-export function DriverTripView({ trip, pos, gps, online, awake, waiting, mark, now, school, device, color, waitMin, report: send, finish: end_, preview }: ViewProps) {
+export function DriverTripView({ trip, pos, gps, online, awake, waiting, mark, now, school, device, color, waitMin, report: send, finish: end_, preview, escort }: ViewProps) {
   const { L, rtl } = useT();
   const [chosen, setChosen] = useState<number | null>(null);
   const [follow, setFollow] = useState(true);
@@ -64,6 +70,7 @@ export function DriverTripView({ trip, pos, gps, online, awake, waiting, mark, n
   const next = groups.find((g) => g.open);
   const cur = groups.find((g) => g.pos === chosen) || next;
   const place = school.lat !== null && school.lng !== null ? { lat: school.lat, lng: school.lng } : null;
+  const here = !!cur?.stops.some((s) => s.arrived_at && s.status === open);   // devant la maison : plus besoin de guidage
   const target = cur || (to ? place : null);
   const away = target && pos ? dist(pos, target) : null;
   const eta = cur ? cur.stops.find((s) => s.status === open)?.eta || cur.stops[0].planned_at : to ? trip.end_eta || trip.end_planned : null;
@@ -84,9 +91,9 @@ export function DriverTripView({ trip, pos, gps, online, awake, waiting, mark, n
   };
   const finish = async () => { setBusy(true); await end_(); setBusy(false); setEnd(false); };
 
-  const alert = gps === "denied" || gps === "none" ? { icon: LocateOff, tone: "bg-red-600 text-white", text: device ? L("Position du téléphone bloquée : le boîtier du véhicule prend le relais.", "موقع الهاتف محظور: جهاز المركبة يتولى التتبع.", "Phone location blocked: the vehicle's tracker takes over.") : L("Autorisez la position dans les réglages du téléphone : les parents ne voient pas le véhicule.", "اسمح بتحديد الموقع في إعدادات الهاتف: الآباء لا يرون المركبة.", "Allow location in the phone settings: parents cannot see the vehicle.") }
+  const alert = !escort && (gps === "denied" || gps === "none") ? { icon: LocateOff, tone: "bg-red-600 text-white", text: device ? L("Position du téléphone bloquée : le boîtier du véhicule prend le relais.", "موقع الهاتف محظور: جهاز المركبة يتولى التتبع.", "Phone location blocked: the vehicle's tracker takes over.") : L("Autorisez la position dans les réglages du téléphone : les parents ne voient pas le véhicule.", "اسمح بتحديد الموقع في إعدادات الهاتف: الآباء لا يرون المركبة.", "Allow location in the phone settings: parents cannot see the vehicle.") }
     : !online ? { icon: CloudOff, tone: "bg-amber-500 text-black", text: L("Pas de réseau. Continuez : tout sera envoyé au retour du réseau.", "لا توجد شبكة. واصل: سيرسل كل شيء عند عودتها.", "No network. Carry on: everything will be sent when it returns.") }
-      : gps === "weak" ? { icon: LocateFixed, tone: "bg-amber-500 text-black", text: L("Signal GPS faible.", "إشارة GPS ضعيفة.", "Weak GPS signal.") }
+      : escort ? null : gps === "weak" ? { icon: LocateFixed, tone: "bg-amber-500 text-black", text: L("Signal GPS faible.", "إشارة GPS ضعيفة.", "Weak GPS signal.") }
         : !awake ? { icon: Smartphone, tone: "bg-muted", text: L("Gardez l'écran allumé et cette page ouverte.", "أبق الشاشة مضاءة وهذه الصفحة مفتوحة.", "Keep the screen on and this page open.") } : null;
 
   return (
@@ -117,11 +124,11 @@ export function DriverTripView({ trip, pos, gps, online, awake, waiting, mark, n
               <div className="shrink-0 text-end"><p className="text-2xl font-bold tabular-nums">{hm(eta)}</p>{away !== null && <p className="text-sm tabular-nums text-muted-foreground">{away < 1000 ? `${Math.round(away / 10) * 10} m` : `${km(away)} km`}</p>}</div>
             </div>
             {cur?.stops.filter((s) => s.note).map((s) => <p key={s.student_id} className="mt-2 rounded-md bg-amber-50 px-2.5 py-1.5 text-sm text-amber-900 dark:bg-amber-950/40 dark:text-amber-200">{s.note}</p>)}
-            <div className="mt-3 flex gap-2">
+            {!escort && !here && <><div className="mt-3 flex gap-2">
               <Button asChild variant="outline" className="h-11 flex-1 gap-1.5"><a href={navLink(target)} target="_blank" rel="noreferrer"><Navigation className="h-4 w-4" />Google Maps</a></Button>
               <Button asChild variant="outline" className="h-11 flex-1"><a href={wazeLink(target)} target="_blank" rel="noreferrer">Waze</a></Button>
             </div>
-            {!device && <p className="mt-1.5 text-xs text-muted-foreground">{L("Le suivi se met en pause tant qu'une autre application est à l'écran. Le tracé ci-dessus suffit pour vous guider.", "يتوقف التتبع مؤقتا ما دام تطبيق آخر على الشاشة. المسار أعلاه يكفي لإرشادك.", "Tracking pauses while another app is on screen. The route above is enough to guide you.")}</p>}
+            {!device && <p className="mt-1.5 text-xs text-muted-foreground">{L("Le suivi se met en pause tant qu'une autre application est à l'écran. Le tracé ci-dessus suffit pour vous guider.", "يتوقف التتبع مؤقتا ما دام تطبيق آخر على الشاشة. المسار أعلاه يكفي لإرشادك.", "Tracking pauses while another app is on screen. The route above is enough to guide you.")}</p>}</>}
             {cur ? (
               <div className="mt-4 space-y-3">
                 {cur.stops.map((s) => (

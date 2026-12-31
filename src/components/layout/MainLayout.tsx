@@ -1,7 +1,7 @@
 import React, { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { useClassModule } from "@/lib/classModules";
 import { Navigate, useLocation, useNavigate } from "@/lib/router";
-import { useAuth } from "@/contexts/AuthContext";
+import { isTransportStaff, useAuth } from "@/contexts/AuthContext";
 import { useAccess } from "@/contexts/AccessContext";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { SubscriptionBanner } from "@/components/access/AccessUi";
@@ -218,7 +218,7 @@ const MainLayout = ({ children }: { children: React.ReactNode }) => {
   if (user.role === "director") {
     return <Navigate to="/direction" replace />;
   }
-  if (user.role === "driver") {
+  if (isTransportStaff(user.role)) {
     return <Navigate to="/driver" replace />;
   }
 

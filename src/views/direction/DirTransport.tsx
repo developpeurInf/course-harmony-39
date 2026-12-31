@@ -21,7 +21,7 @@ import { SimulateTab } from "./transport/SimulateTab";
 import { StudentsTab } from "./transport/StudentsTab";
 import { VehiclesTab } from "./transport/VehiclesTab";
 
-export type TransportTab = "live" | "circuits" | "students" | "vehicles" | "drivers" | "simulate" | "late" | "history" | "settings";
+export type TransportTab = "live" | "circuits" | "students" | "vehicles" | "drivers" | "escorts" | "simulate" | "late" | "history" | "settings";
 export interface TabProps { data: TransportData; manage: boolean; reload: () => Promise<void>; go: (t: TransportTab, focus?: string) => void; plans: ReturnType<typeof usePlans>; focus?: string }
 
 /** Transport scolaire : suivi en direct, circuits, élèves, véhicules, chauffeurs et historique */
@@ -59,7 +59,7 @@ export default function DirTransport() {
   const pending = q.data?.students.filter((s) => s.pending).length || 0;
   const tabs: [TransportTab, string, number?][] = [
     ["live", L("Suivi en direct", "التتبع المباشر", "Live tracking")], ["circuits", L("Circuits", "المسارات", "Routes")], ["students", L("Élèves", "التلاميذ", "Students"), pending],
-    ["vehicles", L("Véhicules", "المركبات", "Vehicles")], ["drivers", L("Chauffeurs", "السائقون", "Drivers")], ...(manage ? [["simulate", L("Simulation", "المحاكاة", "Simulation")] as [TransportTab, string]] : []), ["late", L("Ponctualité", "الانضباط", "Punctuality")], ["history", L("Historique", "السجل", "History")],
+    ["vehicles", L("Véhicules", "المركبات", "Vehicles")], ["drivers", L("Chauffeurs", "السائقون", "Drivers")], ["escorts", L("Accompagnateurs", "المرافقون", "Escorts")], ...(manage ? [["simulate", L("Simulation", "المحاكاة", "Simulation")] as [TransportTab, string]] : []), ["late", L("Ponctualité", "الانضباط", "Punctuality")], ["history", L("Historique", "السجل", "History")],
     ...(manage ? [["settings", L("Réglages", "الإعدادات", "Settings")] as [TransportTab, string]] : []),
   ];
   const props = q.data && { data: q.data, manage, reload, plans, focus, go: (t: TransportTab, id?: string) => { setFocus(id); setTab(t); } };
@@ -84,7 +84,7 @@ export default function DirTransport() {
       <Loadable q={q} className="h-96">
         {props && (tab === "live" ? <LiveTab {...props} live={live} now={now} />
           : tab === "circuits" ? <CircuitsTab {...props} /> : tab === "students" ? <StudentsTab {...props} /> : tab === "vehicles" ? <VehiclesTab {...props} now={now} />
-          : tab === "drivers" ? <DriversTab {...props} /> : tab === "simulate" ? <SimulateTab {...props} /> : tab === "late" ? <LateTab {...props} /> : tab === "history" ? <HistoryTab {...props} /> : <SettingsTab {...props} />)}
+          : tab === "drivers" ? <DriversTab key="d" {...props} /> : tab === "escorts" ? <DriversTab key="e" escort {...props} /> : tab === "simulate" ? <SimulateTab {...props} /> : tab === "late" ? <LateTab {...props} /> : tab === "history" ? <HistoryTab {...props} /> : <SettingsTab {...props} />)}
       </Loadable>
     </div>
   );

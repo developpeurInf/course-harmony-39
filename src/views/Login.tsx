@@ -1,7 +1,7 @@
 import AuthForm from "@/components/AuthForm";
 import { useEffect } from "react";
 import { useLocation, useNavigate } from "@/lib/router";
-import { useAuth } from "@/contexts/AuthContext";
+import { isTransportStaff, useAuth } from "@/contexts/AuthContext";
 import { LanguageSelector } from "@/components/LanguageSelector";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { useLanguage } from "@/contexts/LanguageContext";
@@ -33,7 +33,7 @@ const Login = () => {
     // Déjà connecté (ou connexion réussie) : retour à la page demandée, sinon tableau de bord
     if (!loading && isLoggedIn) {
       const target = getRedirectTarget(location.state as FromState);
-      navigate(target !== "/dashboard" ? target : user?.role === "director" ? "/direction" : user?.role === "driver" ? "/driver" : target, { replace: true });
+      navigate(target !== "/dashboard" ? target : user?.role === "director" ? "/direction" : isTransportStaff(user?.role) ? "/driver" : target, { replace: true });
     }
   }, [isLoggedIn, loading, user?.role, navigate, location.state]);
 
