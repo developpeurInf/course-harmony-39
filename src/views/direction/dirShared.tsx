@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { memGet, memSet } from "@/lib/bootCache";
 import { readBrand } from "@/lib/establishment";
 import { downloadBlob } from "@/lib/download";
 import { copyWithToast, db, useT } from "@/views/admin/adminShared";
@@ -12,23 +13,35 @@ import { cn } from "@/lib/utils";
 
 export const selectCls = "h-10 w-full rounded-md border bg-background px-3 text-sm";
 
-/** Lecture d'une fonction de la base ; relue quand les arguments changent */
+/** Données copiées dans un formulaire : toujours relues avant d'être affichées, pour ne pas réenregistrer d'anciennes valeurs */
+const FRESH = new Set(["dir_establishment", "dir_team", "dir_teacher_permissions", "admin_establishment"]);
+
+/**
+ * Lecture d'une fonction de la base ; relue quand les arguments changent.
+ * Une page déjà vue s'affiche aussitôt avec les dernières données, relues en arrière-plan (cache vidé à la déconnexion).
+ */
 export function useRpc<T = any>(name: string, args: Record<string, unknown> = {}, enabled = true) {
-  const [data, setData] = useState<T | null>(null);
+  const key = JSON.stringify(args);
+  const cacheKey = enabled && !FRESH.has(name) ? `rpc:${name}:${key}` : "";
+  const [data, setData] = useState<T | null>(() => (cacheKey && memGet<T>(cacheKey)) || null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(enabled);
-  const key = JSON.stringify(args);
   const seq = useRef(0);
   const reload = useCallback(async () => {
     if (!enabled) return;
     const n = ++seq.current;
     setLoading(true);
+    const known = cacheKey ? memGet<T>(cacheKey) : undefined;
+    if (known) setData(known);
     const { data: d, error: e } = await db.rpc(name, JSON.parse(key));
     if (n !== seq.current) return; // une lecture plus récente est en cours
     setError(e ? e.message : null);
-    if (!e) setData(d as T);
+    if (!e) {
+      if (cacheKey) memSet(cacheKey, d as T);
+      setData(d as T);
+    }
     setLoading(false);
-  }, [name, key, enabled]);
+  }, [name, key, enabled, cacheKey]);
   useEffect(() => { void reload(); }, [reload]);
   return { data, error, loading, reload };
 }

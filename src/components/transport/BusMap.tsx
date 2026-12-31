@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import "maplibre-gl/dist/maplibre-gl.css";
-import type { GeoJSONSource, Map as MlMap, Marker, StyleSpecification } from "maplibre-gl";
+import type { GeoJSONSource, Map as MlMap, Marker } from "maplibre-gl";
 import { MapPinOff } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useT } from "@/views/admin/adminShared";
+import { loadMapEngine, loadMapStyle } from "@/lib/transport/mapEngine";
 import type { LatLng } from "@/lib/transport/types";
 
 /**
@@ -14,30 +15,14 @@ export interface MapBus extends LatLng { id: string; label?: string; color: stri
 export interface MapStop extends LatLng { id: string; text: string; color: string; title?: string; done?: boolean; big?: boolean }
 export interface MapLine { id: string; coords: [number, number][]; color: string; faded?: boolean; dashed?: boolean }
 
-const STYLES = { light: "https://tiles.openfreemap.org/styles/liberty", dark: "https://tiles.openfreemap.org/styles/dark" };
 /** Centre du Maroc habité, quand rien n'est encore placé */
 const DEFAULT_CENTER: [number, number] = [-7.0, 32.6];
 
-const isDark = () => document.documentElement.classList.contains("dark");
+/** Durée maximale du glissement vers une nouvelle position : au-delà, le véhicule affiché serait en retard sur le vrai */
+const GLIDE_MS = 2500;
+const FIT = { padding: { top: 55, bottom: 55, left: 45, right: 45 }, maxZoom: 15.5 };
 
-/** Style adapté : noms dans la langue de l'écran, sans tracé de frontières (inutile à l'échelle d'une ville) */
-async function loadStyle(dark: boolean, lang: string): Promise<StyleSpecification> {
-  const empty = { version: 8, sources: {}, layers: [{ id: "bg", type: "background", paint: { "background-color": dark ? "#1b1f27" : "#eef0ec" } }] } as StyleSpecification;
-  try {
-    const res = await fetch(STYLES[dark ? "dark" : "light"]);
-    if (!res.ok) return empty;
-    const style = (await res.json()) as StyleSpecification;
-    const names = lang === "ar" ? ["name:ar", "name"] : [`name:${lang}`, "name:latin", "name"];
-    style.layers = style.layers.filter((l) => !("source-layer" in l && l["source-layer"] === "boundary")).map((l) => {
-      const layout = l.layout as Record<string, unknown> | undefined;
-      if (l.type !== "symbol" || !layout?.["text-field"] || !JSON.stringify(layout["text-field"]).includes("name")) return l;
-      return { ...l, layout: { ...layout, "text-field": ["coalesce", ...names.map((n) => ["get", n])] } } as typeof l;
-    });
-    return style;
-  } catch {
-    return empty;  // pas de réseau : positions et tracés restent visibles sur un fond uni
-  }
-}
+const isDark = () => document.documentElement.classList.contains("dark");
 
 const el = (tag: string, css: string, text = "") => {
   const x = document.createElement(tag);
@@ -113,6 +98,12 @@ export default function BusMap({ school, home, buses = [], stops = [], lines = [
   cb.current = { onPick, onBus, onStop };
   const live = useRef(buses);
   live.current = buses;
+  /** tout ce que la carte doit montrer, en [longitude, latitude] */
+  const points = useRef<() => [number, number][]>(() => []);
+  points.current = () => [
+    ...[...stops, ...live.current, ...[school, home, pick].filter((p): p is LatLng => !!p)].map((p) => [p.lng, p.lat] as [number, number]),
+    ...lines.flatMap((l) => l.coords),
+  ];
 
   useEffect(() => {
     let dead = false;
@@ -121,13 +112,15 @@ export default function BusMap({ school, home, buses = [], stops = [], lines = [
     const markers = busM.current, stopMarkers = stopM.current;
     void (async () => {
       try {
-        const lib = await import("maplibre-gl");
-        const M = ((lib as { default?: unknown }).default ?? lib) as typeof import("maplibre-gl");
         let dark = isDark();
-        const style = await loadStyle(dark, lang);
+        const [M, style] = await Promise.all([loadMapEngine(), loadMapStyle(dark, lang)]);
         if (dead || !box.current) return;
         if (M.getRTLTextPluginStatus() === "unavailable") void M.setRTLTextPlugin("/vendor/mapbox-gl-rtl-text-0.3.0.js", true).catch(() => undefined);
-        const m = new M.Map({ container: box.current, style, center: DEFAULT_CENTER, zoom: 5.2, minZoom: 4, maxZoom: 19, attributionControl: { compact: true }, dragRotate: false, pitchWithRotate: false,
+        // ouverte directement au bon endroit : sinon la carte du Maroc entier se télécharge d'abord pour rien
+        const pts = points.current();
+        const view = pts.length ? { bounds: pts.reduce((x, p) => x.extend(p), new M.LngLatBounds(pts[0], pts[0])), fitBoundsOptions: FIT } : { center: DEFAULT_CENTER, zoom: 5.2 };
+        const m = new M.Map({ container: box.current, style, ...view, minZoom: 4, maxZoom: 19, attributionControl: { compact: true }, dragRotate: false, pitchWithRotate: false,
+          fadeDuration: 0, renderWorldCopies: false, trackResize: false, refreshExpiredTiles: false, pixelRatio: Math.min(window.devicePixelRatio || 1, 2),
           locale: { "NavigationControl.ZoomIn": L("Agrandir", "تكبير", "Zoom in"), "NavigationControl.ZoomOut": L("Réduire", "تصغير", "Zoom out") } });
         m.touchZoomRotate.disableRotation();
         m.addControl(new M.NavigationControl({ showCompass: false }), "bottom-right");
@@ -138,7 +131,7 @@ export default function BusMap({ school, home, buses = [], stops = [], lines = [
         watch = new MutationObserver(() => {
           if (isDark() === dark) return;
           dark = isDark();
-          void loadStyle(dark, lang).then((s) => !dead && m.setStyle(s, { diff: false }));
+          void loadMapStyle(dark, lang).then((s) => !dead && m.setStyle(s, { diff: false }));
         });
         watch.observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
         if (typeof ResizeObserver !== "undefined") { size = new ResizeObserver(() => m.resize()); size.observe(box.current); }
@@ -236,7 +229,7 @@ export default function BusMap({ school, home, buses = [], stops = [], lines = [
         const c = old.m.getLngLat();
         old.from = { lat: c.lat, lng: c.lng };
         old.to = { lat: b.lat, lng: b.lng };
-        old.ms = Math.min(6000, Math.max(300, now - old.t0));
+        old.ms = Math.min(GLIDE_MS, Math.max(300, now - old.t0));
         old.t0 = now;
       }
     }
@@ -265,11 +258,10 @@ export default function BusMap({ school, home, buses = [], stops = [], lines = [
   useEffect(() => {
     const m = map.current, M = ml.current;
     if (!m || !M || !ready) return;
-    const pts: [number, number][] = [...stops, ...live.current, ...[school, home, pick].filter((p): p is LatLng => !!p)].map((p) => [p.lng, p.lat] as [number, number]);
-    lines.forEach((l) => l.coords.forEach((c) => pts.push(c)));
+    const pts = points.current();
     if (!pts.length) return;
     const b = pts.reduce((x, p) => x.extend(p), new M.LngLatBounds(pts[0], pts[0]));
-    m.fitBounds(b, { padding: { top: 55, bottom: 55, left: 45, right: 45 }, maxZoom: 15.5, duration: ready > 1 ? 600 : 0 });
+    m.fitBounds(b, { ...FIT, duration: ready > 1 ? 600 : 0 });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [fit, ready]);
 
@@ -277,6 +269,7 @@ export default function BusMap({ school, home, buses = [], stops = [], lines = [
     <div className={cn("relative isolate overflow-hidden rounded-lg border bg-muted", className)}>
       {/* toujours de gauche à droite : l'arabe inverserait les commandes de la carte */}
       <div ref={box} dir="ltr" role="application" aria-label={label || L("Carte", "خريطة", "Map")} className="h-full w-full" style={{ position: "absolute" }} />
+      {!ready && !failed && <div className="pointer-events-none absolute inset-0 animate-pulse bg-muted-foreground/10" />}
       {failed && (
         <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 p-6 text-center text-sm text-muted-foreground">
           <MapPinOff className="h-7 w-7" />

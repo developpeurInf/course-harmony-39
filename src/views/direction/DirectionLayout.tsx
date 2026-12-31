@@ -3,6 +3,7 @@ import { AlertTriangle, BarChart3, BookOpen, Bus, CalendarClock, CalendarCheck, 
 import { Navigate, useLocation, useNavigate } from "@/lib/router";
 import { useAuth } from "@/contexts/AuthContext";
 import { useAccess } from "@/contexts/AccessContext";
+import { BootShell } from "@/components/layout/BootShell";
 import { SpaceShell } from "@/components/layout/SpaceShell";
 import { Button } from "@/components/ui/button";
 import { useConfirm } from "@/views/admin/ConfirmDialog";
@@ -25,11 +26,7 @@ export default function DirectionLayout({ children }: { children: React.ReactNod
   }, [loading, user, navigate]);
 
   if (loading || (user && accessLoading)) {
-    return (
-      <div className="flex min-h-screen items-center justify-center" role="status">
-        <div className="h-5 w-5 animate-spin rounded-full border-2 border-muted border-t-foreground/70" />
-      </div>
-    );
+    return <BootShell />;
   }
   if (!user) return null;
   if (isAdmin) return <Navigate to="/admin" />;

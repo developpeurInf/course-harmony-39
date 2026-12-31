@@ -8,7 +8,7 @@ import { db, useT } from "@/views/admin/adminShared";
 import { cn } from "@/lib/utils";
 import type { ChildTransport } from "@/lib/transport/types";
 import { useParentPush } from "@/lib/transport/push";
-import { useNow, usePoll } from "@/lib/transport/usePoll";
+import { trackEvery, useNow, usePoll } from "@/lib/transport/usePoll";
 
 const STORE = "transport-children";
 type Saved = { token: string; name: string }[];
@@ -26,7 +26,7 @@ function Tracker({ token, onLoaded, onInvalid }: { token: string; onLoaded: (d: 
     const r = await db.rpc("transport_track", { p_token: token, p_open: !opened.current });
     if (!r.error) opened.current = true;
     return r;
-  }, [token]), fast ? 8000 : 45000);
+  }, [token]), fast ? trackEvery : 45000);
   const d = q.data;
   const now = useNow(d?.now, 5000);
   useEffect(() => {

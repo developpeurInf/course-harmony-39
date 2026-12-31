@@ -8,8 +8,9 @@ interface Point extends LatLng { at: number; speed: number | null; heading: numb
 interface Queue { points: Point[]; marks: { students: string[]; status: Mark; at: number }[] }
 export type GpsState = "wait" | "ok" | "weak" | "denied" | "none";
 
-const SEND_MS = 4000, SEND_HIDDEN_MS = 10000, BATCH = 200;
-/** ~ 3 h de route sans réseau à un point toutes les 4 s */
+/** un point toutes les 2 s au plus, envoyé dès qu'il arrive (au plus un envoi toutes les 2,5 s) */
+const POINT_MS = 2000, SEND_GAP_MS = 2500, SEND_MS = 4000, SEND_HIDDEN_MS = 10000, BATCH = 200;
+/** ~ 1 h 40 de route sans réseau ; au-delà, on garde un point sur deux */
 const MAX_POINTS = 3000;
 const keyOf = (id: string) => `transport-queue-${id}`;
 const read = (id: string): Queue => {
@@ -41,7 +42,7 @@ export function withMarks(t: Trip, marks: Queue["marks"]): Trip {
 }
 
 /**
- * Téléphone du chauffeur pendant un trajet : position envoyée toutes les 4 secondes, écran gardé allumé,
+ * Téléphone du chauffeur pendant un trajet : position envoyée toutes les 2 à 4 secondes, écran gardé allumé,
  * (watch = false : téléphone de l'accompagnateur, qui suit le trajet sans envoyer de position)
  * et file d'attente enregistrée sur le téléphone quand le réseau manque (rien n'est perdu).
  */
@@ -55,12 +56,16 @@ export function useDriverTrip(initial: Trip, onRefused: (message: string) => voi
   const [online, setOnline] = useState(true);
   const [awake, setAwake] = useState(false);
   const busy = useRef<Promise<void> | null>(null);
+  const tried = useRef(0);       // début du dernier envoi
+  const reach = useRef(true);    // le dernier envoi a abouti
   const refusedRef = useRef(onRefused);
   refusedRef.current = onRefused;
 
   const flush = useCallback((): Promise<void> => {
     if (busy.current) return busy.current;
+    tried.current = Date.now();
     const run = async () => {
+      reach.current = false;
       const q = queue.current;
       const got = (data: Trip | null) => { if (!data) return; setServer((old) => ({ ...data, line: old.line })); if (data.push) flushPush(); };
       try {
@@ -88,6 +93,7 @@ export function useDriverTrip(initial: Trip, onRefused: (message: string) => voi
           write(id, q);
           setMarks([...q.marks]);
         }
+        reach.current = true;
         setOnline(true);
       } catch { setOnline(false); }
     };
@@ -108,26 +114,33 @@ export function useDriverTrip(initial: Trip, onRefused: (message: string) => voi
   useEffect(() => {
     if (!watch) { setGps("ok"); return; }
     if (!navigator.geolocation) { setGps("none"); return; }
-    let last = 0;
+    let last = 0, soon = 0;
     const got = (p: GeolocationPosition) => {
       const now = Date.now();
       const c = p.coords;
       const x: Point = { at: now, lat: Math.round(c.latitude * 1e6) / 1e6, lng: Math.round(c.longitude * 1e6) / 1e6, speed: c.speed ?? null, heading: c.heading !== null && Number.isFinite(c.heading) ? c.heading : null, acc: Math.round(c.accuracy) };
       setGps(x.acc > 100 ? "weak" : "ok");
       setPos(x);
-      if (now - last < 3000 || x.acc > 200) return;
+      if (now - last < POINT_MS - 200 || x.acc > 200) return;
       last = now;
       const q = queue.current;
       q.points.push(x);
       if (q.points.length > MAX_POINTS) q.points = q.points.filter((_, i) => i % 2 === 1 || i > MAX_POINTS - 100);
       write(id, q);
+      // sans réseau, l'envoi régulier suffit
+      if (reach.current && !soon) soon = window.setTimeout(() => { soon = 0; void flush(); }, Math.max(0, SEND_GAP_MS - (now - tried.current)));
     };
     const fail = (e: GeolocationPositionError) => { if (e.code === e.PERMISSION_DENIED) setGps("denied"); else if (Date.now() - last > 20000) setGps("weak"); };
     const opts = { enableHighAccuracy: true, maximumAge: 2000, timeout: 20000 };
+    // position approximative (Wi-Fi, antennes) affichée tout de suite, sans être envoyée, le temps que le GPS se cale
+    navigator.geolocation.getCurrentPosition((p) => {
+      if (last || p.coords.accuracy > 500) return;
+      setPos((old) => old || { at: p.timestamp, lat: p.coords.latitude, lng: p.coords.longitude, speed: null, heading: null, acc: Math.round(p.coords.accuracy) });
+    }, () => undefined, { enableHighAccuracy: false, maximumAge: 60000, timeout: 6000 });
     const watcher = navigator.geolocation.watchPosition(got, fail, opts);
     const still = window.setInterval(() => { if (Date.now() - last > 12000 && document.visibilityState === "visible") navigator.geolocation.getCurrentPosition(got, fail, opts); }, 12000);
-    return () => { navigator.geolocation.clearWatch(watcher); window.clearInterval(still); };
-  }, [id, watch]);
+    return () => { navigator.geolocation.clearWatch(watcher); window.clearInterval(still); window.clearTimeout(soon); };
+  }, [id, flush, watch]);
 
   // Envoi régulier ; reprise immédiate au retour du réseau ou de l'écran
   useEffect(() => {

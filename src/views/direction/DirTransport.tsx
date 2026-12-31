@@ -34,7 +34,7 @@ export default function DirTransport() {
   const [tab, setTab] = useState<TransportTab>(first || "live");
   const [focus, setFocus] = useState<string>();
   const q = useRpc<TransportData>("dir_transport");
-  const live = usePoll<Live>(() => db.rpc("dir_transport_live"), 5000);
+  const live = usePoll<Live>(() => db.rpc("dir_transport_live"), (d) => (d?.trips.some((t) => t.status === "running") ? 2500 : 5000), true, "transport-live");
   const now = useNow(live.data?.now);
 
   // une urgence s'entend, même sur un autre onglet de cette page
