@@ -1,7 +1,7 @@
 
 import React, { createContext, useContext, useState, useEffect, useCallback, useRef, useMemo } from "react";
 import { accessStore } from "@/contexts/AccessContext";
-import { useAuth, UserProfile, UserRole } from "@/contexts/AuthContext";
+import { isTransportStaff, useAuth, UserProfile, UserRole } from "@/contexts/AuthContext";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { COURSE_BUCKET, getFileKind, isExternalUrl, parseVideoUrl, removeUnreferencedFiles, storagePathFromPublicUrl, uploadMaterialFile } from "@/lib/courseMedia";
@@ -507,7 +507,8 @@ export function CourseProvider({ children }: { children: React.ReactNode }) {
 
   const refreshData = useCallback(async (roomId?: string, opts?: { force?: boolean }): Promise<void> => {
     // La direction d'un établissement a son propre espace (fonctions dir_*)
-    if (!userId || userRole === 'director') return;
+    // et le personnel du transport n'utilise ni cours ni exercices
+    if (!userId || userRole === 'director' || isTransportStaff(userRole)) return;
     const scopeKey = `${userId}|${userRole || ""}|${userRoomId || ""}|${roomId || ""}`;
     const force = !!(opts && opts.force);
     const href = typeof window !== "undefined" ? window.location.pathname + window.location.search : "";

@@ -84,7 +84,7 @@ export default function DirTransport() {
       <Loadable q={q} className="h-96">
         {props && (tab === "live" ? <LiveTab {...props} live={live} now={now} />
           : tab === "circuits" ? <CircuitsTab {...props} /> : tab === "students" ? <StudentsTab {...props} /> : tab === "vehicles" ? <VehiclesTab {...props} now={now} />
-          : tab === "drivers" ? <DriversTab key="d" {...props} /> : tab === "escorts" ? <DriversTab key="e" escort {...props} /> : tab === "simulate" ? <SimulateTab {...props} /> : tab === "late" ? <LateTab {...props} /> : tab === "history" ? <HistoryTab {...props} /> : <SettingsTab {...props} />)}
+          : tab === "drivers" ? <DriversTab key="d" {...props} /> : tab === "escorts" ? <DriversTab key="e" escort {...props} /> : tab === "simulate" ? <SimulateTab {...props} /> : tab === "late" ? <LateTab {...props} /> : tab === "history" ? <HistoryTab {...props} /> : <SettingsTab key={JSON.stringify(props.data.settings)} {...props} />)}
       </Loadable>
     </div>
   );
