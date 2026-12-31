@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { IBM_Plex_Sans, IBM_Plex_Sans_Arabic, IBM_Plex_Mono } from "next/font/google";
+import { preconnect } from "react-dom";
 import Providers from "./providers";
 import { BOOT_SCRIPT } from "./boot-script";
 import "@/index.css";
@@ -52,6 +53,7 @@ export const viewport: Viewport = {
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
+  preconnect(process.env.NEXT_PUBLIC_SUPABASE_URL || "https://qsroveljtrscsgkykmfh.supabase.co", { crossOrigin: "" });
   return (
     <html
       lang="fr"
@@ -59,11 +61,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       className={`notranslate ${sans.variable} ${arabic.variable} ${mono.variable}`}
       suppressHydrationWarning
     >
-      <head>
-        <link rel="preconnect" href={process.env.NEXT_PUBLIC_SUPABASE_URL || "https://qsroveljtrscsgkykmfh.supabase.co"} crossOrigin="" />
-        <script dangerouslySetInnerHTML={{ __html: BOOT_SCRIPT }} />
-      </head>
+      {/* Pas de <head> écrit ici : Netlify y ajoute un commentaire, et React refaisait alors toute la page au démarrage (erreur 418) */}
       <body>
+        <script dangerouslySetInnerHTML={{ __html: BOOT_SCRIPT }} />
         <Providers>{children}</Providers>
       </body>
     </html>
