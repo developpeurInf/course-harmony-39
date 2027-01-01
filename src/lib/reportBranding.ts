@@ -1,13 +1,13 @@
 /**
  * En-tête / pied des rapports imprimés et PDF (Personnalisation → Rapports).
  * Lecture hors React possible (getAppSettingsSnapshot) pour les exports.
- * Tous les champs vides = rendu d'origine (logo public/assets/header_logo.png, pas de pied).
+ * Tous les champs vides = rendu d'origine (bandeau officiel public/entete-officiel.jpg, pas de pied).
  */
 import { getAppSettingsSnapshot } from "@/contexts/AppSettingsContext";
 import { DEFAULT_APP_SETTINGS, pickText, type AppSettings, type Lang } from "@/lib/appSettings";
 
-/** Logo historique des rapports (armoiries), utilisé quand aucun logo n'est configuré. */
-export const DEFAULT_REPORT_LOGO = "/assets/header_logo.png";
+/** Bandeau officiel (Royaume, ministère, armoiries), utilisé quand aucun logo n'est configuré. */
+export const DEFAULT_REPORT_LOGO = "/entete-officiel.jpg";
 
 export interface ReportBranding {
   /** Nom de l'établissement (vide = non renseigné) */

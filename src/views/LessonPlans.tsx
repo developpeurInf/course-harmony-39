@@ -5,7 +5,7 @@
  * modifiable, impression A4, enregistrement. Limite de demandes atteinte : reprise automatique.
  */
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Eye, Loader2, Pencil, Plus, Printer, Save, Sparkles, Trash2, Wand2, X } from "lucide-react";
+import { Eye, Loader2, Minus, Pencil, Plus, Printer, Save, Sparkles, Trash2, Wand2, X } from "lucide-react";
 import { PublishToLibraryButton } from "@/components/library/LibraryShared";
 import { toast } from "sonner";
 import { Navigate } from "@/lib/router";
@@ -32,6 +32,39 @@ import { LEVELS, SUBJECTS, guessFromRoom } from "@/lib/proposed/catalog";
 import type { CourseMaterialLike } from "@/lib/courseMedia";
 
 interface RoomCourse { id: string; title: string; description: string | null; room_id: string | null; position: number | null; created_at: string }
+
+const MIN_DURATION = 15, MAX_DURATION = 240;
+
+/**
+ * Durée en minutes : on efface et on tape librement (clavier numérique sur téléphone), les boutons
+ * avancent de 5 en 5. Les limites ne s'appliquent qu'en quittant le champ, pas à chaque chiffre.
+ */
+function DurationInput({ value, onChange, label, less, more }: { value: number; onChange: (v: number) => void; label: string; less: string; more: string }) {
+  const [text, setText] = useState(String(value));
+  useEffect(() => { setText((t) => (Number(t) === value ? t : String(value))); }, [value]);
+  const commit = (v: number) => {
+    const n = Math.min(MAX_DURATION, Math.max(MIN_DURATION, v || value));
+    setText(String(n));
+    onChange(n);
+  };
+  const type = (raw: string) => {
+    // chiffres arabes (٠-٩) acceptés
+    const t = raw.replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x0660)).replace(/\D/g, "").slice(0, 3);
+    setText(t);
+    const n = Number(t);
+    if (n >= MIN_DURATION && n <= MAX_DURATION) onChange(n);
+  };
+  const stepClass = "h-9 w-10 shrink-0 md:w-9";
+  return (
+    <div className="flex gap-1" dir="ltr">
+      <Button type="button" variant="outline" size="icon" className={stepClass} onClick={() => commit((Number(text) || value) - 5)} aria-label={less}><Minus className="h-4 w-4" /></Button>
+      <Input type="text" inputMode="numeric" pattern="[0-9]*" autoComplete="off" value={text} aria-label={label} className="min-w-0 flex-1 px-1 text-center tabular-nums"
+        onFocus={(e) => e.currentTarget.select()} onChange={(e) => type(e.target.value)} onBlur={() => commit(Number(text))}
+        onKeyDown={(e) => { if (e.key === "Enter") e.currentTarget.blur(); }} />
+      <Button type="button" variant="outline" size="icon" className={stepClass} onClick={() => commit((Number(text) || value) + 5)} aria-label={more}><Plus className="h-4 w-4" /></Button>
+    </div>
+  );
+}
 
 const ROOM_KEY = "lessonPlans.room";
 const partKey = (p: CoursePart) => (p.course ? `${p.course} — ${p.title}` : p.title);
@@ -405,7 +438,7 @@ const LessonPlans = () => {
             <div className="space-y-1.5"><Label>{chosen.length ? tr("Titre de la séance (facultatif)", "عنوان الحصة (اختياري)", "Lesson title (optional)") : tr("Sujet de la leçon", "موضوع الدرس", "Lesson topic")}</Label><Input value={topic} onChange={(e) => setTopic(e.target.value)} dir="auto" placeholder={tr("ex. Théorème de Pythagore", "مثلاً: مبرهنة فيثاغورس", "e.g. Pythagorean theorem")} /></div>
             <div className="grid grid-cols-2 gap-2">
               <div className="space-y-1.5"><Label>{tr("Niveau", "المستوى", "Level")}</Label><Input value={level} onChange={(e) => setLevel(e.target.value)} dir="auto" /></div>
-              <div className="space-y-1.5"><Label>{tr("Durée (min)", "المدة (د)", "Duration (min)")}</Label><Input type="number" min={15} max={240} value={duration} onChange={(e) => setDuration(Math.min(240, Math.max(15, Number(e.target.value) || 55)))} /></div>
+              <div className="space-y-1.5"><Label>{tr("Durée (min)", "المدة (د)", "Duration (min)")}</Label><DurationInput value={duration} onChange={setDuration} label={tr("Durée en minutes", "المدة بالدقائق", "Duration in minutes")} less={tr("Moins 5 minutes", "ناقص 5 دقائق", "5 minutes less")} more={tr("Plus 5 minutes", "زائد 5 دقائق", "5 minutes more")} /></div>
             </div>
             <div className="space-y-1.5">
               <Label>{tr("Langue de la fiche", "لغة الجذاذة", "Plan language")}</Label>

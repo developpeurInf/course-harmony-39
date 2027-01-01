@@ -81,6 +81,9 @@ function rich(text: string, katex: any): string {
     .join("");
 }
 
+/** « 10 minutes » → « 10 min » : la colonne Durée est étroite. */
+const shortTime = (s: string) => String(s || "").replace(/(\d)\s*(?:minutes?|mins?)(?![a-zA-Zé])/gi, "$1\u00a0min");
+
 export function buildLessonPlanHtml(opts: {
   plan: LessonPlan;
   lang: PlanLang;
@@ -104,7 +107,7 @@ export function buildLessonPlanHtml(opts: {
     .map(
       (s, i) => `<tr>
 <td class="phase"><div class="num">${i + 1}</div>${r(s.phase)}</td>
-<td class="time">${r(s.duration)}</td>
+<td class="time">${r(shortTime(s.duration))}</td>
 <td>${r(s.teacher)}</td>
 <td>${r(s.students)}</td>
 <td>${r(s.evaluation)}</td>
@@ -157,7 +160,7 @@ ${sec(1, t.steps)}
 <table class="grid steps">
   <thead><tr>
     <th style="width:15%">${escapeHtml(t.phase)}</th>
-    <th style="width:8%">${escapeHtml(t.time)}</th>
+    <th style="width:11%">${escapeHtml(t.time)}</th>
     <th>${escapeHtml(t.teacherAct)}</th>
     <th>${escapeHtml(t.studentsAct)}</th>
     <th style="width:19%">${escapeHtml(t.evaluation)}</th>
@@ -219,7 +222,7 @@ math { font-size: 1.08em; direction: ltr; }
 .steps thead th { background: #d9e2f3; }
 .steps td { font-size: 10pt; }
 .steps td.phase { background: #f2f2f2; font-weight: bold; text-align: center; vertical-align: middle; }
-.steps td.time { text-align: center; vertical-align: middle; font-weight: bold; white-space: nowrap; }
+.steps td.time { text-align: center; vertical-align: middle; font-weight: bold; padding-left: 1mm; padding-right: 1mm; }
 .num { display: block; margin: 0 auto 1mm; width: 6mm; height: 6mm; line-height: 6mm; border: 1px solid #000; border-radius: 50%; font-size: 9pt; background: #fff; }
 .closing th { width: 24%; background: #e2efd9; }
 .keep { page-break-inside: avoid; break-inside: avoid; }

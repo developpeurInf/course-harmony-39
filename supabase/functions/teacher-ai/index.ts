@@ -250,6 +250,18 @@ const PARTS_SCHEMA = {
   },
 } as const;
 
+// Mots donnés en exemple dans la langue de la fiche : des exemples en anglais se retrouvaient tels quels dans les fiches en français.
+const PLAN_WORDS = {
+  fr: {
+    phases: "mise en situation / découverte / construction / consolidation / évaluation", duration: "10 min",
+    only: "N'écris aucun mot anglais (pas de « warm-up », « homework », « worksheet », « feedback »…) : toute la fiche est en français.",
+  },
+  ar: {
+    phases: "التمهيد / الاكتشاف / البناء / الترسيخ / التقويم", duration: "10 د",
+    only: "اكتب الجذاذة كلها بالعربية، دون أي كلمة فرنسية أو إنجليزية، باستثناء الرموز الرياضية.",
+  },
+} as const;
+
 const PLAN_SCHEMA = {
   type: "object",
   additionalProperties: false,
@@ -904,11 +916,14 @@ Deno.serve(async (req) => {
     const caller = createClient(supabaseUrl, Deno.env.get("SUPABASE_ANON_KEY")!, {
       global: { headers: { Authorization: req.headers.get("Authorization") || "" } },
     });
+    // Lire le corps d'abord : une réponse envoyée avant la fin de l'envoi d'un gros fichier (PDF, photos)
+    // reste bloquée jusqu'à la limite de durée, et le navigateur voit une 503 sans en-têtes CORS.
+    const body = await req.json().catch(() => null);
     const { data: who } = await caller.auth.getUser();
     const uid = who?.user?.id;
     if (!uid) return json({ error: "NOT_AUTHENTICATED" }, 401);
+    if (!body) return json({ error: "INVALID_BODY" }, 400);
     const { data: prof } = await admin.from("profiles").select("role").eq("id", uid).maybeSingle();
-    const body = await req.json();
     const ctx: Ctx = { admin, caller, uid, role: prof?.role, provider, apiKey };
     if (body?.action === "job_start") return await aiJobStart(ctx, body);
     if (body?.action === "job_resume") return await aiJobResume(ctx, body);
@@ -1141,6 +1156,7 @@ async function handleAction(ctx: Ctx, body: any, deadline: number): Promise<Resp
         (text ? `\n\n<course>\n${text}\n</course>` : "");
       schema = PARTS_SCHEMA;
     } else {
+      const planWords = PLAN_WORDS[language === "ar" ? "ar" : "fr"];
       const topic = String(body?.topic || "").slice(0, 300).trim();
       if (!topic && !text && !content.length && !courseList.length) return json({ error: "NO_SOURCE" }, 400);
       prompt =
@@ -1153,9 +1169,11 @@ async function handleAction(ctx: Ctx, body: any, deadline: number): Promise<Resp
           : courseList.length ? "The lesson covers the whole course content. " : "") +
         (body?.notes ? `Teacher's notes: ${String(body.notes).slice(0, 1000)}. ` : "") +
         "Follow the Moroccan competency-based approach: competencies, measurable objectives, prerequisites, teaching materials, " +
-        "then steps (phase name such as warm-up / discovery / construction / consolidation / evaluation, duration, " +
+        `then steps (phase name such as ${planWords.phases}, duration written like "${planWords.duration}", ` +
         "what the teacher does, what the students do, formative evaluation for that step). " +
-        "Step durations must add up to the lesson duration. End with the final assessment, homework and a remediation idea for struggling students." +
+        "Step durations must add up to the lesson duration. End with the final assessment, homework and a remediation idea for struggling students. " +
+        `LANGUAGE: every value (title, level, duration, phase names, materials, activities, evaluation, homework, remediation) must be entirely in ${LANG[language]}, ` +
+        `even when the topic, the notes or the course documents are in another language: translate them. ${planWords.only}` +
         (content.length ? " The attached documents are the course documents: use their content, examples and notation." : "") +
         courseBlock +
         (text ? `\n\n<course>\n${text}\n</course>` : "");
